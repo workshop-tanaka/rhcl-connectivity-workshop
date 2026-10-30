@@ -1,0 +1,168 @@
+include::partial$numeros.adoc[]
+= {p-governanca}Leitura: duas camadas de governança
+:navtitle: {p-governanca}Duas camadas de governança
+:page-trilhas: Avançado · Infra
+
+**Leitura · ~6 min · não muda estado** (o único comando que escreve é um
+`--dry-run=server`: o servidor avalia e descarta)
+
+include::partial$trilha.adoc[]
+
+Tudo o que você fez até aqui governa a **API**: quem entra (`AuthPolicy`),
+quanto passa (`RateLimitPolicy`), quanto passa por plano (`PlanPolicy`). É o
+Connectivity Link fazendo o papel dele.
+
+Há uma pergunta que nenhuma dessas policies responde: **quem governa a
+policy?** Num cluster com trinta times, um deles pode escrever um
+`PlanPolicy` com um milhão de requisições por 10 segundos. O operator aceita
+sem erro -- o YAML é válido -- e o Limitador, que é um só para o cluster
+inteiro, passa a tratar aquele plano como "sem limite".
+
+[cols="1,1",options="header"]
+|===
+| Camada 1 -- o Connectivity Link | Camada 2 -- a plataforma
+
+| governa a **requisição**: quem é o cliente, em que plano, quanto já consumiu
+| governa a **policy**: que valores um time pode escrever, em que namespace, apontando para o quê
+
+| decide no plano de dados, a cada chamada
+| decide no servidor da API do Kubernetes, no `apply`
+
+| `AuthPolicy`, `RateLimitPolicy`, `PlanPolicy`
+| controle de admissão: `ValidatingAdmissionPolicy` hoje; Gatekeeper ou RHACM quando há vários clusters
+|===
+
+A segunda camada não substitui a primeira. Ela decide **se a policy pode
+existir**; a primeira decide o que a policy faz.
+
+== O que esta plataforma já governa sobre você
+
+Quatro regras de admissão valem neste cluster, e você já esbarrou em três sem
+saber:
+
+[cols="1,2",options="header"]
+|===
+| regra | o que ela recusa
+
+| rotas com dono
+| uma `HTTPRoute` no seu namespace apontando para o Gateway, ou para o hostname, de outro participante
+
+| nomes de DNS com dono
+| um `DNSRecord` cujo nome leva o nome de outro participante
+
+| chaves com dono
+| um `Secret` de chave de API rotulado como parceiro de outro participante
+
+| **teto da plataforma**
+| nada -- ela só **avisa**: taxa acima de 5000 por janela, cota diária acima de 1 milhão, ou uma janela fora da norma (10s, 30s, 60s, 1m, 1h)
+|===
+
+As três primeiras **negam**: o `apply` volta com erro. A quarta **avisa** e
+registra na auditoria do cluster: a policy entra, e a plataforma fica sabendo.
+É a diferença entre uma regra de segurança e uma regra de governança -- a
+segunda existe para a conversa que vem depois, não para travar o time.
+
+== Veja a regra de teto reagir
+
+O comando abaixo pede ao servidor que **avalie** um `PlanPolicy` fora do teto,
+sem gravá-lo. Repare nas linhas `Warning:` antes da última:
+
+[source,bash,role="execute"]
+----
+cat <<'EOF' | oc create -f - --dry-run=server -n travel-agency
+apiVersion: extensions.kuadrant.io/v1alpha1
+kind: PlanPolicy
+metadata:
+  name: plano-sem-teto
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: travel-agency
+  plans:
+    - tier: platina
+      predicate: "true"
+      limits:
+        custom:
+          - limit: 1000000
+            window: "7s"
+        daily: 999999999
+EOF
+----
+
+Saída esperada:
+
+----
+Warning: Validation failed for ValidatingAdmissionPolicy 'rhcl-tenant-tetos' with binding 'rhcl-tenant-tetos': teto da plataforma: a janela de uma taxa e 10s, 30s, 60s, 1m ou 1h (a policy foi aceita; a plataforma registrou o desvio)
+Warning: Validation failed for ValidatingAdmissionPolicy 'rhcl-tenant-tetos' with binding 'rhcl-tenant-tetos': teto da plataforma: no maximo 5000 requisicoes por janela (a policy foi aceita; a plataforma registrou o desvio)
+Warning: Validation failed for ValidatingAdmissionPolicy 'rhcl-tenant-tetos' with binding 'rhcl-tenant-tetos': teto da plataforma: no maximo 1000000 requisicoes por dia num plano (a policy foi aceita; a plataforma registrou o desvio)
+planpolicy.extensions.kuadrant.io/plano-sem-teto created (server dry run)
+----
+
+Três avisos, um por regra, e a última linha diz que a policy **seria** criada.
+Troque os três números para 30, `10s` e 100000 e rode de novo: nenhum aviso.
+
+**O que isso diz.** A regra olha o YAML, não o tráfego. Ela sabe que o
+namespace é seu (o rótulo de dono que o Gateway também usa), compara os
+números com o teto da plataforma e escreve a frase que você leu. Fora de
+namespace de participante -- nos namespaces da plataforma -- ela não se aplica:
+quem opera a plataforma pode ter o teto que quiser.
+
+== Por que a regra fala a sua língua
+
+A regra é escrita em **CEL**, a mesma linguagem do `predicate` dos seus planos
+e do `when` das suas policies. Compare o trecho da regra com o seu
+`PlanPolicy`:
+
+[source,yaml]
+----
+# na regra de admissão da plataforma
+expression: "object.spec.plans.all(p, !has(p.limits.daily) || p.limits.daily <= 1000000)"
+----
+
+[source,yaml]
+----
+# no seu PlanPolicy
+predicate: 'auth.identity.metadata.labels["kuadrant.io/plan-id"] == "gold"'
+----
+
+Um olha para o objeto no `apply`; o outro, para a requisição no Gateway. É a
+mesma gramática em dois lugares, e é o que permite ao time de plataforma e ao
+time da API lerem a regra um do outro.
+
+== O horizonte: Gatekeeper e RHACM
+
+`ValidatingAdmissionPolicy` é parte do Kubernetes e resolve o cluster onde
+você está. Quando a plataforma tem **vários clusters**, a mesma ideia cresce
+em dois produtos:
+
+* **OPA Gatekeeper** -- regras em Rego, com **auditoria do que já existe** (a
+  `ValidatingAdmissionPolicy` só vê o que passa pelo `apply`; o Gatekeeper
+  varre o cluster e lista o que viola a regra hoje) e três modos: observar,
+  avisar, negar;
+* **Red Hat Advanced Cluster Management** (RHACM) -- distribui as mesmas regras
+  a uma frota de clusters e consolida a conformidade num painel.
+
+O Gatekeeper já foi usado junto do Connectivity Link exatamente para isto:
+link:https://developers.redhat.com/articles/2024/03/20/using-kuadrant-gateway-api-policies-gatekeeper-policies[Using
+Kuadrant Gateway API policies with Gatekeeper policies^] (Red Hat Developer,
+2024) governa `RateLimitPolicy` e `AuthPolicy` com regras do Gatekeeper. O
+artigo é da época em que o esquema das policies era outro (`duration` e `unit`
+no lugar de `window`), e a comparação de exemplo olha só o **nome** do alvo,
+sem o namespace -- num cluster compartilhado, isso aceitaria uma policy que
+aponta para a rota homônima de outro time. A ideia vale; os detalhes pedem a
+versão de hoje.
+
+Nesta sessão a segunda camada fica na `ValidatingAdmissionPolicy`: é o que
+este cluster tem, e é suficiente para um cluster. A pergunta a levar é a de
+sempre: **quantos clusters, e quem responde pela regra?**
+
+== Para ir além
+
+* xref:leitura-multitenancy.adoc[{p-multitenancy}Multi-tenancy] -- o que o
+  Gateway API já separa, e o que fica para o controle de admissão.
+* xref:m1-04-papeis.adoc[{p-papeis}Quem pode o quê] -- a camada anterior a
+  esta: antes de perguntar que valores um time pode escrever, quais objetos
+  ele pode criar.
+* link:https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/[ValidatingAdmissionPolicy^]
+  na documentação do Kubernetes.

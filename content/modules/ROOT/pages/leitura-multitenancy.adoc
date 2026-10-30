@@ -235,7 +235,8 @@ endif::[]
 
 | regras que o Gateway API não expressa
 | controle de admissão -- por exemplo, exigir que o hostname de uma rota
-  pertença ao time que a criou
+  pertença ao time que a criou; ver a leitura
+  xref:leitura-governanca.adoc[{p-governanca}duas camadas de governança]
 |===
 
 == O que é compartilhado, e não se separa

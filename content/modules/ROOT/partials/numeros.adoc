@@ -42,6 +42,7 @@ ifndef::foco_rhcl[]
 :p-waf:
 :p-previas:
 :p-extensoes:
+:p-governanca:
 :p-provas:
 :p-conhecer:
 :p-decisoes:
@@ -99,6 +100,7 @@ ifdef::foco_rhcl[]
 :p-waf: 7.6{sp}
 :p-previas: 7.7{sp}
 :p-extensoes: 7.8{sp}
+:p-governanca: 7.9{sp}
 // Fase 8 (planejamento), sob ifdef::fase8 no nav
 :p-provas: 8.1{sp}
 :p-conhecer: 8.2{sp}

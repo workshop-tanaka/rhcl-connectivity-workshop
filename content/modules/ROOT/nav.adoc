@@ -173,6 +173,7 @@ ifdef::trilha_avancado[]
 * xref:leitura-waf.adoc[7.6 Onde entra o WAF]
 * xref:leitura-previas.adoc[7.7 Prévias e o que vem na 1.5]
 * xref:leitura-extensoes.adoc[7.8 Quando a policy não existe: o Extension SDK]
+* xref:leitura-governanca.adoc[7.9 Duas camadas de governança]
 
 include::partial$nav-fase8.adoc[]
 
@@ -354,6 +355,7 @@ ifdef::foco_rhcl[]
 * xref:leitura-waf.adoc[7.6 Onde entra o WAF]
 * xref:leitura-previas.adoc[7.7 Prévias e o que vem na 1.5]
 * xref:leitura-extensoes.adoc[7.8 Quando a policy não existe: o Extension SDK]
+* xref:leitura-governanca.adoc[7.9 Duas camadas de governança]
 
 include::partial$nav-fase8.adoc[]
 
