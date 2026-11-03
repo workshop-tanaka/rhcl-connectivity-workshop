@@ -40,7 +40,8 @@ include::partial$diagrama.adoc[]
 ....
 flowchart TB
   subgraph PE["Engenheiro de Plataforma (plat-eng)"]
-    G["<b>Gateway</b> prod-web"]
+ifndef::area[    G["<b>Gateway</b> prod-web"]]
+ifdef::area[    G["<b>Gateway</b> gw-area (da área)"]]
     GP["policies que miram o Gateway<br/>deny-all · limite baixo · TLS · DNS"]
   end
   subgraph AD["Desenvolvedor (app-dev)"]
@@ -168,8 +169,9 @@ cada comando, e não num login.
 
 ==== Tente mexer no teto da plataforma
 
-O comando tenta pôr uma anotação na `prod-web-deny-all`, a policy que nega
-tudo no Gateway.
+O comando tenta pôr uma anotação na
+ifndef::area[`prod-web-deny-all`, a policy que nega tudo no Gateway.]
+ifdef::area[`gw-area-deny-all`, a policy que nega tudo no Gateway da área.]
 
 ifndef::area[]
 [source,bash,role="execute"]
@@ -266,8 +268,9 @@ ambiente -- uma conta diferente da sua, e não um disfarce.
 
 ==== Tente mexer no teto da plataforma
 
-O comando tenta pôr uma anotação na `prod-web-deny-all`, a policy que nega
-tudo no Gateway.
+O comando tenta pôr uma anotação na
+ifndef::area[`prod-web-deny-all`, a policy que nega tudo no Gateway.]
+ifdef::area[`gw-area-deny-all`, a policy que nega tudo no Gateway da área.]
 
 ifndef::area[]
 [source,bash,role="execute perfil-dev"]
@@ -387,7 +390,12 @@ O perfil Dev tem também o seu login na console: `{usuario_console_dev}`.
 Saia (**Log out**, no canto superior direito) e entre com ele -- a senha está em
 xref:acessos.adoc[Seus acessos]. Depois abra o Gateway:
 
+ifndef::area[]
 o Gateway {openshift_console_url}/k8s/ns/ingress-gateway/gateway.networking.k8s.io{tilde}v1{tilde}Gateway/prod-web[`prod-web`^]
+endif::[]
+ifdef::area[]
+o Gateway {openshift_console_url}/k8s/ns/area-{area}/gateway.networking.k8s.io{tilde}v1{tilde}Gateway/gw-area[`gw-area`^]
+endif::[]
 
 Os detalhes e as policies dele aparecem, mas o editor de YAML abre **só para
 leitura** -- a console já sabe que esta identidade não muda o Gateway. Mais
@@ -401,7 +409,8 @@ quatro telas, cada uma com o mesmo recado:
 ifndef::area[| só os dois projetos dele: a aplicação e o Gateway]
 ifdef::area[| só os dois projetos que ele lê: a aplicação e a área (`area-{area}`), compartilhada com os colegas]
 
-| {openshift_console_url}/kuadrant/policies/ns/ingress-gateway[Policies do Gateway^]
+ifndef::area[| {openshift_console_url}/kuadrant/policies/ns/ingress-gateway[Policies do Gateway^]]
+ifdef::area[| {openshift_console_url}/kuadrant/policies/ns/area-{area}[Policies do Gateway da área^]]
 | as policies do Gateway, com status -- e o botão **Create Policy cinza**: ver
   ele pode, criar não
 
