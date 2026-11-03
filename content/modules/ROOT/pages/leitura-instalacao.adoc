@@ -326,7 +326,8 @@ ifdef::foco_rhcl[]
 [IMPORTANT]
 ====
 **Este ambiente usa o provedor nativo, com duas escolhas de laboratório.** O
-Gateway de cada participante mora no namespace dele, e não em
+ifndef::area[Gateway de cada participante mora no namespace dele, e não em]
+ifdef::area[Gateway da sua área mora no namespace `area-{area}`, da plataforma, e não em]
 `openshift-ingress`; e é publicado por `ClusterIP` com uma `Route` na frente,
 porque o cluster da turma não tem balanceador. As duas funcionam -- é o que
 você usa nesta sessão -- e as duas estão **fora** do desenho que a tabela acima

@@ -283,8 +283,16 @@ uma custa:
   Operator publicaria o nome lá.
 
 ifdef::foco_rhcl[]
+ifndef::area[]
 Num ambiente de turma, cada participante tem o próprio `ingress-gateway` e o
 próprio `travel-agency`, com sufixo; o `kuadrant-system` é um só para todos.
+endif::[]
+ifdef::area[]
+Num ambiente de turma por área, como este, o Gateway é **um por área**
+(`area-{area}/gw-area`, da plataforma), e cada participante tem o próprio
+`travel-agency`, com sufixo, preso a ele; o `kuadrant-system` é um só para
+todos. O certificado, o DNS e o teto do Gateway são da plataforma.
+endif::[]
 É o que a leitura xref:leitura-multitenancy.adoc[sobre multi-tenancy] chama
 de "o que é compartilhado, e não se separa".
 endif::[]
