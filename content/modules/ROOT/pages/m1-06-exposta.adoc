@@ -32,8 +32,12 @@ ifdef::perfis[]
 [NOTE]
 ====
 **Nesta parte tudo roda na aba `Terminal Infra`.** A API é do time da
-aplicação, mas o passo 4 é de quem cuida da plataforma (publicar o hostname no
-projeto do Gateway), e o passo 5 cria e lê a chave num `Secret`, que o perfil
+aplicação, mas
+ifndef::area[]
+o passo 4 é de quem cuida da plataforma (publicar o hostname no
+projeto do Gateway), e
+endif::[]
+o passo 5 cria e lê a chave num `Secret`, que o perfil
 Dev não lê. A divisão de papéis voltou na parte {p-papeis}; aqui o que importa
 é a sequência das policies.
 ====
@@ -49,8 +53,17 @@ flowchart LR
   M3 --> M4["<b>6</b> PlanPolicy<br/>429 acima da cota"]
 ....
 
+ifndef::area[]
 Os seis arquivos estão no seu repositório, em `passos/exposta/`. Vale abrir
 cada um antes de aplicar: nenhum tem mais de quarenta linhas.
+endif::[]
+ifdef::area[]
+Os arquivos estão no seu repositório, em `passos/exposta/`. São cinco, não
+seis: o passo 4 desta parte, publicar o hostname, é da plataforma, e neste
+ambiente ela já o fez -- o seu Gateway é o da área `{area}`, e o hostname
+`echo-exposta.{cluster_domain}` já aponta para ele. Vale abrir cada arquivo
+antes de aplicar: nenhum tem mais de quarenta linhas.
+endif::[]
 
 [source,bash,role="execute"]
 ----
@@ -161,6 +174,7 @@ que não há onde a plataforma pendurar uma regra.
 
 == Passo 3 -- a mesma API, pela porta da plataforma
 
+ifndef::area[]
 Agora uma `HTTPRoute`, presa ao Gateway `prod-web`. Abra o arquivo e repare no
 que **não** está nele: nenhuma regra de acesso.
 
@@ -171,6 +185,48 @@ oc apply -f passos/exposta/03-httproute.yaml
 
 A rota existe, mas o hostname novo ainda não chega até o Gateway. Falta quem
 cuida da plataforma publicá-lo.
+endif::[]
+ifdef::area[]
+Antes de prender a rota, chame o hostname que a plataforma já publicou:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+curl -s -o /dev/null -w 'sem rota: %{http_code}\n' https://echo-exposta.{cluster_domain}/
+----
+
+[source,text]
+----
+sem rota: 404
+----
+
+**O que isso diz:** o nome chega ao Gateway da área, e o Gateway não tem
+nenhuma rota para ele. É a diferença entre *publicado* (a plataforma) e
+*servido* (você, agora).
+
+Agora uma `HTTPRoute`, presa ao Gateway `gw-area` da área. Abra o arquivo e
+repare no que **não** está nele: nenhuma regra de acesso.
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc apply -f passos/exposta/03-httproute.yaml
+sleep 5
+curl -s -o /dev/null -w 'sem chave: %{http_code}\n' https://echo-exposta.{cluster_domain}/
+----
+
+[source,text]
+----
+httproute.gateway.networking.k8s.io/echo-exposta created
+sem chave: 403
+----
+
+**O que isso diz:** `403` -- e a API é sua, e você não escreveu nenhuma
+negativa. O Gateway da área carrega a `AuthPolicy` `gw-area-deny-all`, escrita
+pela plataforma, que a parte xref:m1-01-fechada.adoc[{p-fechada}] leu. **Toda
+rota presa herda esse teto.** O padrão da plataforma não é "aberto até alguém
+fechar": é o contrário, e ele acabou de impedir a **sua** API de ir ao ar sem
+ninguém olhando. Se vier `200` na primeira chamada, repita o `curl`: o teto
+leva alguns segundos para alcançar uma rota recém-criada.
+endif::[]
 
 .Mais detalhes: o que cada campo da HTTPRoute faz
 [%collapsible]
@@ -188,7 +244,8 @@ spec:
 ----
 
 <1> **A quem a rota se prende.** O Gateway mora em outro namespace, o da
-    plataforma; a rota mora no da aplicação. Quem decide se uma rota de fora
+ifdef::area[    plataforma (`area-{area}`, compartilhado com os colegas da área); a rota mora no da aplicação.]
+ifndef::area[    plataforma; a rota mora no da aplicação.] Quem decide se uma rota de fora
     pode se prender é o listener do Gateway (`allowedRoutes`), que a parte
     xref:m1-04-papeis.adoc[{p-papeis}] leu.
 <2> **O nome pelo qual a rota responde.** Precisa caber no hostname do
@@ -204,6 +261,34 @@ e 6 -- e é por isso que elas podem ter outro dono.
 
 == Passo 4 -- a plataforma publica o hostname
 
+ifdef::area[]
+Neste ambiente este passo **já aconteceu**, e não foi você: o Gateway da área
+não tem balanceador próprio, e cada hostname ganha uma `Route` no namespace
+da área, que é da plataforma. O `sobe` do seu ambiente a criou junto com as
+dos outros hostnames seus. Leia-a -- você não a muda:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc get route -n area-{area} -l rhcl.demo/tenant={user} -o custom-columns='NAME:.metadata.name,HOST:.spec.host,PARA:.spec.to.name,TLS:.spec.tls.termination'
+----
+
+[source,text,subs="attributes+"]
+----
+NAME                 HOST                                   PARA            TLS
+api-travels-{user}   api-travels-{user}.{cluster_domain}    gw-area-istio   edge
+echo-exposta-{user}  echo-exposta-{user}.{cluster_domain}   gw-area-istio   edge
+echo-travels-{user}  echo-travels-{user}.{cluster_domain}   gw-area-istio   edge
+----
+
+**O que isso diz:** três hostnames seus, publicados pela plataforma no mesmo
+Gateway. É por isso que o `404` do Passo 3 veio do Gateway, e não do router:
+o nome já chegava lá. Numa plataforma de verdade é assim que funciona --
+quem publica o nome e quem serve a rota são times diferentes, e o segundo não
+espera o primeiro: o nome existe antes da API.
+
+O passo 5 é seu de novo.
+endif::[]
+ifndef::area[]
 Neste ambiente o Gateway não tem balanceador próprio: cada hostname ganha uma
 `Route` em modo passthrough, no namespace do Gateway. É um arquivo de outro
 dono -- e é por isso que é outro passo.
@@ -274,6 +359,7 @@ hostname aponta direto para ele. Aqui ele existe porque o Gateway recebe o
 tráfego pelo router do OpenShift (ver
 xref:ambiente-atalhos.adoc[O que aqui é atalho de laboratório]).
 ====
+endif::[]
 
 == Passo 5 -- uma chave, e a policy que a aceita nesta rota
 
@@ -300,10 +386,18 @@ com chave: 200
 **O que isso diz:** o `403` virou `401` sem chave e `200` com chave. A sua
 policy venceu o teto. E o teto registrou isso:
 
+ifndef::area[]
 [source,bash,role="execute"]
 ----
 oc get authpolicy prod-web-deny-all -n ingress-gateway -o jsonpath='{.status.conditions[?(@.type=="Enforced")].message}{"\n"}'
 ----
+endif::[]
+ifdef::area[]
+[source,bash,role="execute",subs="attributes+"]
+----
+oc get authpolicy gw-area-deny-all -n area-{area} -o jsonpath='{.status.conditions[?(@.type=="Enforced")].message}{"\n"}'
+----
+endif::[]
 
 [source,text]
 ----
@@ -504,7 +598,10 @@ E nada disso falhou: simplesmente não existe.
 
 == Limpando
 
-Um comando desfaz os seis arquivos:
+Um comando desfaz os
+ifndef::area[seis]
+ifdef::area[cinco]
+arquivos:
 
 [source,bash,role="execute"]
 ----
@@ -513,10 +610,14 @@ oc delete -f passos/exposta/ --ignore-not-found
 
 == O que isso prova
 
-Seis arquivos, nenhuma linha da aplicação. A mesma API foi de aberta a
+ifndef::area[Seis]
+ifdef::area[Cinco]
+arquivos, nenhuma linha da aplicação. A mesma API foi de aberta a
 governada só por declaração, e cada estado tem um objeto que diz quem decidiu o
 quê. E o que impediu a API de ir ao ar sem ninguém olhando foi o teto que outra
-pessoa tinha escrito antes.
+pessoa tinha escrito antes
+ifdef::area[-- num Gateway que nem é seu.]
+ifndef::area[.]
 
 ifndef::foco_rhcl[]
 == Fim do bloco B
