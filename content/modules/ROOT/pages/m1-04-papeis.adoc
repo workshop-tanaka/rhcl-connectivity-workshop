@@ -58,23 +58,62 @@ segunda **age** como o desenvolvedor.
 
 === Camada 1: a matriz, perguntada ao cluster
 
+ifndef::area[]
 [source,bash,role="execute"]
 ----
 oc auth can-i patch authpolicy -n ingress-gateway --as=app-dev
 oc auth can-i patch authpolicy -n ingress-gateway --as=plat-eng
 ----
+endif::[]
+ifdef::area[]
+[source,bash,role="execute",subs="attributes+"]
+----
+oc auth can-i patch authpolicy -n area-{area} --as=app-dev
+oc auth can-i patch authpolicy -n area-{area} --as=plat-eng
+----
+endif::[]
 
 `oc auth can-i --as=` pergunta ao apiserver o que **outra** pessoa poderia
 fazer, sem virar ela. Os dois comandos são a primeira linha da tabela abaixo;
 as outras seis são a mesma pergunta, com outro verbo ou outro recurso:
+ifdef::area[]
 
+E uma terceira pergunta, sem `--as`: você mesmo, com a identidade do
+terminal.
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc auth can-i patch authpolicy -n area-{area}
+oc auth can-i create gateways.gateway.networking.k8s.io -n area-{area}
+----
+
+[source,text]
+----
+no
+no
+----
+endif::[]
+
+ifdef::area[]
+[NOTE]
+====
+**Há um terceiro papel neste ambiente, e ele não está na tabela: a
+plataforma.** O Gateway da área `{area}` -- o `gw-area` em `area-{area}` -- e
+as policies presas a ele são de quem subiu a turma, antes da sessão. O
+`plat-eng` desta tabela é o Engenheiro de Plataforma **do seu ambiente**, e
+mesmo ele não muda o Gateway da área: a terceira pergunta abaixo, feita com a
+sua própria identidade, responde `no`. O que o seu Infra governa é o que
+está nos projetos dele; o que é de todos, ninguém da turma toca.
+====
+endif::[]
 [cols="3,1,1",options="header"]
 |===
 | Ação | `app-dev` | `plat-eng`
 
 | editar a AuthPolicy do **gateway** | no | yes
 | editar a RateLimitPolicy do **gateway** | no | yes
-| mudar o próprio `Gateway` | no | yes
+ifndef::area[| mudar o próprio `Gateway` | no | yes]
+ifdef::area[| mudar o `Gateway` da área | no | **no** (é da plataforma)]
 | **ver** o `Gateway` a que se anexa | **yes** | yes
 | criar a própria `HTTPRoute` | yes | yes
 | criar a policy da **própria rota** | yes | yes
@@ -97,12 +136,22 @@ teria onde existir.
 
 Neste cluster dá para ver a diferença na prática:
 
+ifndef::area[]
 [source,bash,role="execute"]
 ----
 oc auth can-i create routes -n travel-agency --as=app-dev
 oc auth can-i create httproutes.gateway.networking.k8s.io -n travel-agency --as=app-dev
 oc auth can-i create gateways.gateway.networking.k8s.io -n ingress-gateway --as=app-dev
 ----
+endif::[]
+ifdef::area[]
+[source,bash,role="execute",subs="attributes+"]
+----
+oc auth can-i create routes -n travel-agency --as=app-dev
+oc auth can-i create httproutes.gateway.networking.k8s.io -n travel-agency --as=app-dev
+oc auth can-i create gateways.gateway.networking.k8s.io -n area-{area} --as=app-dev
+----
+endif::[]
 
 `no`, `yes`, `no`: o desenvolvedor publica a própria rota **atrás** da porta da
 plataforma, e não uma porta nova. A primeira resposta é uma decisão de RBAC
@@ -122,16 +171,33 @@ cada comando, e não num login.
 O comando tenta pôr uma anotação na `prod-web-deny-all`, a policy que nega
 tudo no Gateway.
 
+ifndef::area[]
 [source,bash,role="execute"]
 ----
 oc patch authpolicy prod-web-deny-all -n ingress-gateway --type=merge -p '{"metadata":{"annotations":{"teste":"1"}}}' --as=app-dev
 ----
+endif::[]
+ifdef::area[]
+[source,bash,role="execute",subs="attributes+"]
+----
+oc patch authpolicy gw-area-deny-all -n area-{area} --type=merge -p '{"metadata":{"annotations":{"teste":"1"}}}' --as=app-dev
+----
+endif::[]
 
+ifndef::area[]
 [source,text]
 ----
 Error from server (Forbidden): authpolicies.kuadrant.io "prod-web-deny-all" is forbidden:
 User "..." cannot get resource "authpolicies" in API group "kuadrant.io" in the namespace "ingress-gateway"
 ----
+endif::[]
+ifdef::area[]
+[source,text,subs="attributes+"]
+----
+Error from server (Forbidden): authpolicies.kuadrant.io "gw-area-deny-all" is forbidden:
+User "..." cannot get resource "authpolicies" in API group "kuadrant.io" in the namespace "area-..."
+----
+endif::[]
 
 **O que isso diz:** leia a mensagem inteira. Ela traz o **nome de quem
 tentou**. Isso não é convenção de equipe, nem revisão de código, nem um
@@ -141,16 +207,33 @@ combinado que alguém pode furar com pressa: é o apiserver recusando.
 
 Primeiro, **ver** o Gateway a que a rota dele se prende:
 
+ifndef::area[]
 [source,bash,role="execute"]
 ----
 oc get gateway prod-web -n ingress-gateway --as=app-dev
 ----
+endif::[]
+ifdef::area[]
+[source,bash,role="execute",subs="attributes+"]
+----
+oc get gateway gw-area -n area-{area} --as=app-dev
+----
+endif::[]
 
+ifndef::area[]
 [source,text]
 ----
 NAME       CLASS   ADDRESS                                            PROGRAMMED   AGE
 prod-web   istio   prod-web-istio.ingress-gateway.svc.cluster.local   True         ...
 ----
+endif::[]
+ifdef::area[]
+[source,text,subs="attributes+"]
+----
+NAME       CLASS   ADDRESS                                            PROGRAMMED   AGE
+gw-area    istio   gw-area-istio.area-{area}.svc.cluster.local   True         ...
+----
+endif::[]
 
 Depois, **mudar** a policy comercial da rota dele. O comando põe uma anotação
 na `PlanPolicy`, e o seguinte a tira:
@@ -186,16 +269,33 @@ ambiente -- uma conta diferente da sua, e não um disfarce.
 O comando tenta pôr uma anotação na `prod-web-deny-all`, a policy que nega
 tudo no Gateway.
 
+ifndef::area[]
 [source,bash,role="execute perfil-dev"]
 ----
 oc patch authpolicy prod-web-deny-all -n ingress-gateway --type=merge -p '{"metadata":{"annotations":{"teste":"1"}}}' && oc annotate authpolicy prod-web-deny-all -n ingress-gateway teste-
 ----
+endif::[]
+ifdef::area[]
+[source,bash,role="execute perfil-dev",subs="attributes+"]
+----
+oc patch authpolicy gw-area-deny-all -n area-{area} --type=merge -p '{"metadata":{"annotations":{"teste":"1"}}}' && oc annotate authpolicy gw-area-deny-all -n area-{area} teste-
+----
+endif::[]
 
+ifndef::area[]
 [source,text]
 ----
 Error from server (Forbidden): authpolicies.kuadrant.io "prod-web-deny-all" is forbidden:
 User "system:serviceaccount:travel-agency-...:dev" cannot patch resource "authpolicies" in API group "kuadrant.io" in the namespace "ingress-gateway-..."
 ----
+endif::[]
+ifdef::area[]
+[source,text,subs="attributes+"]
+----
+Error from server (Forbidden): authpolicies.kuadrant.io "gw-area-deny-all" is forbidden:
+User "system:serviceaccount:travel-agency-...:dev" cannot patch resource "authpolicies" in API group "kuadrant.io" in the namespace "area-..."
+----
+endif::[]
 
 [WARNING]
 .Erro esperado -- o perfil Dev não pode mexer no Gateway
@@ -206,28 +306,56 @@ não), o **recurso** (`authpolicies`) e o **lugar** (o namespace do Gateway). Is
 revisão de código, nem um combinado que alguém pode furar com pressa: é o
 apiserver recusando.
 
+ifndef::area[]
 O mesmo comando, na aba `Terminal Infra`, passaria. Se você clicar nele
 com essa aba aberta, o terminal avisa que o bloco é do Dev e pergunta se roda
 mesmo assim: responda `s` para ver o Infra conseguir. A segunda metade da
 linha (`&& oc annotate ... teste-`) tira a anotação logo em seguida, e o
 Gateway fica como estava. Como Dev, a primeira metade é recusada e a segunda
 nem roda.
+endif::[]
+ifdef::area[]
+O mesmo comando, na aba `Terminal Infra`, **também é recusado**: o Gateway
+da área não é seu, é da plataforma. Se você clicar nele com essa aba aberta,
+o terminal avisa que o bloco é do Dev e pergunta se roda mesmo assim:
+responda `s` e leia a segunda recusa, com o nome da sua ServiceAccount no
+lugar da do Dev. É a diferença entre este ambiente e o de um Gateway por
+participante: aqui o teto é de um terceiro, e o `patch` que o Infra faria
+num Gateway dele acontece nos laboratórios que criam o próprio.
+endif::[]
 ====
 
 ==== E o que ele pode
 
 Primeiro, **ver** o Gateway a que a rota dele se prende:
 
+ifndef::area[]
 [source,bash,role="execute perfil-dev"]
 ----
 oc get gateway prod-web -n ingress-gateway
 ----
+endif::[]
+ifdef::area[]
+[source,bash,role="execute perfil-dev",subs="attributes+"]
+----
+oc get gateway gw-area -n area-{area}
+----
+endif::[]
 
+ifndef::area[]
 [source,text]
 ----
 NAME       CLASS   ADDRESS                                            PROGRAMMED   AGE
 prod-web   istio   prod-web-istio.ingress-gateway.svc.cluster.local   True         ...
 ----
+endif::[]
+ifdef::area[]
+[source,text,subs="attributes+"]
+----
+NAME       CLASS   ADDRESS                                            PROGRAMMED   AGE
+gw-area    istio   gw-area-istio.area-{area}.svc.cluster.local   True         ...
+----
+endif::[]
 
 Depois, **mudar** a policy comercial da rota dele. O comando põe uma anotação
 na `PlanPolicy`, e o seguinte a tira:
@@ -270,7 +398,8 @@ quatro telas, cada uma com o mesmo recado:
 | tela | o que o perfil Dev vê
 
 | {openshift_console_url}/k8s/cluster/projects[Projects^]
-| só os dois projetos dele: a aplicação e o Gateway
+ifndef::area[| só os dois projetos dele: a aplicação e o Gateway]
+ifdef::area[| só os dois projetos que ele lê: a aplicação e a área (`area-{area}`), compartilhada com os colegas]
 
 | {openshift_console_url}/kuadrant/policies/ns/ingress-gateway[Policies do Gateway^]
 | as policies do Gateway, com status -- e o botão **Create Policy cinza**: ver
@@ -395,17 +524,43 @@ endif::[]
 
 == Evidência
 
+ifndef::area[]
 [source,bash,role="execute"]
 ----
 oc get gateway prod-web -n ingress-gateway -o jsonpath='{.spec.listeners[0].allowedRoutes.namespaces.from}{"\n"}'
 ----
+endif::[]
+ifdef::area[]
+[source,bash,role="execute",subs="attributes+"]
+----
+oc get gateway gw-area -n area-{area} -o jsonpath='{.spec.listeners[0].allowedRoutes.namespaces.from}{"\n"}'
+----
+endif::[]
 
+ifndef::area[]
 A resposta é `All` ou `Selector`. **A delegação não é um combinado verbal:
 está escrita no próprio Gateway.** Com `All`, quem cuida da plataforma declarou
 que qualquer namespace pode anexar rota ao `prod-web`; com `Selector`, só os
 namespaces que carregam um rótulo -- é o caso de um ambiente de turma, em que o
 Gateway de cada participante aceita rota só dos namespaces dele. Nos dois, o
 desenvolvedor publica sem pedir nada a ninguém.
+endif::[]
+ifdef::area[]
+A resposta é `Selector`. **A delegação não é um combinado verbal: está
+escrita no próprio Gateway.** O `gw-area` aceita rota só dos namespaces que
+carregam o rótulo `rhcl.demo/area: {area}` -- os seus e os dos colegas da
+área, postos pela plataforma ao subir cada ambiente. Leia o rótulo no seu
+projeto:
+
+[source,bash,role="execute"]
+----
+oc get ns travel-agency -o jsonpath='{.metadata.labels.rhcl\.demo/area}{"\n"}'
+----
+
+É esse rótulo que faz a sua `HTTPRoute` ser aceita e a de um namespace sem
+ele, não. O desenvolvedor publica sem pedir nada a ninguém; a plataforma
+decidiu antes **de quem** ela aceita.
+endif::[]
 
 == Configuração
 
