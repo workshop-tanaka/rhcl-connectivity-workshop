@@ -9,6 +9,7 @@ ifndef::foco_rhcl[]
 :p-precedencia: 1.3
 :p-papeis: 1.4
 :p-negocio: 1.5
+:p-catalogo:
 :p-exposta: 1.6
 :p-identidade: 1.7
 :p-certificado: 1.8
@@ -64,7 +65,6 @@ ifdef::foco_rhcl[]
 :p-planos: 4.1
 :p-precedencia: 2.2
 :p-papeis: 2.3
-:p-negocio: 4.2
 :p-exposta: 3.1
 :p-identidade: 3.3
 :p-certificado: 2.4
@@ -82,9 +82,24 @@ ifdef::foco_rhcl[]
 :p-auditoria: 6.6
 :p-colheita: 5.5
 :p-dns: 3.2{sp}
+// O CATALOGO DA 1.5 (atributo 'catalogo', ligado pelo tenant.sh showroom em
+// cluster com as ClusterRoles do catalogo): a Fase 4 ganha a parte "O vizinho
+// pede a chave" e as seguintes andam um numero. Sem o atributo, a Fase 4 e a
+// da 1.4, e a pagina nem entra no menu.
+ifdef::catalogo[]
+:p-catalogo: 4.2{sp}
+:p-negocio: 4.3
+:p-versoes: 4.4{sp}
+:p-contextos: 4.5{sp}
+:p-listas: 4.6{sp}
+endif::[]
+ifndef::catalogo[]
+:p-catalogo:
+:p-negocio: 4.2
 :p-versoes: 4.3{sp}
 :p-contextos: 4.4{sp}
 :p-listas: 4.5{sp}
+endif::[]
 :p-fonte: 5.1{sp}
 :p-mr: 5.2{sp}
 :p-confere: 5.3{sp}

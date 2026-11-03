@@ -426,7 +426,10 @@ armadilha da {p-planos}, e é por isso que o default do formulário é o
 defensivo.
 
 O `approvalMode` faz o mesmo com o `40-apiproduct.yaml`: *manual* no
-formulário vira a fila de *API Key Approvals* que você viu na {p-planos}.
+formulário vira a fila de *API Key Approvals* que você viu na
+ifdef::catalogo[{p-catalogo}]
+ifndef::catalogo[{p-planos}]
+.
 E o `apiKeyGroup` vira o rótulo `app: partner` que a `AuthPolicy` procura
 nas chaves -- junto com o rótulo do produto, que impede a chave de uma API
 abrir outra.

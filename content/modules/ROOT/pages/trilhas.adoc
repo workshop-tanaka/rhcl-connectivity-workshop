@@ -40,6 +40,12 @@ um asterisco (*).
 ====
 
 ifdef::trilhas_links[]
+ifdef::catalogo[]
+NOTE: Neste ambiente a Fase 4 tem a parte xref:catalogo.adoc[{p-catalogo}O
+vizinho pede a chave] (~12 min, parte esperando o vizinho) nas trilhas que
+passam por ela -- todas menos a Degustação. As somas abaixo não a incluem.
+endif::[]
+
 == Abrir uma trilha
 
 Cada trilha abaixo é um guia inteiro, com o menu só dela e os botões
@@ -148,6 +154,9 @@ fundamentos com as mãos no terminal -- sem o percurso completo de um projeto.
 . xref:m1-03-precedencia.adoc[{p-precedencia} Precedência de policies] · 4 min
 . xref:m1-06-exposta.adoc[{p-exposta} De aberta a governada] · 10 min
 . xref:m1-02-planos.adoc[{p-planos} Nem todo cliente é igual] · 7 min
+ifdef::catalogo[]
+. xref:catalogo.adoc[{p-catalogo}O vizinho pede a chave] · ~12 min, parte esperando
+endif::[]
 . xref:m1-05-negocio.adoc[{p-negocio} Isso vira número] · 4 min
 . xref:m3-03-negado.adoc[{p-negado} Onde a requisição morreu] · 12 min
 . xref:99-encerramento.adoc[Encerramento] · ~5 min*
@@ -175,6 +184,9 @@ projeto: da borda à esteira, com a degradação e o alerta no fim.
 . xref:m1-06-exposta.adoc[{p-exposta} De aberta a governada] · 10 min
 . xref:m1-07-identidade.adoc[{p-identidade} Chave ou identidade] · 8 min
 . xref:m1-02-planos.adoc[{p-planos} Nem todo cliente é igual] · 7 min
+ifdef::catalogo[]
+. xref:catalogo.adoc[{p-catalogo}O vizinho pede a chave] · ~12 min, parte esperando
+endif::[]
 . xref:m1-05-negocio.adoc[{p-negocio} Isso vira número] · 4 min
 . xref:versoes.adoc[{p-versoes}Uma API, duas versões] · ~30 min
 . xref:esteira-fonte.adoc[{p-fonte}O repositório é a fonte] · 5 min
@@ -222,6 +234,9 @@ Siga o menu do início ao fim. A lista abaixo é o menu com os tempos:
 . xref:extra-dns.adoc[{p-dns}O nome também é policy (DNS)] · ~8 min
 . xref:m1-07-identidade.adoc[{p-identidade} Chave ou identidade] · 8 min
 . xref:m1-02-planos.adoc[{p-planos} Nem todo cliente é igual] · 7 min
+ifdef::catalogo[]
+. xref:catalogo.adoc[{p-catalogo}O vizinho pede a chave] · ~12 min, parte esperando
+endif::[]
 . xref:m1-05-negocio.adoc[{p-negocio} Isso vira número] · 4 min
 . xref:versoes.adoc[{p-versoes}Uma API, duas versões] · ~30 min
 . xref:extra-contextos.adoc[{p-contextos}Uma API, vários contextos] · ~25 min
@@ -326,6 +341,9 @@ esteira.
 . xref:m1-06-exposta.adoc[{p-exposta} De aberta a governada] · 10 min
 . xref:m1-07-identidade.adoc[{p-identidade} Chave ou identidade] · 8 min
 . xref:m1-02-planos.adoc[{p-planos} Nem todo cliente é igual] · 7 min
+ifdef::catalogo[]
+. xref:catalogo.adoc[{p-catalogo}O vizinho pede a chave] · ~12 min, parte esperando
+endif::[]
 . xref:m1-05-negocio.adoc[{p-negocio} Isso vira número] · 4 min
 . xref:versoes.adoc[{p-versoes}Uma API, duas versões] · ~30 min
 . xref:extra-contextos.adoc[{p-contextos}Uma API, vários contextos] · ~25 min
@@ -363,6 +381,9 @@ avisa, e o que responder à auditoria.
 . xref:mapa-policies.adoc[O Connectivity Link em uma página] · ~5 min
 . xref:m1-04-papeis.adoc[{p-papeis} Quem pode o quê] · 7 min
 . xref:m1-02-planos.adoc[{p-planos} Nem todo cliente é igual] · 7 min
+ifdef::catalogo[]
+. xref:catalogo.adoc[{p-catalogo}O vizinho pede a chave] · ~12 min, parte esperando
+endif::[]
 . xref:m1-05-negocio.adoc[{p-negocio} Isso vira número] · 4 min
 . xref:m3-03-negado.adoc[{p-negado} Onde a requisição morreu] · 12 min
 . xref:m3-08-tempo.adoc[{p-tempo-borda} Onde a requisição gastou o tempo] · 10 min

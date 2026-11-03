@@ -1,0 +1,276 @@
+include::partial$numeros.adoc[]
+= {p-catalogo}O vizinho pede a chave
+:navtitle: {p-catalogo}O vizinho pede a chave
+:page-trilhas: Básico · Intermediário · Avançado · Desenvolvedor · Operações
+
+**Para quem:** o Desenvolvedor (dono da API, quem aprova) e o Parceiro (quem pede). · **~12 min, parte esperando o vizinho** · **depois da parte {p-planos}**
+
+include::partial$trilha.adoc[]
+
+[NOTE.antes]
+====
+**Antes:** a parte xref:m1-02-planos.adoc[{p-planos}], que mostrou os três
+planos da sua API. Aqui você faz os **dois lados** de um contrato: pede uma
+chave da API de outro participante e aprova o pedido que chega na sua. O seu
+vizinho nesta turma é o **`{vizinho}`**: é dele a API que você vai consumir, e
+é de outro colega o pedido que vai cair na sua fila.
+====
+
+Até aqui o parceiro era um `Secret` que você mesmo criou, com o plano num
+rótulo. Numa plataforma de verdade o parceiro é **outro time**: ele não escreve
+no seu namespace, não lê a sua chave, e ainda assim precisa pedir acesso,
+escolher um plano e receber uma credencial. Nesta parte o pedido, a aprovação e
+a chave são objetos do Connectivity Link, e cada um fica no namespace de quem o
+escreveu.
+
+[cols="1,1,2",options="header"]
+|===
+| quem | onde | o que escreve
+
+| o parceiro (você, no projeto `parceiros-{user}`)
+| no namespace **dele**
+| um `APIKey`: *quero a API tal, no plano tal*
+
+| o dono da API (você, no projeto `travel-agency-{user}`)
+| no namespace **dele**
+| um `APIKeyApproval`: *aprovado* (ou *negado*)
+
+| o Connectivity Link
+| no namespace da plataforma
+| o `Secret` que o Gateway lê -- e que **nenhum dos dois** lê
+|===
+
+== Passo 1 -- peça a chave da API do vizinho
+
+Abra {openshift_console_url}/kuadrant/apikeys/ns/parceiros-{user}[Connectivity Link API Catalog → My API Keys^],
+com o projeto **`parceiros-{user}`** selecionado no alto da página, e clique
+em **Request API Key**.
+
+include::partial$entrar-ocp.adoc[]
+
+No formulário:
+
+[cols="1,2",options="header"]
+|===
+| campo | o que escolher
+
+| *API Product*
+| a **Travels API** cuja descrição diz `travel-agency-{vizinho}` -- a lista
+  mostra os produtos da turma inteira, e todos se chamam Travels API; a
+  descrição é o que diz de quem é
+
+| *Tier*
+| **gold** -- repare que a lista traz o limite de cada plano, lido do
+  `PlanPolicy` do vizinho
+
+| *API Key name*
+| `chave-{vizinho}-gold`
+
+| *Use Case*
+| uma linha: para que você quer a API
+|===
+
+Clique em **Request**. A linha aparece na lista como **Pending**: o pedido
+existe, a chave ainda não. Pelo terminal, é um objeto no seu projeto de
+parceiro:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc get apikey -n parceiros-{user}
+----
+
+[source,text,subs="attributes+"]
+----
+NAME                 APPROVED   API           PLAN   USER     AGE
+chave-{vizinho}-gold              travels-api   gold   {user}   20s
+----
+
+**O que isso diz:** você escreveu no **seu** namespace, apontando para um
+produto que não é seu. A coluna *APPROVED* vazia é o estado correto agora.
+
+== Passo 2 -- aprove quem pediu a sua
+
+Enquanto o vizinho decide, alguém pediu a **sua** API. Abra
+{openshift_console_url}/kuadrant/apikey-approvals/ns/travel-agency-{user}[Connectivity Link API Catalog → API Key Approvals^]
+e, **no seletor de projeto no alto da página, escolha `travel-agency-{user}`**.
+
+[IMPORTANT]
+====
+**A fila é por projeto, e a página não lê o projeto da URL.** Com *All
+Projects* ela tenta listar a turma inteira e responde *Access Denied* -- que
+parece erro de permissão e não é. Escolha o projeto da sua API no seletor e a
+fila aparece.
+====
+
+Na fila está o pedido do colega: quem pediu, o produto, o plano e o caso de
+uso. No menu **⋮** da linha, **Approve**, confira os dados e confirme. O status
+passa a *Active*.
+
+Pelo terminal, o mesmo pedido é um objeto **no seu** namespace -- uma sombra
+que o Connectivity Link criou a partir do `APIKey` do colega, sem o valor da
+chave:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc get apikeyrequests,apikeyapprovals -n travel-agency-{user}
+----
+
+[source,text]
+----
+NAME                                                         ...
+apikeyrequest.devportal.kuadrant.io/parceiros-userN-chave-...   ...
+apikeyapproval.devportal.kuadrant.io/parceiros-userN-chave-...-approval
+----
+
+[TIP]
+====
+**Fila vazia?** O colega ainda não chegou aqui. Siga para o Passo 3 e volte
+depois: o pedido fica *Pending* até você aprovar, e a aprovação vale a
+qualquer hora. Se preferir aprovar pelo terminal quando ele chegar, é um
+objeto só:
+
+[source,bash,subs="attributes+"]
+----
+PEDIDO=$(oc get apikeyrequests -n travel-agency-{user} -o jsonpath='{.items[0].metadata.name}')
+cat <<EOF | oc apply -f -
+apiVersion: devportal.kuadrant.io/v1alpha1
+kind: APIKeyApproval
+metadata: {name: aprova-$PEDIDO, namespace: travel-agency-{user}}
+spec: {apiKeyRequestRef: {name: $PEDIDO}, approved: true, reason: parceiro, message: "aprovado pelo dono", reviewedBy: {user}, reviewedAt: "$(date -u +%Y-%m-%dT%H:%M:%SZ)"}
+EOF
+----
+====
+
+== Passo 3 -- chame com a chave que o vizinho aprovou
+
+Quando o `{vizinho}` aprovar o seu pedido, a linha em *My API Keys* passa a
+**Active** e o botão **Reveal API key** mostra a credencial. Pelo terminal ela
+está no `Secret` que a console criou ao lado do pedido:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+CHAVE=$(oc get secret chave-{vizinho}-gold-secret -n parceiros-{user} -o jsonpath='{.data.api_key}' | base64 -d)
+for i in $(seq 14); do curl -s -o /dev/null -w '%{http_code} ' -H "Authorization: APIKEY $CHAVE" "https://api-travels-{vizinho}.{cluster_domain}/travels"; done; echo
+----
+
+[source,text]
+----
+200 200 200 200 200 200 200 200 200 200 200 200 200 200
+----
+
+**O que isso diz:** 14 de 14, o plano gold do vizinho, **sem rótulo nenhum**:
+o plano veio do pedido, e a `PlanPolicy` dele o leu da chave aprovada. Agora a
+mesma chave na **sua** API:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: APIKEY $CHAVE" "https://{api_host}/travels"
+----
+
+[source,text]
+----
+401
+----
+
+A chave é **do produto**: foi pedida para a API do `{vizinho}` e só abre a
+dela. É o rótulo do produto no `Secret` de enforcement que faz isso, e você
+não precisou escrevê-lo.
+
+[NOTE]
+====
+Se a chamada volta `401` com a linha ainda *Pending*, o vizinho não aprovou.
+A chave que a console criou não vale até a aprovação existir, e não há como
+pular a etapa pelo lado do parceiro -- é esse o ponto.
+====
+
+== Passo 4 -- revogue
+
+O parceiro deixa de ser parceiro. Apague o pedido, e a chave morre com ele:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc delete apikey chave-{vizinho}-gold -n parceiros-{user}
+sleep 5
+curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: APIKEY $CHAVE" "https://api-travels-{vizinho}.{cluster_domain}/travels"
+----
+
+[source,text]
+----
+apikey.devportal.kuadrant.io "chave-{vizinho}-gold" deleted
+401
+----
+
+**O que isso diz:** a revogação é apagar um objeto no namespace do parceiro, e
+leva segundos. O `Secret` que o Gateway lia some junto, e a sombra e a
+aprovação no namespace do dono também. O dono pode fazer o mesmo pelo lado
+dele, em *API Key Approvals*.
+
+== O que acontece por baixo
+
+[source,text,subs="attributes+"]
+----
+parceiros-{user}            travel-agency-{vizinho}           kuadrant-system
+----------------            -----------------------           ---------------
+Secret (a chave)
+APIKey  ------------------> APIKeyRequest (sombra, sem
+                              o valor da chave)
+                            APIKeyApproval  ----------------> Secret de enforcement
+                                                               (rotulado com o produto
+                                                                e o plano; o Gateway lê)
+----
+
+Três namespaces, três donos, e ninguém lê o que é do outro: o dono da API
+**não lê** a chave do parceiro, o parceiro **não lê** o `Secret` que o
+Gateway usa, e a plataforma é quem cunha. É a
+https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/html-single/develop_apis_with_the_web_console/index#ref-rhcl-api-management-rbac_rhcl-api-management[sequência descrita no guia da 1.5^],
+com um papel predefinido para cada lado: `api-consumer` no projeto do parceiro,
+`api-owner` no projeto da API, e `api-catalog-browser` para enxergar o catálogo
+do cluster inteiro -- que, por desenho, não se restringe a namespaces.
+
+== Configuração
+
+O que faz a sua API **existir no catálogo** é um objeto de dez linhas:
+
+[source,bash,role="execute"]
+----
+oc get apiproduct travels-api -n travel-agency -o yaml
+----
+
+Três campos importam:
+
+* `publishStatus: Published` -- sem ele o produto não aparece na lista de
+  ninguém;
+* `approvalMode: manual` -- cada pedido espera o dono. Com `automatic` a chave
+  sai na hora, sem fila: é o modo para APIs internas, em que todo consumidor é
+  de confiança. O guia fica no manual porque o momento "o vizinho aprova" é o
+  que esta parte mostra;
+* `targetRef` -- a `HTTPRoute`. O resto o Connectivity Link descobre sozinho: em
+  `status`, os planos (`discoveredPlans`, lidos do `PlanPolicy`) e o esquema de
+  autenticação (lido da `AuthPolicy`).
+
+E a `AuthPolicy` ganhou uma **segunda identidade** ao lado da que lê as chaves
+por rótulo: a que reconhece a chave que o catálogo cunha, pelos rótulos do
+produto e do namespace dele. É por isso que a chave do `{vizinho}` não abre a
+sua API.
+
+[source,bash,role="execute"]
+----
+oc get authpolicy travel-agency-authpolicy -n travel-agency -o jsonpath='{.spec.rules.authentication}' | python3 -m json.tool
+----
+
+== O que isso prova
+
+O parceiro virou um **papel**, não um `Secret` que você escreve por ele: pede
+no namespace dele, o dono aprova no dele, o Gateway lê o que a plataforma
+cunhou. O plano chegou pelo pedido, e a armadilha da parte {p-planos} -- o
+rótulo que muda e o limite que não -- não existe para esta chave: para mudar
+o plano do parceiro, ele pede de novo, no tier novo, e o dono aprova.
+
+== Para ir além
+
+* xref:leitura-parceiros.adoc[{p-parceiros}Muitos parceiros, muitas APIs] --
+  o que cresce com o número de parceiros tem de ser dado, não configuração.
+* xref:m1-04-papeis.adoc[{p-papeis} Quem pode o quê] -- os papéis do catálogo
+  são a continuação dos papéis da borda.
+* https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/html-single/develop_apis_with_the_web_console/index#rhcl-api-management[Create, share, and consume APIs across teams^],
+  no guia da 1.5.
