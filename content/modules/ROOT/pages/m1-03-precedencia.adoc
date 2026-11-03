@@ -13,13 +13,22 @@ include::partial$trilha.adoc[]
 tiers da parte {p-planos}, mas nenhum comando aqui depende dele.
 ====
 
+ifndef::area[]
 O par aqui é Gateway contra rota. As policies que miram o `prod-web` valem
 para toda rota anexada, e **cedem** onde a rota declara a sua.
+endif::[]
+ifdef::area[]
+O par aqui é Gateway contra rota. As policies que miram o `gw-area`, o
+Gateway da área `{area}`, valem para toda rota presa a ele -- a sua e as dos
+colegas -- e **cedem** onde a rota declara a sua. Nesta parte você lê o
+status de policies que não são suas, no projeto `area-{area}` da plataforma.
+endif::[]
 
 Nada aqui muda o ambiente: são três leituras, uma por passo.
 
 == Passo 1 -- pergunte ao teto se ele está valendo
 
+ifndef::area[]
 A `prod-web-deny-all` é a policy que nega tudo, presa ao Gateway. O comando lê
 só as condições do status dela.
 
@@ -33,6 +42,22 @@ oc get authpolicy prod-web-deny-all -n ingress-gateway -o jsonpath='{range .stat
 Accepted=True (AuthPolicy has been accepted)
 Enforced=False (AuthPolicy is overridden by [travel-agency/travel-agency-authpolicy ingress-gateway/pega-tudo-421])
 ----
+endif::[]
+ifdef::area[]
+A `gw-area-deny-all` é a policy que nega tudo, presa ao Gateway da área. O
+comando lê só as condições do status dela.
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc get authpolicy gw-area-deny-all -n area-{area} -o jsonpath='{range .status.conditions[*]}{.type}={.status} ({.message}){"\n"}{end}'
+----
+
+[source,text]
+----
+Accepted=True (AuthPolicy has been accepted)
+Enforced=False (AuthPolicy is overridden by [echo-api-user6/echo-api-oidc travel-agency-user6/travel-agency-authpolicy ...])
+----
+endif::[]
 
 .O que este comando faz?
 [%collapsible]
@@ -47,6 +72,16 @@ Enforced=False (AuthPolicy is overridden by [travel-agency/travel-agency-authpol
 da rota da API de viagens. O teto não foi apagado nem falhou; ele cedeu, e
 disse para quem.
 
+ifdef::area[]
+A lista entre colchetes traz **todas** as rotas que sobrepuseram o teto -- as
+suas e as dos colegas da área, cada uma com o namespace de quem a escreveu. É
+a fronteira desta fase em uma linha: a plataforma escreveu uma policy, e cada
+time a sobrepôs na própria rota, sem pedir. Se você voltar aqui depois de
+publicar a sua própria API, na parte xref:m1-06-exposta.adoc[{p-exposta}],
+ela aparece na lista também; e enquanto uma rota presa não tiver a sua, é o
+teto que responde por ela.
+endif::[]
+ifndef::area[]
 A lista entre colchetes traz **todas** as rotas que sobrepuseram o teto. A
 segunda é da própria plataforma: `pega-tudo-421` é a policy de uma rota sem
 hostname, no projeto do Gateway, que responde `421` a todo nome que o Gateway
@@ -54,9 +89,11 @@ não atende -- é o que faz o navegador, quando reaproveita a conexão da API pa
 abrir o portal ou o Grafana, tentar de novo pelo caminho certo em vez de levar
 um `404`. Se você voltar aqui depois de publicar a sua própria API, na parte
 xref:m1-06-exposta.adoc[{p-exposta}], ela aparece na lista também.
+endif::[]
 
 == Passo 2 -- a mesma pergunta, para o limite
 
+ifndef::area[]
 O Gateway também carrega um limite padrão, a `ingress-gateway-rlp-lowlimits`.
 
 [source,bash,role="execute"]
@@ -77,16 +114,70 @@ Na rota da API de viagens ele cedeu aos planos comerciais dela (a
 não declara limite próprio. A regra é a mesma para acesso e para limite: o mais
 específico prevalece, e o status diz onde. Numa pilha de anotações de ingress,
 responder "qual regra valeu para esta rota?" é arqueologia; aqui é um campo.
+endif::[]
+ifdef::area[]
+O Gateway da área também carrega um limite, a `gw-area-teto`: o teto que a
+plataforma impõe a **cada rota** da área, 50 requisições a cada 10 s.
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc get ratelimitpolicy gw-area-teto -n area-{area} -o jsonpath='{range .status.conditions[*]}{.type}={.status} ({.message}){"\n"}{end}'
+oc get ratelimitpolicy gw-area-teto -n area-{area} -o jsonpath='{.spec.overrides}{"\n"}'
+----
+
+[source,text]
+----
+Accepted=True (RateLimitPolicy has been accepted)
+Enforced=True (RateLimitPolicy has been successfully enforced)
+{"limits":{"teto-area":{"rates":[{"limit":50,"window":"10s"}]}},"strategy":"merge"}
+----
+
+**O que isso diz:** o teto está `Enforced`, e o seu `PlanPolicy` (a
+`travels-plans` da parte {p-planos}) também -- os dois valem ao mesmo tempo. A
+diferença para o "nega tudo" está na segunda linha: a policy do Gateway é
+`overrides` com `strategy: merge`. Com `defaults`, o seu plano sobreporia o
+teto e ele cederia, como a `AuthPolicy` do Passo 1; com `overrides` sem
+`merge`, o teto apagaria o seu plano. Com `merge`, o seu plano continua
+decidindo quanto cada parceiro pode, e o teto decide quanto a sua rota pode no
+total -- um contador por rota, então esgotar o seu não toca o do vizinho. É
+assim que a plataforma impede um time de prometer um plano que ela não
+sustenta, sem escrever o plano por ele.
+endif::[]
 
 == Passo 3 -- veja no que a policy virou, dentro do Gateway
 
 Ninguém escreveu à mão o que o Gateway executa. O comando abre a configuração
 que o Connectivity Link gerou para ele e filtra as linhas que falam de plano.
 
+ifndef::area[]
 [source,bash,role="execute"]
 ----
 oc get envoyfilter kuadrant-prod-web -n ingress-gateway -o jsonpath='{.spec.configPatches[0].patch.value.typed_config.value.config.configuration.value}' | python3 -m json.tool | grep -E 'auth.kuadrant.plan|metrics.labels'
 ----
+endif::[]
+ifdef::area[]
+[source,bash,role="execute",subs="attributes+"]
+----
+oc get envoyfilter kuadrant-gw-area -n area-{area} -o jsonpath='{.spec.configPatches[0].patch.value.typed_config.value.config.configuration.value}' | python3 -m json.tool | grep -oE 'domain: [^,]*travel-agency[^,]*|auth.kuadrant.plan == [^)]*|limit.teto_area' | sort | uniq
+----
+
+[source,text]
+----
+auth.kuadrant.plan == \"free\"
+auth.kuadrant.plan == \"gold\"
+auth.kuadrant.plan == \"silver\"
+auth.kuadrant.plan == \"unclassified\"
+domain: \"travel-agency-user6/travel-agency-user6\"
+limit.teto_area
+----
+
+**O que isso diz:** dentro do proxy, a requisição da sua rota (o `domain` com
+o seu namespace) carrega um descritor por plano **e** o descritor
+`limit.teto_area` -- o merge do Passo 2, visto de dentro: o plano e o teto
+viajam juntos ao Limitador, na mesma pergunta. O mesmo arquivo tem um bloco
+por rota da área; o `grep` recorta o seu.
+endif::[]
+ifndef::area[]
 
 [source,text]
 ----
@@ -103,6 +194,7 @@ oc get envoyfilter kuadrant-prod-web -n ingress-gateway -o jsonpath='{.spec.conf
 do proxy: um predicado por plano, e o plano como rótulo de métrica. É o que a
 parte xref:m1-02-planos.adoc[{p-planos}] mede pelo lado de fora, e a
 xref:m1-05-negocio.adoc[{p-negocio}] transforma em painel.
+endif::[]
 
 == Navegador
 
@@ -121,6 +213,17 @@ include::partial$entrar-ocp.adoc[]
 
 O status, a console também mostra -- em duas telas:
 
+ifdef::area[]
+* {openshift_console_url}/kuadrant/policies/ns/area-{area}[Connectivity Link → Policies, no projeto da área^]:
+  a `gw-area-deny-all` aparece como **Overridden (Not Enforced)** -- as
+  policies das rotas venceram, cada uma na sua -- e o teto, como
+  **Enforced**, porque o merge o mantém em toda rota. É a precedência desta
+  parte numa linha de tabela.
+* o Gateway {openshift_console_url}/k8s/ns/area-{area}/gateway.networking.k8s.io{tilde}v1{tilde}Gateway/gw-area[`gw-area`^],
+  em *Conditions*: `AuthPolicyAffected` e `RateLimitPolicyAffected`, cada uma
+  com o nome da policy. O Gateway diz quem o afeta.
+endif::[]
+ifndef::area[]
 * {openshift_console_url}/kuadrant/policies/ns/ingress-gateway[Connectivity Link → Policies, no projeto do Gateway^]:
   o `prod-web-deny-all` aparece como **Overridden (Not Enforced)** -- a policy
   da rota venceu na rota dela -- e o limite do Gateway, como **Enforced**,
@@ -129,6 +232,7 @@ O status, a console também mostra -- em duas telas:
 * o Gateway {openshift_console_url}/k8s/ns/ingress-gateway/gateway.networking.k8s.io{tilde}v1{tilde}Gateway/prod-web[`prod-web`^],
   em *Conditions*: `AuthPolicyAffected` e `RateLimitPolicyAffected`, cada uma
   com o nome da policy. O Gateway diz quem o afeta.
+endif::[]
 
 ifdef::perfis[]
 [IMPORTANT]
@@ -166,6 +270,24 @@ A sua parte do mesmo desenho, recortada no terminal:
 bash scripts/topologia.sh
 ----
 
+ifdef::area[]
+[source,text,subs="attributes+"]
+----
+  Gateway gw-area  (area-{area})
+    <- AuthPolicy gw-area-deny-all
+    <- RateLimitPolicy gw-area-teto
+    Listener http
+      HTTPRoute travel-agency-...  (travel-agency-...)
+        <- AuthPolicy travel-agency-authpolicy
+        <- RateLimitPolicy travels-plans
+        regra rule-1 -> AuthConfig d1a35de09330... (gerado)
+      (+ N rota(s) de outros participantes da area, fora do recorte)
+    gerado pelo operator no Gateway:
+      EnvoyFilter kuadrant-auth-gw-area
+      ...
+----
+endif::[]
+ifndef::area[]
 [source,text]
 ----
   Gateway prod-web  (ingress-gateway-...)
@@ -180,6 +302,7 @@ bash scripts/topologia.sh
       EnvoyFilter kuadrant-auth-prod-web
       ...
 ----
+endif::[]
 
 É a bifurcação desta parte, em texto: as duas policies do Gateway em cima, as
 da rota embaixo. O script lê o **mesmo** objeto que a console desenha e
@@ -213,14 +336,23 @@ contadores de todas as rotas que têm limite.
 
 A precedência não está em arquivo nenhum: está no **status**, que o Passo 1
 leu. Os dois lados do par estão, e a diferença entre eles é uma linha, o
-`targetRef` -- a `prod-web-deny-all` (o teto) mira o **Gateway**, a
+`targetRef` -- a policy que nega tudo (o teto) mira o **Gateway**, a
 `travel-agency-authpolicy` (a exceção) mira a **rota**:
 
+ifndef::area[]
 [source,bash,role="execute"]
 ----
 oc get authpolicy prod-web-deny-all -n ingress-gateway -o jsonpath='{.spec.targetRef}{"\n"}'
 oc get authpolicy travel-agency-authpolicy -n travel-agency -o jsonpath='{.spec.targetRef}{"\n"}'
 ----
+endif::[]
+ifdef::area[]
+[source,bash,role="execute",subs="attributes+"]
+----
+oc get authpolicy gw-area-deny-all -n area-{area} -o jsonpath='{.spec.targetRef}{"\n"}'
+oc get authpolicy travel-agency-authpolicy -n travel-agency -o jsonpath='{.spec.targetRef}{"\n"}'
+----
+endif::[]
 
 == O que isso prova
 
