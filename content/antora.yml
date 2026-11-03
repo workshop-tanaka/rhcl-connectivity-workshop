@@ -58,3 +58,8 @@ asciidoc:
     # a onda (workshop-v*) e o build, e fica em demo_ref. O CI confere que os
     # dois titulos terminam com ela.
     edicao: "1.2"
+    # A Fase 8 (Antes de decidir) e padrao desde 2026-11-03 (decisao do
+    # Sandro): nasceu atras de EXTRAS="fase8" por participante nas edicoes 1.1
+    # e 1.2, e as duas turmas a receberam ligada. O '@' deixa o playbook (o
+    # tenant.sh render) desligar com fase8: false, se uma turma pedir.
+    fase8: '@'

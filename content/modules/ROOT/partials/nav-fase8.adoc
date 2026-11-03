@@ -1,5 +1,6 @@
 // A Fase 8 e a mesma em todas as trilhas e no menu completo: um arquivo so,
-// incluido antes dos Extras em cada bloco do nav.adoc. Ligada por EXTRAS="fase8".
+// incluido antes dos Extras em cada bloco do nav.adoc. Ligada por padrao em
+// content/antora.yml (fase8: '@'); o playbook desliga com fase8: false.
 ifdef::fase8[]
 
 .Fase 8 — Antes de decidir

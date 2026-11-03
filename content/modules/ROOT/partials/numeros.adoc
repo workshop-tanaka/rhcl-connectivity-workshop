@@ -101,7 +101,7 @@ ifdef::foco_rhcl[]
 :p-previas: 7.7{sp}
 :p-extensoes: 7.8{sp}
 :p-governanca: 7.9{sp}
-// Fase 8 (planejamento), sob ifdef::fase8 no nav
+// Fase 8 (planejamento), sob ifdef::fase8 no nav -- ligada por padrao (antora.yml)
 :p-provas: 8.1{sp}
 :p-conhecer: 8.2{sp}
 :p-decisoes: 8.3{sp}
