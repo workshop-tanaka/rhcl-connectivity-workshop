@@ -3,7 +3,9 @@ include::partial$numeros.adoc[]
 :navtitle: {p-degrada} Quando a policy cai
 :page-trilhas: Intermediário · Avançado · Infra · Operações
 
-**Para quem:** Operação/SRE -- a pergunta "e se o componente cair?" é dele. · **6 min** · **muda estado e desfaz no fim**
+**Para quem:** Operação/SRE -- a pergunta "e se o componente cair?" é dele. · **6 min** ·
+ifndef::area[**muda estado e desfaz no fim**]
+ifdef::area[**leitura neste ambiente: o Gateway é compartilhado**]
 
 include::partial$trilha.adoc[]
 
@@ -17,11 +19,26 @@ O que se mede: o rate limit **falha aberto**. Com o Limitador fora de alcance,
 a requisição passa em vez de ser recusada. Perde-se a contagem, não a venda. A
 autenticação faz o oposto, e de propósito.
 
+ifndef::area[]
 **Como se derruba sem derrubar ninguém.** O Authorino e o Limitador são um só
 para o cluster inteiro; desligá-los tiraria a proteção de todo mundo. O que
 cai aqui é o **caminho do seu Gateway** até eles: uma `NetworkPolicy` de saída
 no namespace do Gateway, que só você usa. Para o seu Gateway é a mesma falha --
 a chamada ao componente não volta --, e os outros não sentem nada.
+endif::[]
+ifdef::area[]
+[IMPORTANT]
+====
+**Neste ambiente esta parte é leitura.** O Authorino e o Limitador são um só
+para o cluster, e o jeito de simular a queda sem derrubá-los é cortar o
+caminho do **Gateway** até eles, com uma `NetworkPolicy` no namespace do
+Gateway. O seu Gateway é o da área `{area}`, compartilhado com os colegas:
+cortar o caminho dele derrubaria o limite de todos, e o namespace `area-{area}`
+é da plataforma -- você não escreve nele. O passo 1 abaixo roda; os passos 2
+a 4 são o que acontece quando alguém o faz num Gateway próprio, com a saída
+que eles produzem, para você ler o resultado e o porquê.
+====
+endif::[]
 
 == Passo 1 -- a rajada de referência
 
@@ -43,6 +60,11 @@ de novo.
 
 == Passo 2 -- o Limitador fora de alcance
 
+ifdef::area[]
+O que se aplica, num Gateway próprio, é a `NetworkPolicy` de saída que a seção
+*Configuração* mostra. O resultado:
+endif::[]
+ifndef::area[]
 [source,bash,role="execute",subs="attributes+"]
 ----
 oc apply -f passos/degrada/01-sem-limitador.yaml
@@ -50,6 +72,7 @@ sleep 11; rajada
 curl -s -o /dev/null -w 'sem chave: %{http_code}\n' "https://{api_host}/travels"
 ----
 
+endif::[]
 [source,text]
 ----
 networkpolicy.networking.k8s.io/simula-limitador-fora created
@@ -61,6 +84,7 @@ sem chave: 401
 havia cota, e deixou passar. A chamada sem chave continua `401`: quem decide
 isso é o Authorino, e ele está ao alcance.
 
+ifndef::area[]
 ifeval::["{openshift_console_url}" != ""]
 **Ou pela console web, no lugar do terminal:** o corte que você aplicou --
 a `NetworkPolicy` {openshift_console_url}/k8s/ns/ingress-gateway/networking.k8s.io{tilde}v1{tilde}NetworkPolicy/simula-limitador-fora[`simula-limitador-fora`^]
@@ -81,9 +105,14 @@ endif::[]
 . Depois do passo 4 desta parte, a lista fica vazia de novo.
 ====
 endif::[]
+endif::[]
 
 == Passo 3 -- agora o Authorino
 
+ifdef::area[]
+Trocando o seletor da policy do Limitador para o do Authorino:
+endif::[]
+ifndef::area[]
 [source,bash,role="execute",subs="attributes+"]
 ----
 oc delete -f passos/degrada/01-sem-limitador.yaml
@@ -92,6 +121,7 @@ sleep 11
 for i in 1 2 3; do curl -s -o /dev/null -w 'com chave: %{http_code}\n' -H "Authorization: APIKEY $CHAVE" "https://{api_host}/travels"; done
 ----
 
+endif::[]
 [source,text]
 ----
 networkpolicy.networking.k8s.io "simula-limitador-fora" deleted
@@ -106,11 +136,16 @@ recusa -- `500`, porque é falha da plataforma, não do cliente.
 
 == Passo 4 -- devolva o caminho
 
+ifdef::area[]
+E ao apagar as duas policies:
+endif::[]
+ifndef::area[]
 [source,bash,role="execute",subs="attributes+"]
 ----
 oc delete -f passos/degrada/ --ignore-not-found
 sleep 11; rajada
 ----
+endif::[]
 
 [source,text]
 ----
@@ -120,13 +155,29 @@ networkpolicy.networking.k8s.io "simula-authorino-fora" deleted
 
 O limite voltou na primeira rajada: o Limitador nunca saiu do ar, e a conta
 dele seguiu valendo para todos os outros Gateways enquanto o seu não o via.
+ifdef::area[]
+
+**E na 1.5, um caso documentado da mesma família:** as notas da versão
+registram que o Limitador com armazenamento Redis ou RedisCached, ao
+reiniciar, não limita a primeira requisição -- um instante em que o contador
+não está onde o filtro o procura. É o mesmo comportamento desta parte, falhar
+aberto, visto por outro caminho: o filtro do Gateway deixa passar quando a
+resposta do limite não vem.
+endif::[]
 
 == Configuração
 
+ifndef::area[]
 [source,bash,role="execute"]
 ----
 cat passos/degrada/01-sem-limitador.yaml
 ----
+endif::[]
+ifdef::area[]
+O arquivo que faz o corte num Gateway próprio (`passos/degrada/01-sem-limitador.yaml`
+no modo de um Gateway por participante; aqui ele não está na sua cópia, de
+propósito) é o do "Mais detalhes" abaixo.
+endif::[]
 
 O arquivo libera a saída do Gateway para todo o cluster, menos o
 `kuadrant-system` -- e, dentro dele, só o Authorino. O comportamento na falha

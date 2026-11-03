@@ -295,11 +295,19 @@ Traduzindo: a regra **está escrita corretamente** e foi aceita -- e **não
 está valendo**, porque outra, mais específica, a substitui. O próprio status
 diz o nome de quem a substituiu.
 
+ifndef::area[]
 Se a lista trouxer também `ingress-gateway/pega-tudo-421`, é uma rota da
 plataforma: ela responde `421` aos nomes que chegam ao Gateway sem serem da
 API -- o navegador reaproveita a conexão de um endereço para outro -- e, como
 toda rota do `prod-web`, tem `AuthPolicy` própria. Por isso ela também sobrepõe
 o nega-tudo.
+endif::[]
+ifdef::area[]
+A lista traz também as rotas dos colegas da área `{area}`, cada uma com o
+namespace de quem a escreveu: o nega-tudo é o do Gateway da área,
+`gw-area-deny-all`, e toda rota presa a ele que tem `AuthPolicy` própria o
+sobrepõe na própria rota. A sua é uma delas; a estação continua sendo a mesma.
+endif::[]
 
 É o mesmo princípio de qualquer sistema de permissões: a regra específica
 vence a regra ampla. O que engana é que o arquivo que você abre está certo;
