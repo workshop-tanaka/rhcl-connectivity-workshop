@@ -393,13 +393,17 @@ endif::[]
 | ponto | o que vale saber
 
 | o provedor `coredns`
-| serve para DNS **interno** ou para quem opera o próprio servidor autoritativo.
-  Para publicar na internet, o provedor é `aws`, `azure` ou `google`, com
-  credencial e zona hospedada
+| é o provedor que a documentação do Connectivity Link 1.5 (guia *Configure*)
+  descreve para DNS **on-premise**: quem opera o próprio servidor autoritativo,
+  ou quer o nome resolvido só por dentro. Não é preview. Para publicar na
+  internet, o provedor é `aws`, `azure` ou `google`, com credencial e zona
+  hospedada
 
 | a imagem do CoreDNS
-| vem do projeto upstream do Connectivity Link (Kuadrant), não do catálogo da Red Hat. Num ambiente de cliente, vale espelhá-la para o
-  registro da casa e fixá-la por digest
+| vem do projeto upstream do Connectivity Link (Kuadrant), não do catálogo da
+  Red Hat. O script a fixa por digest, para que o laboratório não mude quando a
+  tag mudar. Num ambiente de cliente, vale também espelhá-la para o registro da
+  casa
 
 | o endereço publicado
 | é o que está no `status` do `Gateway`. Aqui é um `Service` interno, porque o

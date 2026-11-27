@@ -99,7 +99,10 @@ e não do router.
 **Não generalize este desenho.** A `Route` está na frente porque este cluster
 não tem LoadBalancer: o Service do Gateway é `ClusterIP`, e sem a `Route` nada
 chegaria nele. Num cluster de nuvem, o Gateway recebe um endereço próprio e o
-router sai do caminho.
+router sai do caminho. Fora da nuvem, o endereço vem de um balanceador como o
+MetalLB, e o nome, de uma `DNSPolicy` com o provedor CoreDNS, que a
+documentação da 1.5 descreve para DNS on-premise -- é o desenho do Extra
+xref:extra-dns.adoc[DNS].
 
 O que não muda entre os dois cenários é o que vem depois: as policies são do
 Gateway, não de quem o publica.
