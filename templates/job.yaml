@@ -1,4 +1,9 @@
 ---
+{{- $modo := (.Values.workshop).modo | default "turma" }}
+{{- $users := ((.Values.multi_user | default dict).users) | default list }}
+{{- if and (eq $modo "unica") (gt (len $users) 1) }}
+{{- fail (printf "workshop.modo=unica e UM participante por cluster; o pedido veio com %d usuarios (Create users). Peca 1, ou use o modo turma." (len $users)) }}
+{{- end }}
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -15,7 +20,11 @@ metadata:
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
 spec:
   backoffLimit: 0
+  {{- if eq $modo "unica" }}
+  activeDeadlineSeconds: {{ .Values.job.activeDeadlineSecondsUnica }}
+  {{- else }}
   activeDeadlineSeconds: {{ .Values.job.activeDeadlineSeconds }}
+  {{- end }}
   {{- if gt (.Values.job.ttlSecondsAfterFinished | int) 0 }}
   ttlSecondsAfterFinished: {{ .Values.job.ttlSecondsAfterFinished }}
   {{- end }}
@@ -57,6 +66,10 @@ spec:
           value: {{ .Values.demo.timeout | quote }}
         - name: WORKSHOP_FOCO
           value: {{ (.Values.workshop).foco | default "" | quote }}
+        - name: WORKSHOP_MODO
+          value: {{ $modo | quote }}
+        - name: WORKSHOP_PESADAS
+          value: {{ (.Values.workshop).pesadas | default "0" | quote }}
         - name: SHOWROOM_REPO_URL
           value: {{ .Values.showroom.content.repoUrl | quote }}
         - name: SHOWROOM_REPO_REF
@@ -136,6 +149,8 @@ spec:
             -e "demo_optional=${DEMO_OPTIONAL}" \
             -e "demo_timeout=${DEMO_TIMEOUT}" \
             -e "workshop_foco=${WORKSHOP_FOCO}" \
+            -e "workshop_modo=${WORKSHOP_MODO}" \
+            -e "workshop_pesadas=${WORKSHOP_PESADAS}" \
             -e "showroom_repo_url=${SHOWROOM_REPO_URL}" \
             -e "showroom_repo_ref=${SHOWROOM_REPO_REF}" \
             -e "showroom_playbook=${SHOWROOM_PLAYBOOK}" \

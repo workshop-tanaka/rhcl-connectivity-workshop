@@ -7,12 +7,16 @@
 #   3. new-env.sh: a camada de hostname deste cluster (o RHDP injeta o dominio)
 #   4. provision.sh com as etapas de values.yaml
 #   5. preflight.sh core: o Job so termina bem se o caminho de dados responde
+#   5b. (workshop.modo=unica) gitops, identity, o portal, cicd, security,
+#       credenciais, samples e o preflight.sh COMPLETO -- um participante por
+#       cluster, o mesmo ambiente da demo
 #   6. Showroom, com os hosts, URLs e chaves de teste lidos DO CLUSTER como
 #      atributos do Antora -- nada e copiado de arquivo
 #   7. ConfigMap userinfo para a pagina do pedido no RHDP
 #
 # Variaveis vindas do Job (env -> -e): cluster_domain, cluster_api_url,
 # demo_repo_url, demo_ref, demo_stages, demo_optional, demo_timeout,
+# workshop_foco, workshop_modo, workshop_pesadas,
 # showroom_repo_url, showroom_repo_ref, showroom_playbook, showroom_guid.
 
 - name: Provisionar o workshop de Connectivity Link
@@ -23,6 +27,14 @@
   vars:
     _demo_dir: /tmp/work/demo
     _showroom_ns: "showroom-{{ showroom_guid }}"
+    _unica: "{{ (workshop_modo | default('turma')) == 'unica' }}"
+    # o ambiente que toda etapa do provision.sh recebe
+    _amb:
+      DOMAIN: "{{ cluster_domain }}"
+      OPTIONAL: "{{ demo_optional }}"
+      TIMEOUT: "{{ demo_timeout }}"
+      CUSTOM_CONSOLE: "0"
+      FOCO: "{{ workshop_foco | default('') }}"
 
   tasks:
     # ------------------------------------------------------------------ 1
@@ -139,6 +151,94 @@
     - name: preflight
       ansible.builtin.debug:
         msg: "{{ r_preflight.stdout_lines[-12:] }}"
+
+    # ------------------------------------------------------------------ 5b
+    # INSTANCIA UNICA (values: workshop.modo=unica). Um participante por
+    # cluster, cluster-admin, o mesmo ambiente da demo. O que a turma deixava
+    # para a mao do instrutor entra aqui, na ordem da secao 0 do
+    # docs/PROVISIONING-1.4.md da demo, com dois ajustes medidos no dcrth em
+    # 2026-11-27: 'gitops' roda DE NOVO depois do portal (e ele que cria o
+    # rhdh-argocd-secret, e sem o portal nao ha onde) e 'identity' tambem (o
+    # SAML do SonarQube e o OIDC do ACS so existem depois de cicd/security).
+    # Os plugins NAO se constroem aqui: vem da Release da tag da demo
+    # (scripts/plugins-release.sh), publicada de um cluster aprovado. Ver
+    # docs/propostas/instancia-unica.md na demo.
+    - name: "instancia unica -- gitops e identity (antes do portal)"
+      ansible.builtin.command:
+        cmd: "bash scripts/provision.sh {{ item }}"
+        chdir: "{{ _demo_dir }}"
+      environment: "{{ _amb }}"
+      loop: [gitops, identity]
+      when: _unica | bool
+      changed_when: true
+
+    - name: "instancia unica -- o portal e a camada GitLab"
+      ansible.builtin.command:
+        cmd: "bash {{ item }}"
+        chdir: "{{ _demo_dir }}"
+      loop: [rhdh/install.sh, rhdh/setup-gitlab.sh]
+      when: _unica | bool
+      changed_when: true
+
+    # FALHA O PEDIDO de proposito. Sem os pacotes o setup-plugins.sh desliga a
+    # aba do Connectivity Link em silencio e o ambiente nasceria verde e sem o
+    # plugin. A Release e publicada ANTES da onda ('plugins-release.sh publica
+    # <tag>'); falhar aqui diz exatamente o que faltou.
+    - name: "instancia unica -- os plugins da Release da tag {{ demo_ref }}"
+      ansible.builtin.shell:
+        cmd: >-
+          bash scripts/plugins-release.sh baixa "{{ demo_ref }}" /tmp/work/plugins
+          && bash scripts/registry-publish.sh /tmp/work/plugins/*.tgz
+        chdir: "{{ _demo_dir }}"
+      when: _unica | bool
+      changed_when: true
+
+    - name: "instancia unica -- cicd, security, credenciais, samples"
+      ansible.builtin.command:
+        cmd: "bash scripts/provision.sh {{ item }}"
+        chdir: "{{ _demo_dir }}"
+      environment: "{{ _amb }}"
+      loop: "{{ ['cicd', 'security', 'credenciais', 'samples']
+                + (['registry', 'pacotes', 'entrega', 'interconnect']
+                   if (workshop_pesadas | default('0')) == '1' else []) }}"
+      when: _unica | bool
+      changed_when: true
+
+    - name: "instancia unica -- gitops de novo (rhdh-argocd-secret) e identity de novo (SAML, OIDC)"
+      ansible.builtin.command:
+        cmd: "bash scripts/provision.sh {{ item }}"
+        chdir: "{{ _demo_dir }}"
+      environment: "{{ _amb }}"
+      loop: [gitops, identity]
+      when: _unica | bool
+      changed_when: true
+
+    # Uma passada so, com todas as credenciais no lugar: as flags do
+    # setup-plugins.sh (Argo, Sonar, Nexus, ACS, Tekton) leem os Secrets que
+    # 'credenciais' e 'gitops' acabaram de criar. Antes disso saem todas false.
+    - name: "instancia unica -- plugins e catalogo"
+      ansible.builtin.command:
+        cmd: "bash {{ item }}"
+        chdir: "{{ _demo_dir }}"
+      loop: [rhdh/setup-plugins.sh, rhdh/setup-catalog.sh]
+      when: _unica | bool
+      changed_when: true
+
+    # O portao da instancia unica e o preflight COMPLETO: nao ha motivo para
+    # aceitar ambiente com a camada do portal faltando.
+    - name: "instancia unica -- preflight.sh completo"
+      ansible.builtin.command:
+        cmd: bash scripts/preflight.sh
+        chdir: "{{ _demo_dir }}"
+      register: r_preflight_full
+      changed_when: false
+      failed_when: r_preflight_full.rc != 0
+      when: _unica | bool
+
+    - name: preflight completo
+      ansible.builtin.debug:
+        msg: "{{ r_preflight_full.stdout_lines[-20:] }}"
+      when: _unica | bool
 
     # ------------------------------------------------------------------ 6
     # Tudo que o conteudo cita vem do cluster, na hora. Chaves de TESTE de
@@ -315,8 +415,11 @@
           roteiro_url: >-
             {{ ('https://' ~ _gitlab_host ~ '/workshop/roteiro')
                if _gitlab_host else '' }}
-          # o golden path nao faz parte do workshop
-          repo_apis: ''
+          # o golden path nao faz parte da TURMA; na instancia unica o
+          # ApplicationSet do gitops observa o grupo rhcl/apis
+          repo_apis: >-
+            {{ ('https://' ~ _gitlab_host ~ '/rhcl/apis')
+               if (_unica | bool and _gitlab_host) else '' }}
           rhdh_url: >-
             {{ ('https://' ~ _telas['backstage-developer-hub'])
                if _telas['backstage-developer-hub'] else '' }}

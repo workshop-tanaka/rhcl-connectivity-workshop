@@ -20,6 +20,10 @@ job:
   restartPolicy: Never
   # o provisionamento completo leva ~25-40 min; o teto e generoso de proposito
   activeDeadlineSeconds: 5400
+  # no modo 'unica' entram o portal, cicd e security: ~1h de relogio a mais no
+  # dcrth (2026-11-27), a maior parte em espera de rollout. Teto a confirmar na
+  # primeira subida pelo Job.
+  activeDeadlineSecondsUnica: 10800
 
 namespace:
   name: rhcl-workshop-runner
@@ -54,6 +58,19 @@ demo:
 # enquanto so mudam o menu. Valor fora da lista e tratado como vazio.
 workshop:
   foco: ""
+  # O MODO do ambiente. 'turma': o de sempre -- o Job sobe a base e o
+  # instrutor sobe N participantes com o tenant.sh. 'unica': UM participante
+  # por cluster, cluster-admin, o mesmo ambiente da demo -- o Job sobe tambem
+  # gitops, identity, o portal (RHDH + GitLab + plugins + catalogo), cicd,
+  # security, credenciais e samples, e o portao final e o preflight.sh
+  # COMPLETO. Os plugins vem da Release da tag da demo (plugins-release.sh),
+  # nao de um build no Job. Pedido com mais de um usuario (Create users) e
+  # recusado no render. Ver docs/propostas/instancia-unica.md na demo.
+  modo: "turma"
+  # So em 'unica': "1" acrescenta registry, pacotes, entrega e interconnect.
+  # Desligado por padrao -- o Modulo 4 que as usaria ainda nao existe e elas
+  # custam o que a secao 2.1 do CONHECIMENTO da demo mede.
+  pesadas: "0"
 
 ansible:
   repository:
@@ -122,3 +139,8 @@ syncWave:
 deployer:
   domain: ""
   apiUrl: ""
+
+# Injetado pelo RHDP quando o pedido traz "Create users": uma lista de
+# {username: userN}. O modo 'unica' recusa mais de um.
+multi_user:
+  users: []
