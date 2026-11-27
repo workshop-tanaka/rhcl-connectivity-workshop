@@ -163,6 +163,18 @@
     # Os plugins NAO se constroem aqui: vem da Release da tag da demo
     # (scripts/plugins-release.sh), publicada de um cluster aprovado. Ver
     # docs/propostas/instancia-unica.md na demo.
+    # O seed vem ANTES do gitops: um ApplicationSet apontando para grupo vazio
+    # nao da erro, fica verde com zero Applications (cabecalho do
+    # gitlab-seed.sh). E e o seed que cria rhcl/apis, rhcl/policies e o
+    # espelho rhcl/base de onde o setup-gitlab.sh le templates e TechDocs. O
+    # preflight completo reprovava sem ele (dcrth, 2026-11-27, 3 falhas).
+    - name: "instancia unica -- gitlab-seed (grupos, policies e espelho no GitLab)"
+      ansible.builtin.command:
+        cmd: bash scripts/gitlab-seed.sh
+        chdir: "{{ _demo_dir }}"
+      when: _unica | bool
+      changed_when: true
+
     - name: "instancia unica -- gitops e identity (antes do portal)"
       ansible.builtin.command:
         cmd: "bash scripts/provision.sh {{ item }}"
@@ -213,13 +225,25 @@
       when: _unica | bool
       changed_when: true
 
-    # Uma passada so, com todas as credenciais no lugar: as flags do
-    # setup-plugins.sh (Argo, Sonar, Nexus, ACS, Tekton) leem os Secrets que
-    # 'credenciais' e 'gitops' acabaram de criar. Antes disso saem todas false.
-    - name: "instancia unica -- plugins e catalogo"
+    # Uma passada so, com todas as credenciais no lugar. As flags WITH_* do
+    # setup-plugins.sh tem como default O QUE JA ESTA LIGADO na ConfigMap --
+    # num cluster novo, nada -- entao aqui elas sao EXPLICITAS, e a lista e a
+    # do que este modo instala: Kiali, Tekton, ACS, Nexus, SonarQube, Jaeger,
+    # Grafana; Quay so com as camadas pesadas. O plugin da comunidade do
+    # Kuadrant fica fora de proposito: o connectivity-link-ops e o proprio.
+    - name: "instancia unica -- plugins (flags explicitas) e catalogo"
       ansible.builtin.command:
         cmd: "bash {{ item }}"
         chdir: "{{ _demo_dir }}"
+      environment:
+        WITH_KIALI: "true"
+        WITH_TEKTON: "true"
+        WITH_ACS: "true"
+        WITH_NEXUS: "true"
+        WITH_SONARQUBE: "true"
+        WITH_JAEGER: "true"
+        WITH_GRAFANA: "true"
+        WITH_QUAY: "{{ 'true' if (workshop_pesadas | default('0')) == '1' else 'false' }}"
       loop: [rhdh/setup-plugins.sh, rhdh/setup-catalog.sh]
       when: _unica | bool
       changed_when: true
