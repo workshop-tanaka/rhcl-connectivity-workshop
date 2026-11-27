@@ -33,7 +33,7 @@ namespace:
 # mudar 'ref'. Nunca 'main': a demo evolui, o workshop nao pode quebrar junto.
 demo:
   repoUrl: "https://github.com/workshop-tanaka/rhcl-connectivity-demo.git"
-  ref: "workshop-v0.141"
+  ref: "workshop-v0.142"
   # etapas do provision.sh, na ordem. Sem 'gitlab', 'gitops' (o Field Content
   # CI ja instala o GitOps) e sem os pesados (cicd, registry, security).
   # 'consoles' entra pelo Kiali e pelos PodMonitors do Service Mesh (sem eles
@@ -66,7 +66,11 @@ workshop:
   # COMPLETO. Os plugins vem da Release da tag da demo (plugins-release.sh),
   # nao de um build no Job. Pedido com mais de um usuario (Create users) e
   # recusado no render. Ver docs/propostas/instancia-unica.md na demo.
-  modo: "turma"
+  # PADRAO 'unica' desde a workshop-v0.142 (2026-11-27): a estrategia passa a
+  # ser cluster dedicado; a turma fica congelada em v1.2 / workshop-v0.141 e
+  # continua acessivel pedindo essa tag. 'turma' aqui so existe para a tag
+  # congelada render o Job de sempre enquanto a avaliacao estiver aberta.
+  modo: "unica"
   # So em 'unica': "1" acrescenta registry, pacotes, entrega e interconnect.
   # Desligado por padrao -- o Modulo 4 que as usaria ainda nao existe e elas
   # custam o que a secao 2.1 do CONHECIMENTO da demo mede.
@@ -79,7 +83,7 @@ ansible:
     # torna dois ambientes comparaveis: com 'main' aqui, o pedido de segunda e
     # o de quarta nao sao o mesmo workshop, e uma correcao no meio da semana faz
     # os antigos divergirem sem explicacao. Ver docs/FROTA.md (G1) na demo.
-    branch: "workshop-v0.141"
+    branch: "workshop-v0.142"
     path: "playbooks"
   playbook: "site.yml"
   requirements:
@@ -102,7 +106,7 @@ showroom:
     repoUrl: "https://github.com/workshop-tanaka/rhcl-connectivity-workshop.git"
     # idem: o Showroom constroi o conteudo na subida do pod, e com 'main' cada
     # pod recriado podia servir um conteudo diferente do que foi validado.
-    repoRef: "workshop-v0.141"
+    repoRef: "workshop-v0.142"
     antoraPlaybook: "site.yml"
   # guid entra no nome do namespace (showroom-<guid>) e no titulo
   guid: "rhcl"
