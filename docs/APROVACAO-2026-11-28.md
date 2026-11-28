@@ -284,12 +284,18 @@ e dos skeletons, do `applicationset-golden-path.template.yaml`, do
   `reservas`; (c) consumidor `globex-travel` no `free`, para o 429 provar o
   plano; (d) honestidade: a chave funciona no merge, antes da aprovação no
   console, e a aprovação "fecha o registro".
-- [ ] **3.3.10 A conferir no cluster, antes da primeira turma:** o papel do
-  login do participante em `rhcl/apis` (plat-eng é Maintainer; o admin do
-  console não foi conferido), as saídas do `verify.sh` e do `awk` dos
-  contadores, o namespace do APIKeyApproval do produto novo, e o rótulo do
-  campo de destino do template 1, que ainda diz "Destino no GitHub" no
-  `template.yaml` (corrigir na demo ou escrever como aparece).
+- [ ] **3.3.10 Validação pelo navegador no 27zfm (`5e3b69a`).** O template 1
+  foi executado de verdade até a autorização no GitLab e a página m5-02 foi
+  corrigida pelo que a tela mostra: não há "Create" no menu, é o
+  *Self-service*; a autorização é "Login Required → GitLab → Red Hat SSO →
+  Authorize rhcl-portal"; a opção de GitOps ainda dizia "pelo topic". **O
+  fluxo parou em "User not found"** depois da autorização: o provider gitlab
+  do portal estava sem `signIn.resolvers`, e o RHDH 1.49 casa o usuário pela
+  anotação `user-id`, que as personas não têm. Conserto na demo (`9425016`):
+  `usernameMatchingUserEntityName` no `setup-gitlab.sh`, aplicado no 27zfm;
+  os templates deixam de dizer "GitHub" e "topic". A validação dos templates
+  2 e 3 e as capturas do Argo, da console e do Kiali para `reservas` seguem
+  pendentes de o fluxo passar desse ponto (em curso).
 
 ## 5. Estrutura do guia: uma organização só
 
