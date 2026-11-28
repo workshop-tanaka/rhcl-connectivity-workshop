@@ -99,8 +99,10 @@ dos dois; o que ainda não foi pushado está marcado.
   que o `gitlab-seed.sh` cria.
 - [ ] **1.9 preflight escolhe o Showroom do RHDP** (demo, `preflight.sh
   showroom`) quando há mais de um namespace `showroom-*`.
-- [ ] **1.10 Onda `workshop-v0.144`** (tag local nos dois repositórios,
-  **sem push**: aguarda sua autorização). Contém 1.3 a 1.9.
+- [ ] **1.10 Onda `workshop-v0.144`** (tag local nos dois repositórios, movida
+  para o último commit do dia; **sem push**: aguarda sua autorização). Contém
+  tudo deste arquivo: 15 commits na demo e 41 no workshop. O plugin 0.16.1 já
+  está no registry do dcrth, de onde a Release da tag sai.
 
 ### Pendente de você
 
