@@ -1,0 +1,245 @@
+include::partial$numeros.adoc[]
+= {p-link} Dois sites, um link de saída
+:navtitle: {p-link} Dois sites, um link de saída
+:page-trilhas: Avançado · Infra
+
+**Para quem:** Arquitetura, Segurança e quem cuida de rede -- a conversa sobre firewall. · **Prática · ~8 min · não muda estado**
+
+include::partial$trilha.adoc[]
+
+[WARNING.antes]
+====
+**Antes: a camada opcional ligada e a parte xref:m4-01-fora.adoc[{p-fora}].**
+Se `bash scripts/interconnect.sh status` vier com o bloco `sites` vazio, o
+pedido veio sem o Service Interconnect; `bash scripts/provision.sh interconnect`
+o sobe em alguns minutos.
+====
+
+A parte {p-fora} mostrou a aplicação lendo um banco que não roda no cluster
+dela. Esta abre a caixa: quais objetos fazem isso, e -- a pergunta que quem
+cuida de rede faz primeiro -- **quem ligou para quem**.
+
+== O que você vai ver
+
+Quatro objetos declarados, um log com uma linha que fecha o argumento, e uma
+console que desenha os dois sites. A direção da conexão é o ponto: o lado do
+banco **sai**; ninguém entra nele.
+
+== Passo 1 -- os dois sites
+
+[source,bash,role="execute"]
+----
+oc get site -A
+----
+
+Dois `Site`: `cluster`, em `travel-db`, e `remoto`, em `travel-db-remoto`.
+Cada site é um router da rede de serviços no namespace dele. Os arquivos
+estão no seu repositório:
+
+[source,bash,role="execute"]
+----
+cat platform-reference/interconnect/02-sites.yaml
+----
+
+[source,yaml]
+----
+apiVersion: skupper.io/v2alpha1
+kind: Site
+metadata:
+  name: cluster
+  namespace: travel-db
+spec:
+  linkAccess: default      # <1>
+---
+apiVersion: skupper.io/v2alpha1
+kind: Site
+metadata:
+  name: remoto
+  namespace: travel-db-remoto
+spec: {}                   # <2>
+----
+
+<1> **Quem oferece o acesso é o cluster.** `linkAccess` é o único campo: este
+    site aceita links de entrada.
+<2> **O site do banco não oferece nada.** Sem `linkAccess`, ele só pode
+    conectar para fora. É uma decisão escrita no objeto, não um acaso.
+
+Repare onde está o site `cluster`: em `travel-db`, e **não** em
+`travel-agency`. O namespace da aplicação tem `istio-injection: enabled`, e o
+router ganharia um sidecar que interceptaria o protocolo próprio dele entre
+sites. A parte xref:m4-03-saltos.adoc[{p-saltos}] volta a isso.
+
+== Passo 2 -- o serviço publicado
+
+[source,bash,role="execute"]
+----
+oc get connector,listener -A
+----
+
+[source,bash,role="execute"]
+----
+cat platform-reference/interconnect/04-servico.yaml
+----
+
+[source,yaml]
+----
+kind: Connector                 # no lado do banco: o que exportar
+metadata: {name: mysqldb, namespace: travel-db-remoto}
+spec:
+  routingKey: appconn           # <1>
+  port: 3306
+  selector: app=mysqldb         # <2>
+---
+kind: Listener                  # no lado do cluster: como a aplicacao chama
+metadata: {name: mysqldb, namespace: travel-db}
+spec:
+  routingKey: appconn           # <1>
+  port: 3306
+  host: mysqldb                 # <3>
+----
+
+<1> **A chave é o único contrato entre os dois lados.** Não há DNS nem rota
+    entre eles: um `Connector` e um `Listener` com a mesma `routingKey` se
+    acham na rede de serviços. É o `appconn` que o `status` mostra no
+    contador.
+<2> **O que o site remoto exporta:** os pods com `app=mysqldb` do namespace
+    dele, na porta 3306. Nada mais daquele site é visível daqui.
+<3> **O nome que nasce no cluster.** É deste campo que vem o Service
+    `mysqldb` em `travel-db` que a parte {p-fora} viu -- e, com ele, o
+    `mysqldb.travel-db:3306` da variável de ambiente.
+
+== Passo 3 -- o link, e a direção dele
+
+[source,bash,role="execute"]
+----
+oc get links.skupper.io -A
+----
+
+Um só, `para-o-cluster`, no namespace `travel-db-remoto`. **O `Link` mora no
+site remoto.** É ele que conecta; o site `cluster` só
+escuta. Leia o objeto -- ele não está em arquivo, porque carrega o nome de
+uma credencial gerada para este ambiente:
+
+[source,bash,role="execute"]
+----
+oc get links.skupper.io para-o-cluster -n travel-db-remoto -o yaml | grep -A8 '^spec:'
+----
+
+Dois campos importam: `tlsCredentials`, um certificado de cliente assinado
+pela autoridade do site `cluster`; e `endpoints`, o endereço do router do
+cluster. Com os dois sites no mesmo cluster, o endereço é o Service interno
+`skupper-router.travel-db`; num site de verdade, fora do cluster, seria a
+`Route` que o site `cluster` publica.
+
+Agora a linha que fecha o argumento, no log do router **do lado do banco**:
+
+[source,bash,role="execute"]
+----
+oc logs -n travel-db-remoto deploy/skupper-router -c router | grep -m1 'Connection Opened' | cut -c1-200
+----
+
+[source,text]
+----
+... Connection Opened: dir=out host=skupper-router.travel-db:55671 ... encrypted=TLSv1.3 auth=EXTERNAL ...
+----
+
+**O que isso diz**, campo a campo:
+
+* **`dir=out`** -- a conexão **saiu** do site do banco. Ele não abre porta, não
+  publica rota, não entra em VPN e não aparece em nenhuma regra de firewall de
+  entrada. A superfície de entrada do lado do banco continua sendo zero.
+* **`encrypted=TLSv1.3`** -- o canal entre os dois routers é cifrado.
+* **`auth=EXTERNAL`** -- a autenticação veio do certificado de cliente que o
+  `Link` carrega, e o router do cluster só aceita certificados da autoridade
+  dele. É mTLS entre os dois sites.
+
+Isto é o oposto de "abrir o banco para a rede". Quem está protegido continua
+protegido, e mesmo assim alcançável -- por quem tem o link.
+
+.Mais detalhes: por que o link nasceu de um certificado, e não de um convite
+[%collapsible]
+====
+O caminho que a documentação do produto descreve para ligar dois sites é o par
+`AccessGrant` (emitido por um lado) e `AccessToken` (resgatado pelo outro):
+um convite de uso único, feito para quando os dois lados são de
+**organizações diferentes** e o token viaja por outro canal. O grant existe
+neste ambiente:
+
+[source,bash,role="execute"]
+----
+oc get accessgrant -n travel-db
+----
+
+Mas quem publica a URL do grant é um Service do tipo `LoadBalancer`, e num
+cluster sem balanceador ele nunca ganha endereço: o grant fica pendente e o
+link não sobe. Como aqui os dois sites são seus, o script `interconnect.sh
+link` emite um `Certificate` de cliente assinado pela autoridade do site
+`cluster`, copia o `Secret` para o outro namespace e cria o `Link` apontando
+para o router. O resultado é o mesmo link, com a mesma autenticação mútua --
+e reproduzível em qualquer cluster.
+
+[source,bash,role="execute"]
+----
+oc get certificates.skupper.io -n travel-db
+----
+
+Num cenário entre empresas, o par grant/token é o caminho certo: ninguém
+copia `Secret` para o namespace de outra organização.
+====
+
+== Passo 4 -- a rede de serviços, desenhada
+
+ifeval::["{interconnect_console_url}" != ""]
+Abra a console da rede de serviços:
+{interconnect_console_url}[Service Interconnect · Network Observer^] (abre em
+aba nova). Ela entra com o login do OpenShift.
+
+include::partial$entrar-ocp.adoc[]
+endif::[]
+ifeval::["{interconnect_console_url}" == ""]
+A console da rede de serviços tem uma `Route` em `travel-db`; o endereço sai
+do terminal:
+
+[source,bash,role="execute"]
+----
+oc get route -n travel-db -o jsonpath='{range .items[*]}{.metadata.name}{"  https://"}{.spec.host}{"\n"}{end}' | grep observer
+----
+
+Ela entra com o login do OpenShift.
+
+include::partial$entrar-ocp.adoc[]
+endif::[]
+
+O que procurar: os **dois sites** e o link entre eles, o serviço publicado
+pela chave **`appconn`**, e os **bytes** que passaram por ele -- o mesmo
+tráfego que o contador do `status` conta. Gere mais algumas chamadas com o
+`curl` da parte {p-fora} e veja o número subir.
+
+**Esta console não é o Kiali.** O Kiali desenha o que passa pelo Service Mesh
+**dentro** do cluster, serviço a serviço. Esta desenha **sites**, o link entre
+eles e o que cada um publica. São duas perguntas diferentes, e cada tela
+responde à sua.
+
+== O que isso prova
+
+Quatro objetos declarados -- dois `Site`, um `Connector`, um `Listener` -- e
+um `Link` que nasce no lado do banco. A conexão **sai** do site protegido, com
+TLS 1.3 e autenticação por certificado nos dois sentidos, e o único contrato
+entre os dois lados é uma chave de roteamento. Não há VPN, não há porta de
+entrada, não há endereço do banco publicado em lugar nenhum.
+
+E tudo isso é objeto no cluster, com status: a mesma tese dos outros módulos,
+na terceira fronteira.
+
+== Se algo não bater
+
+* **`oc get links.skupper.io -A` sem `para-o-cluster`:** o link não foi criado.
+  `bash scripts/interconnect.sh link` o cria e espera até ficar operacional.
+* **O `grep` do log não devolve nada:** o router do site remoto pode ter
+  reiniciado e a linha saiu do log; procure por `dir=out` sem o `-m1`, ou
+  confira a condição `Operational` do link com
+  `oc get links.skupper.io para-o-cluster -n travel-db-remoto -o yaml`.
+* **A console não abre:** o operador da console é separado, e o CR
+  `NetworkObserver` em `travel-db` diz se ele a criou:
+  `oc get networkobserver -n travel-db -o yaml`. Sem ela, o `status` do
+  terminal já tem tudo o que a parte precisa.

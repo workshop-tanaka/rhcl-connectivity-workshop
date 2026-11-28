@@ -504,8 +504,12 @@ ifndef::foco_ossm,foco_rhsi[]
 endif::[]
 
 ifndef::foco_rhcl,foco_ossm[]
-.Service Interconnect — o que não mora aqui (em preparação)
-* xref:m4-00-intro.adoc[A proposta do módulo]
+.Service Interconnect — o que não mora aqui
+* xref:m4-00-intro.adoc[Introdução]
+* xref:m4-01-fora.adoc[4.1 O banco não vai para o Kubernetes]
+* xref:m4-02-link.adoc[4.2 Dois sites, um link de saída]
+* xref:m4-03-saltos.adoc[4.3 Salto a salto, o que está cifrado]
+* xref:m4-04-decisao.adoc[4.4 Quando é a resposta certa]
 endif::[]
 
 ifndef::foco_ossm,foco_rhsi[]

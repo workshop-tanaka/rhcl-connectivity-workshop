@@ -228,7 +228,7 @@ frase "temos mTLS" deixa de ser verdade**.
 E vale saber o que muda quando o banco sai do cluster, que é o caso comum em
 cliente real: o caminho até ele ganha um túnel, e com o túnel dois trechos
 locais que o Service Mesh não cifra. É o que o
-xref:m4-00-intro.adoc[Módulo 4], em breve, vai medir com este mesmo comando.
+xref:m4-03-saltos.adoc[parte {p-saltos}] percorre esses saltos um a um, com este mesmo comando.
 
 == Configuração
 

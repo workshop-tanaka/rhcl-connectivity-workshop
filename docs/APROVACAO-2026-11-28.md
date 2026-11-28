@@ -120,7 +120,52 @@ recurso de `base/mesh/` e nos painéis de `platform-reference/monitoring/`.
 
 ### 3.2 Módulo 4 — Service Interconnect (de "em breve" para prático)
 
-(preenchido ao fim do dia)
+A camada sobe com `workshop.interconnect` (ligada por padrão, item 1.6) e o
+módulo passa de uma página de proposta para quatro partes práticas, todas
+derivadas de `platform-reference/interconnect/README.md`, dos YAML de lá, de
+`scripts/interconnect.sh` e do `st_interconnect` do `provision.sh`. As
+saídas que o autor não podia rodar foram conferidas no 27zfm e corrigidas.
+
+- [ ] **3.2.1 m4-00-intro** — reescrito como módulo vivo: a ideia (a
+  objeção "esse banco não vai para o Kubernetes"; governança versus
+  conectividade), o diagrama do desenho (Listener em `travel-db`, Link de
+  saída, Connector em `travel-db-remoto`), a tabela das partes, a nota da
+  camada opcional e o aviso de que só a 4.4 muda estado.
+- [ ] **3.2.2 m4-01 "O banco não vai para o Kubernetes"** (~7 min, só lê) —
+  a API responde; o `mysqldb` de dentro está em `0/0`; a aplicação aponta
+  para `mysqldb.travel-db:3306` por variável de ambiente; o endpoint é o
+  router, não um pod; `interconnect.sh status` com a lição "Ready não é
+  passando" (`in=N`).
+- [ ] **3.2.3 m4-02 "Dois sites, um link de saída"** (~8 min, só lê) — os
+  CRs Site, Listener, Connector e Link com callouts; o log do router remoto
+  (`dir=out host=skupper-router.travel-db:55671 encrypted=TLSv1.3
+  auth=EXTERNAL`, conferido); por que o link usa certificado e não o convite
+  (AccessGrant depende de LoadBalancer); a console do NetworkObserver.
+- [ ] **3.2.4 m4-03 "Salto a salto, o que está cifrado"** (~8 min, só lê) —
+  cinco saltos (TLS da borda, mTLS do Service Mesh, texto claro até o router,
+  mTLS entre os routers, texto claro até o MySQL), Kiali com *Display →
+  Security*, `mapa-mtls.sh` seções 3 e 4. **Correção feita por mim:** o
+  salto `hotels → mysqldb.travel-db` não aparece na seção 3 (destino sem
+  sidecar é mudo para o Service Mesh); a página dizia que aparecia na lista
+  de "destinos sem sidecar". O trecho agora mostra a saída real do 27zfm.
+- [ ] **3.2.5 m4-04 "Quando é a resposta certa, e quando não é"** (~8 min,
+  muda estado) — `interconnect.sh local` e `aponta` com a volta do banco
+  para dentro e para fora, a tabela de decisão (política e plano são do
+  Connectivity Link; quem fala com quem, do Service Mesh; cifra local, da
+  aplicação e do banco), e os casos em que não é a resposta.
+- [ ] **3.2.6 papel-rhsi** — dois ramos por sessão; "Cifrar dentro de cada
+  site" entra em "O que ele não faz"; os quatro objetos com link à
+  documentação.
+- [ ] **3.2.7 nav.adoc e numeros.adoc** — a seção ".Service Interconnect — o
+  que não mora aqui" com as quatro partes; `:p-fora: 4.1` a `:p-decisao:
+  4.4` nas duas sessões. m2-04-canal deixa de dizer "Módulo 4, em breve" e
+  aponta para a 4.3.
+- [ ] **3.2.8 Decisões pendentes de você:** (a) a URL da documentação do
+  Service Interconnect está sem versão (o docs.redhat.com recusa fetch
+  automatizado; o canal instala 2.2.x): confirmar e versionar em
+  papel-rhsi; (b) os nomes das telas da console do NetworkObserver não foram
+  escritos para não inventar; (c) tempo da 4.4 estimado em 8 min, com dois
+  pares de rollouts, a conferir no cluster do RHDP.
 
 ### 3.3 Módulo 5 — Developer Hub, o caminho pavimentado (de "em breve" para prático)
 

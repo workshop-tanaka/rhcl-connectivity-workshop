@@ -17,6 +17,10 @@ ifndef::foco_rhcl[]
 :p-canario: 2.2
 :p-resiliencia: 2.3
 :p-canal: 2.4
+:p-fora: 4.1
+:p-link: 4.2
+:p-saltos: 4.3
+:p-decisao: 4.4
 :p-rastreavel: 3.1
 :p-trace: 3.2
 :p-negado: 3.3
@@ -69,6 +73,10 @@ ifdef::foco_rhcl[]
 :p-identidade: 3.3
 :p-certificado: 2.4
 :p-leste: 2.1 da sessão de Service Mesh
+:p-fora: 4.1 da sessão de Service Interconnect
+:p-link: 4.2 da sessão de Service Interconnect
+:p-saltos: 4.3 da sessão de Service Interconnect
+:p-decisao: 4.4 da sessão de Service Interconnect
 :p-canario: 2.2 da sessão de Service Mesh
 :p-resiliencia: 2.3 da sessão de Service Mesh
 :p-canal: 2.4 da sessão de Service Mesh

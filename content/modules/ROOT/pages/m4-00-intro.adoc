@@ -1,24 +1,40 @@
 include::partial$numeros.adoc[]
-= Módulo 4 — Service Interconnect (em breve)
-:navtitle: Módulo 4 — Em breve
+= {m4} — Service Interconnect: o que não mora aqui
+:navtitle: {m4} — O que não mora aqui
 
-**Em breve · proposta de conteúdo, sujeita a mudança**
+**Quatro partes · cerca de 30 minutos · uma camada opcional do ambiente**
 
 **Produto protagonista:** Red Hat Service Interconnect
 
 [NOTE]
 ====
-Este módulo ainda não existe neste ambiente. Aqui o banco da aplicação roda
-**dentro** do cluster, no Service Mesh, e por isso não há túnel para abrir.
-Esta página descreve o que o módulo vai cobrir quando o ambiente trouxer o
-banco para fora.
+**Este módulo depende de uma camada opcional.** Ela sobe quando o pedido do
+ambiente traz o Service Interconnect; sem ela, o banco da aplicação roda dentro
+do cluster e não há túnel para olhar. Confira antes de começar:
+
+[source,bash,role="execute"]
+----
+bash scripts/interconnect.sh status
+----
+
+Se o bloco `sites` vier **vazio**, o seu pedido veio sem a camada. Você é
+administrador deste cluster e pode subi-la agora; leva alguns minutos, porque
+instala dois operadores e espera o link ficar operacional:
+
+[source,bash,role="execute"]
+----
+bash scripts/provision.sh interconnect
+----
+
+Ao fim, o mesmo `status` mostra os dois sites, o link e o tráfego. Cada parte
+deste módulo repete esta conferência na abertura.
 ====
 
 == A ideia
 
-Os Módulos 1 e 2 governam duas fronteiras: quem entra pela borda, e quem fala
-com quem dentro do cluster. Falta a terceira -- o que a aplicação precisa e
-que **não roda aqui**.
+Os {m1e3} governam duas fronteiras: quem entra pela borda, e quem fala com
+quem dentro do cluster. Falta a terceira -- o que a aplicação precisa e que
+**não roda aqui**.
 
 É a objeção mais comum em cliente real, e ela chega sempre com a mesma frase:
 *"esse banco não vai para o Kubernetes."*
@@ -32,35 +48,94 @@ E há uma diferença que vale nomear: os outros módulos tratam de **governança
 problemas diferentes, e o Service Interconnect resolve o segundo sem opinar
 sobre o primeiro.
 
+== O que há neste ambiente
+
+O MySQL que os quatro vendedores da aplicação consultam (`flights`, `hotels`,
+`cars`, `insurances`) não está no namespace da aplicação. Ele mora num
+**segundo site**, o namespace `travel-db-remoto`, que faz aqui o papel do
+datacenter: é o mesmo cluster, mas o desenho e o tráfego são os de dois sites
+ligados pelo Service Interconnect.
+
+include::partial$diagrama.adoc[]
+
+[mermaid]
+....
+flowchart LR
+  subgraph TA["travel-agency · no Service Mesh"]
+    H["hotels, flights,<br/>cars, insurances<br/>MYSQL_SERVICE=mysqldb.travel-db:3306"]
+  end
+  subgraph TD["travel-db · site <b>cluster</b>"]
+    L["Listener mysqldb:3306<br/>routingKey appconn"]
+    R1["router"]
+  end
+  subgraph TR["travel-db-remoto · site <b>remoto</b>"]
+    R2["router"]
+    C["Connector app=mysqldb<br/>routingKey appconn"]
+    DB[("mysqldb")]
+  end
+  H -->|"DNS comum"| L --> R1
+  R2 -->|"Link: dir=out, mTLS"| R1
+  R2 --> C --> DB
+....
+
+Três coisas para guardar, que as partes vão provar uma a uma:
+
+* a aplicação chama `mysqldb.travel-db:3306`, um nome de Service comum, e
+  **nenhuma linha dela mudou**;
+* quem **liga** é o lado do banco: a conexão sai do site remoto para o
+  cluster, e o site remoto não abre porta nem publica rota;
+* o banco de dentro do cluster está **desligado** -- se ele estivesse no ar,
+  a aplicação serviria dados mesmo com o túnel morto, e a prova se perderia.
+
 == O que você vai conseguir fazer
 
 * explicar como um serviço no cluster alcança uma dependência que **não roda
   nele** -- sem VPN, sem abrir porta de entrada e sem expor o recurso na
   internet;
-* ver o tráfego atravessando esse túnel;
-* reconhecer quando essa é a resposta certa, e quando não é;
-* dizer, salto a salto, o que está cifrado no caminho até essa dependência.
+* ver o tráfego atravessando esse túnel, e distinguir "configurado" de
+  "passando";
+* dizer, salto a salto, o que está cifrado no caminho até essa dependência --
+  e o que não está;
+* reconhecer quando essa é a resposta certa, e quando não é.
 
-== As partes propostas
+== As partes
 
 [cols="1,3,2",options="header"]
 |===
 | parte | o que acontece | o que fica provado
 
-| 4.1 A dependência que não mora aqui
-| o banco sai do cluster e passa a ser alcançado por uma rede de serviços; a
-  aplicação continua chamando o mesmo nome
-| conectar não exigiu VPN, porta de entrada nem mudança na aplicação
+| xref:m4-01-fora.adoc[{p-fora} O banco não vai para o Kubernetes]
+| a aplicação responde com dados; o banco de dentro está desligado; quem
+  serve é o outro site
+| conectar não exigiu mudança na aplicação: o host é uma variável de ambiente
 
-| 4.2 O que o túnel protege, e o que não
-| o caminho até o banco, lido salto a salto: o que o túnel cifra, e os dois
-  trechos locais que ficam de fora
-| "temos mTLS" é uma frase sobre saltos, e a parte
-  xref:m2-04-canal.adoc[{p-canal}] já mostra como medir cada um
+| xref:m4-02-link.adoc[{p-link} Dois sites, um link de saída]
+| os quatro objetos do desenho (`Site`, `Listener`, `Connector`, `Link`), o
+  log do router e a console da rede de serviços
+| o lado do banco não abre porta: `dir=out`, TLS 1.3, autenticação mútua
+
+| xref:m4-03-saltos.adoc[{p-saltos} Salto a salto, o que está cifrado]
+| o caminho do cliente ao banco, com o túnel no meio
+| "temos mTLS" é uma frase sobre saltos: o túnel cifra entre os routers, e
+  dois trechos locais ficam de fora
+
+| xref:m4-04-decisao.adoc[{p-decisao} Quando é a resposta certa, e quando não é]
+| o banco volta para dentro e sai de novo, com a aplicação no ar
+| o Service Interconnect resolve conectividade; política, plano e identidade
+  de parceiro continuam com os outros dois produtos
 |===
 
-== O que este módulo pede do ambiente
+== O que você precisa antes
 
-Um segundo site com o banco, e o Service Interconnect ligando os dois. As duas
-partes já estão escritas; o que falta é o ambiente do workshop subir essa
-rede.
+A parte xref:m1-01-fechada.adoc[{p-fechada}], para saber que a API só responde
+com chave; a chave `gold` do seu ambiente é a que as partes usam. A parte
+xref:m2-04-canal.adoc[{p-canal}] ajuda na {p-saltos}, porque o mapa de saltos
+é o mesmo comando.
+
+== Aviso
+
+A parte {p-decisao} **muda estado**: leva o banco para dentro do cluster e o
+traz de volta. As outras três só leem. Se interromper a {p-decisao} no meio,
+`bash scripts/interconnect.sh aponta` seguido de
+`oc scale deploy/mysqldb -n travel-agency --replicas=0` devolve o desenho
+deste módulo; a parte diz quando.

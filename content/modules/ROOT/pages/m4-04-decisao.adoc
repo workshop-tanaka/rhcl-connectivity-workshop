@@ -1,0 +1,180 @@
+include::partial$numeros.adoc[]
+= {p-decisao} Quando é a resposta certa, e quando não é
+:navtitle: {p-decisao} Quando é a resposta certa
+:page-trilhas: Avançado · Infra
+
+**Para quem:** Arquitetura e quem decide -- a conversa de antes do desenho. · **Prática · ~8 min · muda estado**
+
+include::partial$trilha.adoc[]
+
+[WARNING.antes]
+====
+**Antes: a camada opcional ligada e as partes xref:m4-01-fora.adoc[{p-fora}],
+xref:m4-02-link.adoc[{p-link}] e xref:m4-03-saltos.adoc[{p-saltos}].** Esta
+parte **muda estado**: leva o banco para dentro do cluster e o traz de volta.
+Se interromper no meio, o fim da página diz como devolver o desenho do módulo.
+Se `bash scripts/interconnect.sh status` vier com o bloco `sites` vazio,
+`bash scripts/provision.sh interconnect` sobe a camada em alguns minutos.
+====
+
+As três partes anteriores mostraram o que o Service Interconnect faz. Esta
+pergunta **quando usá-lo** -- e mostra, na prática, que a decisão é reversível:
+o banco volta para dentro e sai de novo, e a aplicação não percebe.
+
+== O que você vai ver
+
+A troca de desenho ao vivo, nas duas direções, com a API respondendo nas
+duas. E uma lista curta do que o produto **não** faz, para você não pedir a ele
+o que é de outro.
+
+== Passo 1 -- o banco volta para dentro
+
+[source,bash,role="execute"]
+----
+bash scripts/interconnect.sh local
+----
+
+O script religa o `mysqldb` de `travel-agency` (uma réplica), troca a variável
+`MYSQL_SERVICE` dos quatro vendedores para `mysqldb.travel-agency:3306` e
+espera o rollout de cada um -- leva um ou dois minutos. Ao fim:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc get deploy mysqldb -n travel-agency
+oc get deploy flights-v1 -n travel-agency -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="MYSQL_SERVICE")].value}{"\n"}'
+curl -s -H 'Authorization: APIKEY {api_key_gold}' "https://{api_host}/travels" | head -c 300; echo
+----
+
+**O que isso diz:** o Deployment do banco está `1/1`, a variável aponta para
+dentro, e a lista de destinos é a mesma -- agora vinda do banco local. A
+aplicação não tem opinião sobre onde o banco mora; a plataforma tem.
+
+Agora o contador do túnel:
+
+[source,bash,role="execute"]
+----
+bash scripts/interconnect.sh status
+----
+
+Os sites, o link e o par `Connector`/`Listener` continuam exatamente como
+estavam. Repita o `curl` e rode o `status` de novo: os números `in` e `thru`
+do endereço `appconn` **não mudam mais**. O túnel está de pé e ninguém o usa --
+é a imagem invertida da lição da parte {p-fora}, e a mesma prova: o status
+não conta tráfego.
+
+[NOTE]
+====
+O `status` pode listar os Applications `travel-*` do Argo CD como `OutOfSync`.
+É esperado nas duas direções: o Git do ambiente descreve a aplicação com o
+banco de dentro, e qualquer repontamento a afasta disso. Eles não têm sync
+automático, então nada acontece sozinho; um `Sync` manual, porém, devolve o
+banco para dentro em segundos -- é um dos casos de "Se algo não bater" da
+parte {p-fora}.
+====
+
+== Passo 2 -- e sai de novo
+
+[source,bash,role="execute"]
+----
+bash scripts/interconnect.sh aponta
+oc scale deploy/mysqldb -n travel-agency --replicas=0
+----
+
+O `aponta` troca a variável de volta para `mysqldb.travel-db:3306` e espera os
+rollouts; o `scale` desliga o banco de dentro, que o `aponta` não desliga
+sozinho -- e sem isso a prova da parte {p-fora} se perde, porque com os dois
+bancos no ar a aplicação serviria dados mesmo com o túnel morto.
+
+[source,bash,role="execute",subs="attributes+"]
+----
+curl -s -H 'Authorization: APIKEY {api_key_gold}' "https://{api_host}/travels" | head -c 300; echo
+bash scripts/interconnect.sh status
+----
+
+A lista voltou a vir do outro site, e o contador voltou a subir. O desenho do
+módulo está restaurado.
+
+== Quando é a resposta certa
+
+O Service Interconnect responde a **uma** pergunta: como um serviço alcança
+uma dependência que não roda onde ele roda, sem VPN, sem porta de entrada no
+lado protegido e sem publicar o recurso. É a resposta certa quando:
+
+* a dependência **não vai migrar** neste horizonte -- licença, auditoria,
+  hardware, um time que é dono dela -- e o que se quer é conectar, não
+  convencer;
+* o lado protegido **não pode abrir porta**: a conexão precisa sair dele, e
+  a parte {p-link} mostrou que é assim que o link nasce;
+* a aplicação **não pode mudar** para isso: o nome local, criado pelo
+  `Listener`, é um Service comum;
+* há mais de um lugar, e o desenho vai crescer -- um segundo datacenter, um
+  segundo cluster, uma nuvem -- e cada novo site é mais um `Site` e um `Link`,
+  não mais uma VPN.
+
+== Quando não é
+
+Quando a pergunta é **outra**. O Service Interconnect resolve conectividade e
+não opina sobre governança; três coisas que ele não faz, e quem faz:
+
+[cols="2,3",options="header"]
+|===
+| o que ele não faz | de quem é
+
+| **autenticar um parceiro, aplicar um plano, contar consumo por contrato**
+| da borda: a `AuthPolicy` e a `PlanPolicy` do Connectivity Link
+  ({m1}). Para o túnel, tudo o que chega do cluster é "o cluster".
+
+| **decidir qual serviço pode chamar qual, e em qual versão**
+| do Service Mesh: `AuthorizationPolicy`, `VirtualService` ({m2}). O túnel
+  carrega o que o `Listener` publica, para quem alcança o Service dele.
+
+| **cifrar o trecho entre a aplicação e o router, e entre o router e o
+  banco**
+| da aplicação e do banco, como a parte {p-saltos} mostrou: o túnel cifra
+  entre os sites, não dentro deles.
+|===
+
+E dois casos em que ele é a ferramenta errada por outro motivo:
+
+* **A dependência é pública por natureza** -- uma API de terceiro, um provedor
+  de pagamento. Aí o que falta é governar a **saída**, e isso é assunto da
+  borda, do outro lado: a parte xref:extra-saida.adoc[A saída também é borda]
+  é sobre isso.
+* **O que está "fora" é só mais um namespace do mesmo cluster**, sem
+  fronteira de rede real. Um Service e uma `NetworkPolicy` resolvem; o
+  túnel adicionaria um salto em texto claro de cada lado para nada. Este
+  ambiente usa um namespace como site remoto para **ensinar** o desenho, e a
+  parte {p-fora} disse isso ao lado do comando.
+
+== O que isso prova
+
+A terceira fronteira tem um dono próprio, e ele faz pouco de propósito. Com o
+Connectivity Link na borda, o Service Mesh entre os serviços e o Service
+Interconnect até o que ficou fora, cada pergunta tem um produto, e nenhum dos
+três pede mudança na aplicação. A troca de desenho que você acabou de fazer nas
+duas direções foi uma variável de ambiente e uma réplica -- e a prova de que
+o tráfego mudou de caminho veio de um contador, não de um `Ready`.
+
+== Você concluiu o {m4}
+
+Os três produtos do workshop, numa requisição só, estão na
+xref:fronteiras.adoc[página das três fronteiras]; a leitura
+xref:papel-rhsi.adoc[sobre o papel do Service Interconnect] resume esta
+sessão em quatro minutos, para quem veio só por ela. O
+xref:m5-00-intro.adoc[{m5}] mostra a mesma API nascendo pelo caminho que a
+plataforma oferece, e o xref:99-encerramento.adoc[Encerramento] fecha o
+workshop.
+
+== Se algo não bater
+
+* **Interrompeu o passo 1 no meio:** parte dos vendedores aponta para dentro
+  e parte para fora, e os dois bancos têm os mesmos dados -- a API responde
+  igual. Siga para o passo 2, que repõe os quatro e desliga o banco de dentro.
+* **`local` ou `aponta` avisando que um rollout não completou:**
+  `oc rollout status deploy/<nome> -n travel-agency` espera por ele; os
+  quatro nomes são `cars-v1`, `flights-v1`, `hotels-v1` e `insurances-v1`.
+* **`[]` depois do passo 2:** o banco do outro site não está de pé
+  (`oc get pods -n travel-db-remoto`), ou o `status` mostra `in=0`. A parte
+  {p-fora} tem o diagnóstico.
+* **Quer o desenho do módulo e não sabe em que estado está:** o passo 2
+  inteiro é idempotente; rode-o de novo.

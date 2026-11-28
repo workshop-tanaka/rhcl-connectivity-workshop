@@ -1,0 +1,167 @@
+include::partial$numeros.adoc[]
+= {p-fora} O banco não vai para o Kubernetes
+:navtitle: {p-fora} O banco não vai para o Kubernetes
+:page-trilhas: Avançado · Infra
+
+**Para quem:** Arquitetura e Operação -- e quem já ouviu "esse banco não vai para o Kubernetes". · **Prática · ~7 min · não muda estado**
+
+include::partial$trilha.adoc[]
+
+[WARNING.antes]
+====
+**Antes: a camada opcional ligada.** Rode `bash scripts/interconnect.sh status`;
+se o bloco `sites` vier vazio, o pedido veio sem o Service Interconnect, e
+`bash scripts/provision.sh interconnect` o sobe em alguns minutos (você é
+administrador do cluster). A parte xref:m1-01-fechada.adoc[{p-fechada}] é a
+única leitura prévia: a API só responde com chave.
+====
+
+A frase vem sempre igual, e quase nunca é preguiça: licenciamento, auditoria,
+um time que não migra neste trimestre. Esta parte mostra a aplicação do
+workshop vivendo com ela -- o banco não está no cluster da aplicação, e a
+aplicação não sabe disso.
+
+== O que você vai ver
+
+Três fatos, cada um por um comando: a API responde **com dados**; o banco de
+dentro do cluster está **desligado**; e o nome que a aplicação chama é um
+Service comum, cujo endereço não é o de um pod daqui.
+
+== Passo 1 -- a API responde, e com dados
+
+A chamada é a mesma da parte {p-fechada}. O que interessa agora não é o
+`200`: é o corpo.
+
+[source,bash,role="execute",subs="attributes+"]
+----
+curl -s -H 'Authorization: APIKEY {api_key_gold}' "https://{api_host}/travels" | head -c 300; echo
+----
+
+Uma lista de destinos. Ela vem de um MySQL -- os quatro vendedores (`flights`,
+`hotels`, `cars`, `insurances`) consultam o banco a cada chamada do `travels`.
+
+[NOTE]
+====
+Se a resposta for `[]`, a API está no ar e **o banco não respondeu**. É o
+modo de falha que esta parte vai ensinar a reconhecer no passo 4; siga até lá
+antes de procurar o problema.
+====
+
+== Passo 2 -- o banco de dentro está desligado
+
+[source,bash,role="execute"]
+----
+oc get deploy mysqldb -n travel-agency
+----
+
+[source,text]
+----
+NAME      READY   UP-TO-DATE   AVAILABLE   AGE
+mysqldb   0/0     0            0           ...
+----
+
+**O que isso diz:** o Deployment existe e tem **zero réplicas**. Não há pod de
+MySQL no namespace da aplicação. Está assim de propósito: com os dois bancos no
+ar, a aplicação serviria dados mesmo com o túnel morto, e nada do que vem a
+seguir seria prova de coisa alguma.
+
+== Passo 3 -- o nome que a aplicação chama
+
+[source,bash,role="execute"]
+----
+oc get deploy flights-v1 -n travel-agency -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="MYSQL_SERVICE")].value}{"\n"}'
+----
+
+[source,text]
+----
+mysqldb.travel-db:3306
+----
+
+**O que isso diz:** o host do banco é **uma variável de ambiente**,
+`MYSQL_SERVICE`. Para o processo, `mysqldb.travel-db` é um Service de
+Kubernetes como qualquer outro, em outro namespace. Nenhuma biblioteca de
+cliente, nenhum agente, nenhum certificado no código. Agora o Service:
+
+[source,bash,role="execute"]
+----
+oc get svc,endpoints mysqldb -n travel-db
+----
+
+O Service `mysqldb` existe em `travel-db` -- mas ninguém o escreveu: ele foi
+criado pelo Service Interconnect a partir de um `Listener`, e os `ENDPOINTS`
+dele apontam para o **router** da rede de serviços, não para um pod de banco.
+Quem responde do outro lado não é deste namespace.
+
+[source,bash,role="execute"]
+----
+oc get pods -n travel-db-remoto
+----
+
+O pod `mysqldb` está aqui, no segundo site. Neste ambiente ele é um namespace
+fazendo o papel do datacenter; trocá-lo por uma máquina virtual não muda nada
+do que você viu, só o lugar onde o `Connector` é declarado -- a parte
+xref:m4-02-link.adoc[{p-link}] lê esses objetos.
+
+== Passo 4 -- "Ready" não é "passando"
+
+[source,bash,role="execute"]
+----
+bash scripts/interconnect.sh status
+----
+
+O script lista os dois sites, o link, o par `Connector`/`Listener` que publica
+o banco pela chave `appconn` -- e, no fim, a única linha que importa:
+
+[source,text]
+----
+  trafego no tunel (o que Ready NAO conta)
+    mobile  appconn  balanced  -  0  1  30  0  30
+  ✓ in=30: o tunel carrega trafego de verdade
+----
+
+**O que isso diz:** os dois últimos números da linha (`in` e `thru`) são
+mensagens que o endereço `appconn` carregou, e sobem a cada requisição. Repita
+o `curl` do passo 1 e rode o `status` de novo: eles mudam. Sem a aplicação
+chamar, ficam parados.
+
+É a lição mais cara deste desenho. Com o banco do outro lado parado, **tudo
+fica verde** -- `Site` pronto, `Listener` e `Connector` casados, link
+operacional -- e o contador não sai do zero. A borda continua perfeita: `401`
+sem chave, `429` no plano free. O que morre é o conteúdo da resposta, e nenhum
+`oc get pods` deste lado mostra isso. Por isso o script avisa `in=0` em vez de
+confiar no status.
+
+[NOTE]
+====
+O site `cluster` pode aparecer com `PRONTO` diferente de `True` num cluster sem
+balanceador de carga: o acesso externo do router fica pendente para sempre, e
+o site herda a condição. O link entre os dois sites funciona assim mesmo,
+porque eles se ligam pelo Service interno -- quem decide é o contador, não o
+`Ready`.
+====
+
+== O que isso prova
+
+A aplicação alcança um banco que **não roda no cluster dela**, e a única
+coisa que diz isso é uma variável de ambiente com um nome de Service. Não
+houve VPN, porta aberta no lado do banco, nem mudança de código. E há uma
+forma de saber se o túnel está **carregando** tráfego, e não só configurado --
+porque as duas coisas se parecem muito até alguém pedir o corpo da resposta.
+
+A parte xref:m4-02-link.adoc[{p-link}] abre os objetos que fazem isso
+acontecer, e mostra quem ligou para quem.
+
+== Se algo não bater
+
+* **`status` com o bloco `sites` vazio:** a camada não está no ambiente.
+  `bash scripts/provision.sh interconnect` a sobe; leva alguns minutos.
+* **`[]` no passo 1 e `in=0` no passo 4:** o banco do outro lado não está de
+  pé. `oc get pods -n travel-db-remoto` mostra; se o pod estiver reiniciando,
+  espere-o ficar `Running` e repita o `curl`.
+* **`MYSQL_SERVICE` apontando para `mysqldb.travel-agency:3306`, ou o
+  Deployment do passo 2 com réplica:** alguém devolveu o banco para dentro --
+  um `Sync` manual no Argo CD faz isso, porque o Git tem o desenho sem túnel.
+  `bash scripts/interconnect.sh aponta` e
+  `oc scale deploy/mysqldb -n travel-agency --replicas=0` refazem o desenho
+  deste módulo; a parte xref:m4-04-decisao.adoc[{p-decisao}] faz exatamente
+  isso, de propósito.

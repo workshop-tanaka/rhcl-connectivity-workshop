@@ -1,0 +1,167 @@
+include::partial$numeros.adoc[]
+= {p-saltos} Salto a salto, o que está cifrado
+:navtitle: {p-saltos} Salto a salto, o que está cifrado
+:page-trilhas: Avançado · Infra
+
+**Para quem:** Segurança e Engenheiro de Plataforma -- onde "temos mTLS" é verdade, e onde deixa de ser. · **Prática · ~8 min · não muda estado**
+
+include::partial$trilha.adoc[]
+
+[WARNING.antes]
+====
+**Antes: a camada opcional ligada e as partes xref:m4-01-fora.adoc[{p-fora}] e
+xref:m4-02-link.adoc[{p-link}].** Se `bash scripts/interconnect.sh status`
+vier com o bloco `sites` vazio, `bash scripts/provision.sh interconnect` sobe
+a camada em alguns minutos. A parte xref:m2-04-canal.adoc[{p-canal}] usou o
+mesmo mapa com o banco dentro do cluster; vale tê-la em mente.
+====
+
+Uma requisição que chega à API atravessa três produtos antes de alcançar o
+banco, e cada um cifra o trecho que é dele. A pergunta desta parte é a mesma
+da {p-canal}, agora com o túnel no caminho: **quais saltos estão cifrados -- e
+quais não.**
+
+== O que você vai ver
+
+O caminho inteiro, do cliente ao banco, com cinco saltos. Três cifrados por
+três mecanismos diferentes; dois locais, em texto claro, que o túnel não cobre
+e que a aplicação precisaria fechar sozinha.
+
+include::partial$diagrama.adoc[]
+
+[mermaid]
+....
+flowchart LR
+  C["cliente"] -->|"1 · TLS<br/>Connectivity Link"| GW["Gateway"]
+  GW -->|"2 · mTLS<br/>Service Mesh"| TR["travels"]
+  TR -->|"2 · mTLS"| HO["hotels"]
+  HO -->|"3 · texto claro"| R1["router<br/>travel-db"]
+  R1 -->|"4 · mTLS<br/>Service Interconnect"| R2["router<br/>travel-db-remoto"]
+  R2 -->|"5 · texto claro"| DB[("mysqldb")]
+....
+
+== Passo 1 -- os dois primeiros saltos, que você já conhece
+
+O salto **1**, do cliente ao Gateway, é o TLS da borda: o certificado que a
+`TLSPolicy` cria e renova, examinado na parte
+xref:m1-08-certificado.adoc[{p-certificado}]. O salto **2**, do Gateway aos
+serviços e entre eles, é o mTLS do Service Mesh que a parte
+xref:m2-01-leste-oeste.adoc[{p-leste}] provou com uma sonda sem sidecar.
+
+No Kiali, o grafo da aplicação mostra o cadeado em cada aresta entre serviços
+com sidecar:
+
+{kiali_url}/console/graph/namespaces?namespaces=travel-agency&duration=300[Traffic Graph: travel-agency, janela de 5 min^]
+-- em *Display*, ligue *Security*. Gere tráfego antes, com o `curl` da parte
+{p-fora}, ou o grafo vem vazio.
+
+include::partial$entrar-kiali.adoc[]
+
+Repare no destino `mysqldb` do namespace `travel-db`: ele aparece como um
+serviço de fora do grafo da aplicação, sem cadeado. É o salto 3, e o próximo
+passo mostra por quê.
+
+== Passo 2 -- o mapa, do tráfego real
+
+[source,bash,role="execute"]
+----
+bash scripts/mapa-mtls.sh
+----
+
+Só lê. O script percorre o caminho e diz o que protege cada salto, a partir
+da métrica `connection_security_policy` do Service Mesh (reportada por quem
+recebe a chamada) e dos contadores do próprio MySQL. Se a seção 3 vier vazia,
+rode `bash scripts/traffic.sh tiers` e repita.
+
+Leia as seções **3** e **4**:
+
+[source,text]
+----
+3. Entre workloads: ...
+  ORIGEM                          DESTINO                        CANAL
+  ingress-gateway/prod-web-istio  travel-agency/travels-v1       ✓ mTLS
+  travel-agency/travels-v1        travel-agency/hotels-v1        ✓ mTLS
+  ...
+
+4. O banco: Skupper e MySQL
+  ✓ Link travel-db-remoto/para-o-cluster (Ready): TLS mutuo do proprio Skupper, credencial link-para-travel-db-remoto
+    o Skupper cifra entre os routers; nao entre a aplicacao e o router, nem do router ao banco
+  ✗ MySQL em travel-db-remoto: 63 conexoes desde que subiu, 0 com TLS -- o protocolo do banco vai em texto claro
+----
+
+Repare no que **não** está na seção 3: a linha de `hotels` para o banco. O
+destino, `mysqldb.travel-db`, não tem sidecar, e o Service Mesh só registra o
+que um proxy reporta sobre um destino que ele conhece. Esse salto é mudo para
+o Service Mesh; quem fala dele é a seção 4.
+
+**O que isso diz**, salto a salto:
+
+* **Salto 2, ✓.** Do Gateway ao `travels`, e dele aos vendedores: mTLS do
+  Service Mesh, reportado por quem recebeu.
+* **Salto 3, ✗.** De `hotels` ao `mysqldb` de `travel-db`, o destino **não
+  tem sidecar** -- é o router da rede de serviços -- e por isso o salto nem
+  aparece na seção 3. O Envoy do `hotels` só faz mTLS quando há um Envoy do
+  outro lado; sem ele, o Istio não recusa, só não cifra (*auto mTLS*). O
+  protocolo do MySQL vai em texto claro dentro do cluster, de `travel-agency`
+  até `travel-db`.
+* **Salto 4, ✓.** Entre os dois routers, o `Link`: TLS mútuo do próprio
+  Service Interconnect, com a credencial que a parte {p-link} leu. É o trecho
+  que, num desenho real, atravessa a rede pública -- e é o que o túnel
+  protege.
+* **Salto 5, ✗.** Do router do site remoto ao pod do MySQL, texto claro de
+  novo; e o próprio MySQL confirma: desde que subiu, **nenhuma** conexão
+  negociou TLS (`Ssl_accepts` em zero). Num site de verdade esse salto é
+  dentro da máquina do banco.
+
+== Passo 3 -- por que o site do cluster não pode ter sidecar
+
+A pergunta certa depois do salto 3: "então é só pôr o router dentro do Service
+Mesh?". Não.
+
+[source,bash,role="execute"]
+----
+oc get ns travel-agency travel-db travel-db-remoto -L istio-injection
+----
+
+[source,text]
+----
+NAME               STATUS   AGE   ISTIO-INJECTION
+travel-agency      Active   ...   enabled
+travel-db          Active   ...
+travel-db-remoto   Active   ...
+----
+
+O site `cluster` mora em `travel-db`, **sem** injeção, de propósito. O router
+fala um protocolo próprio entre sites, e um sidecar no meio o interceptaria:
+o Envoy trataria o canal do `Link` como mais uma conexão a cifrar e rotear, e
+o túnel não subiria. É por isso que o site não está em `travel-agency`, onde a
+injeção está ligada -- e por isso o salto 3 existe: a aplicação alcança o
+router por DNS comum de Kubernetes, e o router fica fora do Service Mesh.
+
+Os dois produtos não se sobrepõem: cada um cifra o trecho que é dele, e **o
+trecho entre eles não é de nenhum dos dois**.
+
+== O que isso prova
+
+"Temos mTLS" é uma frase sobre um **conjunto de saltos**, não sobre a
+arquitetura. Com o banco fora do cluster, o caminho ganha um túnel -- cifrado,
+com autenticação mútua, atravessando o que seria a rede pública -- e ganha dois
+trechos locais em texto claro, um de cada lado dele, que nenhum dos três
+produtos cobre. Quem fecha esses dois é o protocolo do banco negociando TLS de
+ponta a ponta, entre o cliente MySQL da aplicação e o servidor; isso é
+configuração do banco e da aplicação, não da plataforma.
+
+O mapa não é um defeito a corrigir hoje. É **onde a frase deixa de ser
+verdade**, e saber isso é o que diferencia um desenho defendido de um desenho
+presumido. A parte xref:m4-04-decisao.adoc[{p-decisao}] fecha o módulo com a
+pergunta que vem antes de tudo isso: quando este desenho é a resposta certa.
+
+== Se algo não bater
+
+* **Seção 3 vazia:** o Service Mesh não viu tráfego na janela.
+  `bash scripts/traffic.sh tiers` e repita.
+* **O salto para `mysqldb` não aparece em "destinos sem sidecar":** a linha
+  só existe se um vendedor consultou o banco na janela; o `curl` com a chave
+  `gold` em `/travels` provoca a consulta.
+* **Seção 4 dizendo `nenhum Link do Skupper`:** a camada não está ligada, e o
+  mapa é o da parte {p-canal}, com o banco dentro do cluster.
