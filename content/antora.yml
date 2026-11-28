@@ -27,6 +27,9 @@ asciidoc:
     config_url: https://gitlab.apps.cluster-guid.dominio.exemplo/rhcl/policies/rhcl-policies/-/blob/main
     keycloak_url: https://sso.apps.cluster-guid.dominio.exemplo
     gitlab_url: https://gitlab.apps.cluster-guid.dominio.exemplo
+    # o portal e o grupo das APIs do golden path (Modulo 5); o Job preenche
+    rhdh_url: https://backstage-developer-hub-rhdh-rhcl.apps.cluster-guid.dominio.exemplo
+    repo_apis: https://gitlab.apps.cluster-guid.dominio.exemplo/rhcl/apis
     roteiro_url: https://gitlab.apps.cluster-guid.dominio.exemplo/workshop/roteiro
     # A linha de credencial de cada tela sai daqui -- e SO do cluster, na
     # hora. Aqui elas nascem VAZIAS de proposito, e e a escolha segura: com o
