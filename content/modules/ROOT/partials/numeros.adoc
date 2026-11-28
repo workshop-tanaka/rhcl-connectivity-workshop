@@ -1,48 +1,56 @@
-// A NUMERACAO DAS PARTES, POR SESSAO. Toda pagina inclui este arquivo antes do
-// titulo, e nenhuma escreve numero de parte a mao: a mesma pagina e '1.1' na
-// sessao completa e '2.1' na sessao de Connectivity Link, que segue a ordem de
-// um projeto real. Mudar a ordem de uma sessao e mudar este arquivo e o nav.
+// A NUMERACAO DAS PARTES. Toda pagina inclui este arquivo antes do titulo, e
+// nenhuma escreve numero de parte a mao: o numero vem daqui e a ordem e a do
+// nav.adoc -- mudar a ordem e mudar os dois arquivos. Uma organizacao so, por
+// modulos (decisao de 2026-11-28). Pagina sem numero no menu (Aprofundamentos,
+// Extras, Planejamento, Leituras de apoio) tem o atributo VAZIO: o titulo fica
+// sem prefixo. Onde a pagina escreve '{p-xxx}Titulo' sem espaco, o valor
+// termina em {sp}.
 
-ifndef::foco_rhcl[]
+// Modulo 1 -- Connectivity Link: a API como produto
 :p-fechada: 1.1
 :p-planos: 1.2
 :p-precedencia: 1.3
 :p-papeis: 1.4
 :p-negocio: 1.5
-:p-catalogo:
-:p-exposta: 1.6
-:p-identidade: 1.7
-:p-certificado: 1.8
+:p-catalogo: 1.6{sp}
+:p-exposta: 1.7
+:p-identidade: 1.8
+:p-certificado: 1.9
+// Modulo 2 -- Service Mesh
 :p-leste: 2.1
 :p-canario: 2.2
 :p-resiliencia: 2.3
 :p-canal: 2.4
+// Modulo 3 -- Observar e diagnosticar
+:p-rastreavel: 3.1
+:p-trace: 3.2
+:p-negado: 3.3
+:p-tempo-borda: 3.4
+:p-degrada: 3.5
+:p-alerta: 3.6
+:p-observar: 3.7
+:p-auditoria: 3.8
+// Modulo 4 -- Service Interconnect
 :p-fora: 4.1
 :p-link: 4.2
 :p-saltos: 4.3
 :p-decisao: 4.4
-:p-rastreavel: 3.1
-:p-trace: 3.2
-:p-negado: 3.3
-:p-degrada: 3.4
-:p-alerta: 3.5
-:p-auditoria: 3.6
-:p-observar: 3.7
-:p-tempo-borda: 3.8
-:p-colheita: 5.1
-:p-produto: 5.2
-:p-assinatura: 5.3
-:p-v2: 5.4
-:p-portal: 5.5
-:p-bateria:
+// Modulo 5 -- Da mao para a esteira, e o caminho pavimentado
+:p-fonte: 5.1{sp}
+:p-mr: 5.2{sp}
+:p-confere: 5.3{sp}
+:p-desvio: 5.4{sp}
+:p-colheita: 5.5
+:p-produto: 5.6
+:p-assinatura: 5.7
+:p-v2: 5.8
+:p-portal: 5.9
+// Sem numero: aprofundamentos do Modulo 1, Extras, Leituras de apoio, Planejamento
+:p-versoes:
 :p-dns:
 :p-contextos:
 :p-listas:
-:p-versoes:
-:p-fonte:
-:p-mr:
-:p-confere:
-:p-desvio:
+:p-bateria:
 :p-parceiros:
 :p-multitenancy:
 :p-papel-ossm:
@@ -57,8 +65,7 @@ ifndef::foco_rhcl[]
 :p-decisoes:
 :p-papeis-dia:
 :p-levar:
-// quantos arquivos a parte {p-exposta} aplica: os seis de passos/exposta/,
-// nas duas sessoes desde a v0.81
+// quantos arquivos a parte {p-exposta} aplica: os seis de passos/exposta/
 :n-exposta: seis
 :m1: Módulo 1
 :m2: Módulo 2
@@ -66,79 +73,3 @@ ifndef::foco_rhcl[]
 :m4: Módulo 4
 :m5: Módulo 5
 :m1e3: Módulos 1 e 3
-endif::[]
-
-ifdef::foco_rhcl[]
-:p-fechada: 2.1
-:p-planos: 4.1
-:p-precedencia: 2.2
-:p-papeis: 2.3
-:p-exposta: 3.1
-:p-identidade: 3.3
-:p-certificado: 2.4
-:p-leste: 2.1 da sessão de Service Mesh
-:p-fora: 4.1 da sessão de Service Interconnect
-:p-link: 4.2 da sessão de Service Interconnect
-:p-saltos: 4.3 da sessão de Service Interconnect
-:p-decisao: 4.4 da sessão de Service Interconnect
-:p-canario: 2.2 da sessão de Service Mesh
-:p-resiliencia: 2.3 da sessão de Service Mesh
-:p-canal: 2.4 da sessão de Service Mesh
-:p-rastreavel: 3.1 da sessão de Service Mesh
-:p-trace: 3.2 da sessão de Service Mesh
-:p-negado: 6.1
-:p-tempo-borda: 6.2
-:p-degrada: 6.3
-:p-alerta: 6.4
-:p-observar: 6.5
-:p-auditoria: 6.6
-:p-colheita: 5.5
-:p-produto: 5.6
-:p-assinatura: 5.7
-:p-v2: 5.8
-:p-portal: 5.9
-:p-dns: 3.2{sp}
-// O CATALOGO (APIProduct/APIKey, 1.4.2+): na instancia unica esta sempre no
-// cluster, entao a parte entra sem condicao (era o atributo 'catalogo' da turma).
-// (texto antigo:) O CATALOGO DA 1.5 (atributo 'catalogo', ligado pelo tenant.sh showroom em
-// cluster com as ClusterRoles do catalogo): a Fase 4 ganha a parte "O vizinho
-// pede a chave" e as seguintes andam um numero. Sem o atributo, a Fase 4 e a
-// da 1.4, e a pagina nem entra no menu.
-:p-catalogo: 4.2{sp}
-:p-negocio: 4.3
-:p-versoes: 4.4{sp}
-:p-contextos: 4.5{sp}
-:p-listas: 4.6{sp}
-:p-fonte: 5.1{sp}
-:p-mr: 5.2{sp}
-:p-confere: 5.3{sp}
-:p-desvio: 5.4{sp}
-:p-bateria:
-// a fase 7 e toda leitura, numerada de ponta a ponta; nas outras sessoes
-// essas paginas sao leituras de apoio, sem numero
-:p-parceiros: 7.1{sp}
-:p-multitenancy: 7.2{sp}
-:p-papel-ossm: 7.3{sp}
-:p-papel-rhsi: 7.4{sp}
-:p-papel-rhdh: 7.5{sp}
-:p-waf: 7.6{sp}
-:p-previas: 7.7{sp}
-:p-extensoes: 7.8{sp}
-:p-governanca: 7.9{sp}
-// Fase 8 (planejamento), sob ifdef::fase8 no nav -- ligada por padrao (antora.yml)
-:p-provas: 8.1{sp}
-:p-conhecer: 8.2{sp}
-:p-decisoes: 8.3{sp}
-:p-papeis-dia: 8.4{sp}
-:p-levar: 8.5{sp}
-:n-exposta: seis
-// Na sessao de Connectivity Link nao ha modulos, ha fases. Onde a pagina dizia
-// 'Modulo N', sai o nome do trecho correspondente -- todos no masculino, para
-// a frase em volta continuar concordando.
-:m1: percurso da borda
-:m2: Módulo 2 da sessão de Service Mesh
-:m3: bloco de operação
-:m4: Módulo 4 da sessão de Service Interconnect
-:m5: caminho pavimentado
-:m1e3: percursos da borda e de operação
-endif::[]

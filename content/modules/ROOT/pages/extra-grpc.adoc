@@ -1,13 +1,10 @@
 include::partial$numeros.adoc[]
 = gRPC: a mesma policy, outro protocolo
 :navtitle: gRPC
-:page-trilhas: Avançado · Desenvolvedor
 
 **Prática · ~9 min · aplica e remove uma camada no seu ambiente**
 
 **Para quem:** Desenvolvedor de serviços internos, e Arquitetura.
-
-include::partial$trilha.adoc[]
 
 [NOTE.antes]
 ====

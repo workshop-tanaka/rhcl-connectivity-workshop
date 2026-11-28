@@ -1,13 +1,10 @@
 include::partial$numeros.adoc[]
 = {p-negocio} Isso vira número de negócio
 :navtitle: {p-negocio} Isso vira número
-:page-trilhas: Degustação · Básico · Intermediário · Avançado · Desenvolvedor · Operações
 
 **Prática · 4 min · não muda estado**
 
 **Para quem:** Negócio (a pergunta é dele) e Operação (quem mantém a cadeia que responde).
-
-include::partial$trilha.adoc[]
 
 [WARNING.antes]
 ====
@@ -19,7 +16,6 @@ Até aqui foi código de status. Agora é a pergunta que a área comercial faz.
 
 == Terminal
 
-ifndef::foco_rhcl[]
 [source,bash,role="execute"]
 ----
 bash scripts/demo.sh ato4
@@ -28,43 +24,6 @@ bash scripts/demo.sh ato4
 O que tem de aparecer: as séries quebradas por `plan` e a cota diária
 restante de cada plano. Depois, a mesma consulta direto no Thanos:
 `sum by (plan) (authorized_calls)`.
-endif::[]
-ifdef::foco_rhcl[]
-Uma ferramenta pequena lê os contadores que a plataforma mantém. O `grep`
-deixa só as séries da **sua** API:
-
-[source,bash,role="execute"]
-----
-bash scripts/traffic.sh metrics | grep 'vhost="api-travels\.'
-----
-
-[source,text]
-----
-  authorized_calls{plan="gold",vhost="api-travels...",...} 101
-  authorized_calls{plan="silver",vhost="api-travels...",...} 22
-  authorized_calls{plan="free",vhost="api-travels...",...} 84
-  limited_calls{plan="silver",vhost="api-travels...",...} 8
-  limited_calls{plan="free",vhost="api-travels...",...} 247
-----
-
-Os números são os do seu ambiente e vão ser outros; o que importa é a forma.
-
-**O que isso diz:** cada série traz o rótulo `plan`. `authorized_calls` são as
-chamadas servidas, `limited_calls` as que levaram `429`. Sem esse rótulo a
-métrica responderia "quantos `429` houve"; com ele responde "o plano free está
-saturando", que é outra conversa -- e é a que a área comercial quer ter.
-
-O rótulo não vem do contador: vem da `TelemetryPolicy`, que você lê na seção
-de configuração, mais abaixo.
-
-[NOTE]
-====
-Sem o `grep`, a ferramenta mostra as séries de **todas** as APIs que a
-plataforma atende. É a mesma observação da
-xref:leitura-multitenancy.adoc[leitura de multi-tenancy]: as métricas de
-consumo nascem na plataforma, não no namespace de cada time.
-====
-endif::[]
 
 == Navegador
 
@@ -102,25 +61,12 @@ OSSM)^].
 Ele separa por produto, com a regra de atribuição escrita nos painéis: o
 Connectivity Link é o que roda em `kuadrant-system`; o Service Mesh é o
 control plane, o CNI (um pod por nó), os pods de `Gateway` e
-ifndef::foco_rhcl[]
 os sidecars.
-endif::[]
-ifdef::foco_rhcl[]
-os proxies do Service Mesh ao lado de cada serviço.
-endif::[]
 Também traz o que a subscrição conta -- requisições por dia e número de
 `Gateway`.
 
-ifndef::foco_rhcl[]
 O número que costuma surpreender: **os sidecars reservam mais CPU que todo o
 resto somado**. O custo da plataforma é o Service Mesh, não o gateway.
-endif::[]
-ifdef::foco_rhcl[]
-O número que costuma surpreender: **os proxies do Service Mesh, um ao lado
-de cada serviço do `travel-agency`, reservam mais CPU que todo o resto
-somado**. O custo da plataforma é o Service Mesh, não o gateway. Os pods de
-`Gateway` ficam entre 300 e 370 MiB cada, com as policies carregadas.
-endif::[]
 
 Duas leituras cuidadosas, que estão na tela: reserva e uso são coisas
 diferentes, e o painel de custo por 1.000 requisições só tem sentido sob
@@ -154,30 +100,16 @@ Prometheus → Thanos → Grafana -- já existia no cluster. O que a camada de d
 acrescentou foi **uma dimensão**: o label `plan`. É a diferença entre saber
 quantos 429 houve e saber que o tier free está saturando.
 
-ifndef::foco_rhcl[]
-== Fim do bloco A
+== Para ir além
 
-A API deste ambiente está fechada por padrão, atende três planos comerciais
-diferentes no mesmo endereço, e o consumo de cada cliente aparece em painel --
-e nada disso passou por uma linha de código da aplicação.
+Até aqui você **observou** uma API que outra pessoa configurou: fechada por
+padrão, três planos no mesmo endereço, o consumo em painel -- e nada disso
+passou por uma linha de código da aplicação.
 
-Até aqui você **observou** uma API que outra pessoa configurou. No bloco B, a
-xref:m1-06-exposta.adoc[parte {p-exposta}], é você quem publica -- e sente o que a
-configuração custa.
-endif::[]
-ifdef::foco_rhcl[]
-== O que a API já é, a esta altura
-
-A API deste ambiente está fechada por padrão, atende três planos comerciais
-diferentes no mesmo endereço, e o consumo de cada cliente aparece em painel --
-e nada disso passou por uma linha de código da aplicação.
-
-É o momento em que o projeto costuma ouvir pedidos novos, e as três partes
-seguintes tratam deles: uma segunda versão da API, na
-xref:versoes.adoc[parte {p-versoes}]; regras diferentes para cada caminho, na
-xref:extra-contextos.adoc[parte {p-contextos}]; e *"libera só a faixa de IP do
-parceiro"*, na xref:extra-listas.adoc[parte {p-listas}].
-endif::[]
+* xref:catalogo.adoc[{p-catalogo}O parceiro pede a chave] -- o mesmo plano,
+  visto por quem o pede: a chave nasce de um pedido e de uma aprovação.
+* xref:m1-06-exposta.adoc[{p-exposta} De aberta a governada] -- é você quem
+  publica, e sente o que a configuração custa.
 
 Se o tempo acabou, o xref:99-encerramento.adoc[Encerramento] diz como devolver
 o ambiente ao estado inicial.

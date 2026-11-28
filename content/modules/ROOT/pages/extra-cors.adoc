@@ -1,19 +1,16 @@
 include::partial$numeros.adoc[]
 = CORS: a API chamada do navegador
 :navtitle: CORS: a API chamada do navegador
-:page-trilhas: Avançado · Desenvolvedor
 
 **Prática · ~8 min · muda a rota e a policy da API, e desfaz no fim**
 
 **Para quem:** Desenvolvedor e Plataforma -- quem vai receber o pedido "a nossa
 página web precisa chamar a API direto".
 
-include::partial$trilha.adoc[]
-
 [NOTE.antes]
 ====
 **Antes:** a parte xref:m1-01-fechada.adoc[{p-fechada}]. Este Extra parte da
-rota e da `AuthPolicy` como a Fase 2 as deixou -- uma regra na rota, sem
+rota e da `AuthPolicy` como o {m1} as deixou -- uma regra na rota, sem
 filtros -- e as devolve assim no último passo.
 ====
 

@@ -1,12 +1,5 @@
 include::partial$numeros.adoc[]
-ifdef::foco_rhcl[]
-= Fase 8 — Antes de decidir
-:navtitle: O que muda nesta fase
-endif::[]
-ifndef::foco_rhcl[]
 = Planejamento — antes de decidir
-:navtitle: O que muda neste bloco
-endif::[]
 
 **Leitura · ~5 min · nada roda no terminal**
 
@@ -14,14 +7,14 @@ endif::[]
 
 == Por que neste ponto
 
-As fases 1 a 7 mostraram o que a plataforma faz: a API fechada
+Os cinco módulos mostraram o que a plataforma faz: a API fechada
 por padrão, o plano no mesmo endereço, a mudança por merge request, o alerta
-que a plataforma dá sobre si mesma. Esta fase não acrescenta nada ao cluster
+que a plataforma dá sobre si mesma. Estas páginas não acrescentam nada ao cluster
 nem ao repositório. Ela organiza o que o workshop mostrou em **perguntas que o
 seu time precisa responder para decidir** -- e separa o que já tem resposta
 do que só o seu ambiente responde.
 
-== O que esta fase não é
+== O que o planejamento não é
 
 Não é um plano de adoção: a decisão ainda não foi tomada, e nada aqui a
 pressupõe. Não é um exercício: não há arquivo a escrever, branch a abrir ou
@@ -59,7 +52,7 @@ Nada é gravado. O que o participante leva é a lista de perguntas, reunida na
 | parte | o que responde | tempo
 
 | xref:planejamento-provas.adoc[{p-provas}O que esta edição provou, e o que ainda vai medir]
-| a base de evidência: o que as fases 1 a 7 mostraram, parte por parte
+| a base de evidência: o que os cinco módulos mostraram, parte por parte
 | ~8 min
 
 | xref:planejamento-partida.adoc[{p-conhecer}O que precisa ser conhecido]

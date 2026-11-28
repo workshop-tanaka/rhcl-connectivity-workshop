@@ -1,21 +1,8 @@
 include::partial$numeros.adoc[]
-ifndef::foco_rhcl[]
 = Módulo 3 — Observar e diagnosticar as duas fronteiras
 :navtitle: Módulo 3 — Introdução
 
 **Introdução · ~3 min de leitura · o módulo leva ~48 min, em oito partes (uma opcional)**
-endif::[]
-ifdef::foco_rhcl[]
-= Fase 6 — Operação: a borda no dia a dia
-:navtitle: O que muda nesta fase
-:page-trilhas: Avançado · Operações
-
-**Introdução · ~3 min de leitura · a fase leva ~48 min, em seis partes (uma opcional)**
-
-**Momento do projeto:** do dia 2 em diante · **Quem faz:** operação, suporte e SRE
-endif::[]
-
-include::partial$trilha.adoc[]
 
 == O problema
 
@@ -25,18 +12,14 @@ gráfico diz que houve erro -- não diz de quem, nem onde, nem por quê. Este
 módulo é sobre a diferença entre os dois, e sobre uma disciplina que vale mais
 que qualquer ferramenta: diagnóstico não é adivinhar onde parou, é
 **descartar** onde não parou.
-ifndef::foco_rhcl[]
 A observabilidade aqui é dos dois produtos, Connectivity Link e Service Mesh,
 porque uma recusa pode nascer em qualquer um deles.
-endif::[]
 
 == O que você vai conseguir fazer
 
-ifndef::foco_rhcl[]
 * ler o caminho de uma requisição salto a salto, sem instrumentar a aplicação;
 * saber o que um contador **não** consegue responder, e quando trocar de
   ferramenta;
-endif::[]
 * olhar uma recusa de API e dizer em qual lugar ela parou;
 * ler o trace de uma chamada e dizer quanto cada salto da borda custou --
   inclusive quando ela foi recusada;
@@ -53,7 +36,6 @@ endif::[]
 |===
 | parte | o que acontece | tempo | muda estado
 
-ifndef::foco_rhcl[]
 | xref:m3-01-rastreavel.adoc[{p-rastreavel} O caminho é rastreável]
 | uma requisição seguida salto a salto, pelos proxies, sem tocar no código
 | 3 min
@@ -65,7 +47,6 @@ ifndef::foco_rhcl[]
 | 4 min
 | não
 
-endif::[]
 | xref:m3-03-negado.adoc[{p-negado} Onde a requisição morreu]
 | as estações onde uma chamada pode morrer, e o método de apostar antes de
   rodar
@@ -104,26 +85,10 @@ endif::[]
 
 == Antes de começar
 
-ifndef::foco_rhcl[]
 Os Módulos 1 e 2. A parte {p-negado} percorre seis lugares onde uma chamada
 pode morrer, e dois deles são do Service Mesh: sem o Módulo 2, `sidecar` e
 `AuthorizationPolicy` seriam palavras novas no meio de um exercício de
 diagnóstico.
-endif::[]
-ifdef::foco_rhcl[]
-As fases 2 a 4. A parte {p-negado} percorre os lugares onde uma chamada pode
-morrer, e cada um deles é uma decisão que você já tomou: a borda fechada, a
-credencial, o plano.
-
-[NOTE]
-====
-**O Service Mesh está no seu cluster, e esta sessão não o pratica.** Com ele,
-o diagnóstico ganha lugares a mais, do lado de dentro -- a estação 5 da
-{p-negado} é um deles -- e uma ferramenta nova: seguir a requisição salto a
-salto. A xref:papel-ossm.adoc[leitura sobre o papel dele] diz o que ele faz
-aqui.
-====
-endif::[]
 
 == O que muda no ambiente
 

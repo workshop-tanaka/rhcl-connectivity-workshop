@@ -1,11 +1,8 @@
 include::partial$numeros.adoc[]
 = {p-desvio}Desvio e reversão
 :navtitle: {p-desvio}Desvio e reversão
-:page-trilhas: Intermediário · Avançado · Desenvolvedor
 
 **Para quem:** Engenheiro de Plataforma e quem responde por mudança em produção. · **Prática · ~10 min · muda estado, e devolve**
-
-include::partial$trilha.adoc[]
 
 [NOTE.antes]
 ====
@@ -158,7 +155,7 @@ três da tarde?" tem resposta sem perguntar a ninguém.
 Um commit que tenta sair do espaço da esteira é recusado **duas vezes**: antes do
 merge, pela conferência da parte xref:esteira-confere.adoc[{p-confere}A esteira confere antes], e, se
 passasse por ela, na hora de aplicar -- pelo projeto do Argo CD e pelas regras
-de admissão do cluster (ver xref:fase-esteira.adoc[a cerca da esteira]). A
+de admissão do cluster (ver xref:m5-00-intro.adoc#cerca[a cerca da esteira]). A
 recusa da hora de aplicar aparece no mesmo lugar em que você leu `aplicado`:
 
 [source,text]

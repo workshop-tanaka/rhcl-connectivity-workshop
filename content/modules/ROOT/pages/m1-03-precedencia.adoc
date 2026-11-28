@@ -1,13 +1,10 @@
 include::partial$numeros.adoc[]
 = {p-precedencia} Precedência de policies é explícita
 :navtitle: {p-precedencia} Precedência de policies
-:page-trilhas: Básico · Intermediário · Avançado · Infra · Desenvolvedor
 
 **Prática · 4 min · não muda estado**
 
 **Para quem:** Engenheiro de Plataforma -- quem responde "qual policy venceu?" sem arqueologia.
-
-include::partial$trilha.adoc[]
 
 [NOTE.antes]
 ====

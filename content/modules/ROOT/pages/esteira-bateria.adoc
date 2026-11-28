@@ -1,20 +1,17 @@
 include::partial$numeros.adoc[]
 = {p-bateria}A bateria da borda: o contrato em teste
 :navtitle: {p-bateria}A bateria da borda
-:page-trilhas: Avançado · Desenvolvedor
 
 **Opcional · ~10 min · muda estado por dois minutos, e devolve**
 
-**Para quem:** Desenvolvedor da API e Operação -- quem quer o "testa depois" ao lado do "confere antes" da fase 5.
-
-include::partial$trilha.adoc[]
+**Para quem:** Desenvolvedor da API e Operação -- quem quer o "testa depois" ao lado do "confere antes" da esteira do {m5}.
 
 [NOTE.antes]
 ====
 **Antes:** a parte {p-confere}, que recusa o merge request errado **antes** do
 merge, e a {p-desvio}, que mostra a edição à mão como desvio. Este Extra é o
 par das duas: o teste que diz, **depois**, se a borda continua como o contrato
-promete. Ao contrário da fase 5, ele roda do **clone da demo**
+promete. Ao contrário da esteira, ele roda do **clone da demo**
 (`~/rhcl-connectivity-demo`), não de `~/ambiente` -- os comandos abaixo já
 voltam para lá.
 ====
@@ -154,7 +151,7 @@ planpolicy.kuadrant.io/travels-plans patched
 **A conferência garante a sintaxe; a bateria garante o contrato.** Uma lê o
 repositório antes do merge, a outra lê a borda depois. Com as duas, "mudança
 por merge request" passa a valer para comportamento, e um upgrade do
-operador tem um teste de regressão pronto -- é o que a Fase 8 pede quando
+operador tem um teste de regressão pronto -- é o que o xref:planejamento-intro.adoc[Planejamento] pede quando
 fala em homologar cada versão.
 
 .Mais detalhes: de onde vem cada pedaço

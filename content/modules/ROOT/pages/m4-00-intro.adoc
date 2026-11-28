@@ -99,6 +99,19 @@ Três coisas para guardar, que as partes vão provar uma a uma:
 * o banco de dentro do cluster está **desligado** -- se ele estivesse no ar,
   a aplicação serviria dados mesmo com o túnel morto, e a prova se perderia.
 
+== O que ele não faz
+
+**Política.** Ele resolve conectividade, não governança: não autentica
+parceiro, não aplica plano, não decide qual serviço pode chamar qual. Quem fica
+de fora continua de fora -- e mesmo assim alcançável, por quem tem o túnel.
+Com o Connectivity Link nada se sobrepõe: um cuida de quem entra pela frente;
+o outro, do que a aplicação busca lá atrás.
+
+**Cifrar dentro de cada site.** O túnel é mTLS entre os dois routers. O trecho
+da aplicação até o router, e o do router até o recurso, ficam a cargo de quem
+mora em cada lado -- e o mTLS do Service Mesh termina no último serviço com
+sidecar. A parte {p-saltos} mostra os dois trechos que nenhum dos dois cobre.
+
 == Antes de começar
 
 A parte xref:m1-01-fechada.adoc[{p-fechada}], para saber que a API só responde

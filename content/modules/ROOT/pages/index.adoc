@@ -1,8 +1,5 @@
 include::partial$numeros.adoc[]
 = Connectivity Link -- a API como plataforma
-:page-trilhas: Degustação · Básico · Intermediário · Avançado · Infra · Desenvolvedor · Operações
-
-include::partial$trilha.adoc[]
 
 Uma aplicação de viagens, sem uma linha de código sobre segurança ou limites,
 servindo três clientes com direitos diferentes -- e tudo isso decidido por uma
@@ -17,7 +14,6 @@ A xref:fronteiras.adoc[página das três fronteiras] é o mapa para onde voltar
 quando a pergunta for *"e isso, quem resolve?"*.
 ====
 
-ifndef::foco_rhcl[]
 == Como o workshop está organizado
 
 Cinco módulos, do 1 ao 5, cada um com uma introdução própria (o problema, o
@@ -31,8 +27,8 @@ numeradas. Dá para fazer na ordem, ou escolher pelo que interessa ao seu dia.
 | xref:m1-00-intro.adoc[**1** — Connectivity Link: a API como produto]
 | fechar uma API sem tocar na aplicação, servir planos comerciais no mesmo
   endereço, publicar uma API do zero à mão, e cuidar da identidade e do
-  certificado. Em três blocos, e dá para parar ao fim de cada um
-| ~55 min
+  certificado. Em três trechos, e dá para parar ao fim de cada um
+| ~1 h 10
 
 | xref:m2-00-intro.adoc[**2** — Service Mesh: a fronteira de dentro]
 | proteger o tráfego **entre** os serviços, promover uma versão nova ao vivo,
@@ -50,15 +46,17 @@ numeradas. Dá para fazer na ordem, ou escolher pelo que interessa ao seu dia.
   e saber o que o túnel protege
 | ~30 min, com a camada do Service Interconnect
 
-| xref:m5-00-intro.adoc[**5** — O caminho pavimentado]
-| publicar, assinar e evoluir uma API por formulário e merge request, com o
-  Developer Hub e o GitOps
-| ~60 min
+| xref:m5-00-intro.adoc[**5** — Da mão para a esteira, e o caminho pavimentado]
+| tratar a configuração da borda como código -- merge request, conferência,
+  Argo CD, revert -- e depois publicar, assinar e evoluir uma API por
+  formulário, com o Developer Hub e o GitOps
+| ~1 h 50
 
 | xref:extras.adoc[**Extras**]
 | gRPC, Postman, a bateria da borda, parceiro com certificado, CORS, limite por
-  token, DNS, contextos, listas, a saída e o bookinfo -- e as leituras sobre
-  WAF, prévias e WebSocket. A página dos Extras diz qual escolher
+  token, a saída e o bookinfo. A página dos Extras diz qual escolher; as
+  leituras de apoio (instalação, arquitetura, WAF, prévias, WebSocket e
+  outras) têm seção própria no menu
 | opcionais, em qualquer ordem
 
 | xref:planejamento-intro.adoc[**Planejamento** — antes de decidir]
@@ -69,7 +67,7 @@ numeradas. Dá para fazer na ordem, ou escolher pelo que interessa ao seu dia.
 
 == Quanto tempo você tem
 
-Os cinco módulos levam cerca de **3 h 40**; com os Extras, cerca de **5 h**.
+Os cinco módulos levam cerca de **4 h 45**; com os Extras, cerca de **6 h**.
 Ninguém precisa fazer tudo de uma vez -- três recortes fecham sozinhos:
 
 [cols="1,1,3",options="header"]
@@ -83,17 +81,17 @@ Ninguém precisa fazer tudo de uma vez -- três recortes fecham sozinhos:
   número de negócio
 
 | **completo**
-| ~3 h 40
+| ~4 h 45
 | os cinco módulos na ordem, sem os Extras. É o que o
   xref:99-encerramento.adoc[Encerramento] pressupõe
 
 | **aprofundado**
-| ~5 h
+| ~6 h
 | o completo mais os xref:extras.adoc[Extras] que interessarem ao seu dia
 |===
 
 Se o tempo acabar no meio, pare no fim de uma parte: cada uma fecha o próprio
-raciocínio, e o bloco *Antes* da seguinte diz o que ela pressupõe.
+raciocínio, e a nota *Antes* da seguinte diz o que ela pressupõe.
 
 == Por onde começar, pelo seu dia
 
@@ -110,7 +108,7 @@ Cada parte abre dizendo **a quem o problema pertence**. Use isso para escolher:
 | o Módulo 3 inteiro, em especial a parte {p-negado}, que é diagnóstico de chamado
 
 | desenvolvimento
-| a parte {p-exposta} -- é onde você escreve a configuração, e sente o que custa -- e depois o Módulo 5
+| a parte {p-exposta} -- é onde você escreve a configuração, e sente o que custa -- e depois o Módulo 5, da esteira ao formulário
 
 | arquitetura
 | a xref:fronteiras.adoc[página das fronteiras], e depois os Módulos 2 e 4
@@ -119,7 +117,7 @@ Cada parte abre dizendo **a quem o problema pertence**. Use isso para escolher:
 == O que uma parte precisa de outra
 
 As partes rodam soltas, mas algumas **leem** o que outra produziu -- e uma
-parte sem o dado que ela espera sai com painel vazio, sem erro nenhum. O bloco
+parte sem o dado que ela espera sai com painel vazio, sem erro nenhum. A nota
 *Antes* de cada página diz o que ela pressupõe, e o terminal confere sozinho:
 quando falta, ele **pergunta** se roda a parte anterior e volta ao ponto onde
 você estava. As dependências que atravessam módulos:
@@ -144,11 +142,6 @@ você estava. As dependências que atravessam módulos:
 | o estado que a parte {p-leste} estabelece
 |===
 
-endif::[]
-ifdef::foco_rhcl[]
-include::partial$percurso-rhcl.adoc[]
-
-endif::[]
 == Terminal ou console: escolha um caminho
 
 Vários passos têm dois caminhos para a mesma ação: o bloco de comando, no

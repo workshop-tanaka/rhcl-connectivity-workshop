@@ -1,9 +1,6 @@
 include::partial$numeros.adoc[]
 = Se algo não responder
 :navtitle: Se algo não responder
-:page-trilhas: Avançado · Operações
-
-include::partial$trilha.adoc[]
 
 O ambiente é criado do zero para você, e uma peça ou outra pode demorar mais
 que as demais. Esta página junta o que fazer quando uma parte devolve um painel
@@ -55,23 +52,14 @@ imprimi-los de novo, resolvidos deste cluster:
 bash scripts/demo.sh telas --auto
 ----
 
-ifndef::foco_rhcl[]
 O console, o Grafana e o Kiali mandam `X-Frame-Options: DENY` e por isso não
 podem ser embutidos no painel à direita: abra-os **em abas do navegador**.
 Todos os links deste guia já abrem em aba nova. No painel ficam o **Terminal**
 e o **Traces**, que é a única tela que aceita ser embutida.
-endif::[]
-ifdef::foco_rhcl[]
-O console e o Grafana mandam `X-Frame-Options: DENY` e por isso não podem ser
-embutidos no painel à direita: abra-os **em abas do navegador**. Todos os links
-deste guia já abrem em aba nova. No painel fica o **Terminal**.
-endif::[]
 
 include::partial$entrar-grafana.adoc[]
 
-ifndef::foco_rhcl[]
 include::partial$entrar-kiali.adoc[]
-endif::[]
 
 include::partial$entrar-ocp.adoc[]
 
@@ -94,7 +82,7 @@ substitui o branch antigo, e o mesmo merge request passa a mostrar a mudança.
 
 == `esteira.sh` diz que este diretório não é o clone, ou que não há esteira
 
-Os comandos da fase 5 rodam de dentro de `~/ambiente`, o clone de
+Os comandos da esteira do {m5} rodam de dentro de `~/ambiente`, o clone de
 `rhcl/esteira/ambiente`; no clone da demo, o `scripts/esteira.sh` responde
 `este diretorio nao e o clone do repositorio da esteira -- entre nele`. Volte
 com `cd ~/ambiente`. Se a pasta não existir, o passo 1 da parte

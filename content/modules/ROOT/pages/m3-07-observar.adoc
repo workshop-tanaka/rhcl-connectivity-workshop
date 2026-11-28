@@ -1,13 +1,10 @@
 include::partial$numeros.adoc[]
 = {p-observar} Observar: simular e ver no painel
 :navtitle: {p-observar} Observar: simular e ver no painel
-:page-trilhas: Intermediário · Avançado · Infra · Operações
 
 **Prática · 12 min · gera tráfego; não muda configuração**
 
 **Para quem:** Operação e Produto, e quem vai montar o painel da empresa.
-
-include::partial$trilha.adoc[]
 
 [NOTE.antes]
 ====

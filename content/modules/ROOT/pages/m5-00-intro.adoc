@@ -1,44 +1,44 @@
 include::partial$numeros.adoc[]
-ifndef::foco_rhcl[]
-= Módulo 5 — O caminho pavimentado
+= Módulo 5 — Da mão para a esteira, e o caminho pavimentado
 :navtitle: Módulo 5 — Introdução
 
-**Introdução · ~3 min de leitura · o módulo leva ~60 min, em cinco partes**
-endif::[]
-ifdef::foco_rhcl[]
-= O caminho pavimentado
-:navtitle: O caminho pavimentado: a proposta
+**Introdução · ~5 min de leitura · o módulo leva ~1 h 50, em nove partes: a esteira ({p-fonte}a {p-desvio}, ~45 min) e o caminho pavimentado ({p-colheita} a {p-portal}, ~65 min)**
 
-**Introdução · ~3 min de leitura · o trecho leva ~60 min, em cinco partes**
-endif::[]
+**Para quem:** Engenheiro de Plataforma e Desenvolvedor -- e quem responde por mudança em produção.
 
 == O problema
 
 É o quarto problema da xref:historia.adoc[história]: cada API nova repete o
-trabalho inteiro, e a configuração existe só no cluster.
-ifndef::foco_rhcl[]
-Os Módulos 1 a 4 mostraram **o que** a plataforma governa; em todos eles a
-configuração foi aplicada por comando, e cada arquivo foi escrito por alguém
-que sabia que ele precisava existir.
-endif::[]
-ifdef::foco_rhcl[]
-As fases anteriores mostraram **o que** a plataforma governa na borda, e as
-partes {p-fonte}a {p-desvio}levaram a configuração para um repositório, com
-revisão e esteira. Em todas elas alguém ainda escreve os arquivos.
-endif::[]
+trabalho inteiro, e a configuração existe só no cluster. Os Módulos 1 a 4
+mostraram **o que** a plataforma governa; em todos eles a configuração foi
+aplicada com `oc apply`, por uma pessoa, num terminal. É assim que todo
+projeto começa, e é o jeito certo de entender cada policy.
 
-Este trecho mostra **como uma equipe chega lá sem comando nenhum**. Um
-formulário no Red Hat Developer Hub vira um repositório; o repositório vira o
-estado do cluster, pelo Argo CD; e cada mudança depois disso é um merge
-request que alguém revisa. O ponto não é digitar menos: é que um serviço novo
-**não consegue nascer** sem rota no Gateway, policy de acesso, plano
-comercial, fronteira leste-oeste e registro no catálogo -- porque o formulário
-não oferece a alternativa.
+Deixa de ser o jeito certo quando a segunda API chega. A partir daí aparecem
+as perguntas que um terminal não responde: quem mudou este limite, quem
+aprovou, o que estava valendo ontem, e como voltar atrás. A configuração da
+borda são arquivos, e a **primeira metade** deste módulo os trata como o que
+são: código, com dono, revisão e histórico -- um merge request que alguém
+revisa, uma conferência que recusa o que fere a regra da plataforma, e o Argo
+CD aplicando o que está no `main`.
+
+A **segunda metade** mostra como uma equipe chega lá sem escrever arquivo
+nenhum. Um formulário no Red Hat Developer Hub vira um repositório; o
+repositório vira o estado do cluster, pelo mesmo Argo CD; e cada mudança
+depois disso é um merge request. O ponto não é digitar menos: é que um
+serviço novo **não consegue nascer** sem rota no Gateway, policy de acesso,
+plano comercial, fronteira leste-oeste e registro no catálogo -- porque o
+formulário não oferece a alternativa.
 
 == O que você vai conseguir fazer
 
+* mudar um limite da borda por merge request num projeto do GitLab, em que
+  quem propõe não aprova, o OpenShift Pipelines confere e o Argo CD aplica --
+  e ver a mudança chegar ao cluster sem ninguém rodar `oc apply`;
+* ver a conferência recusar uma rota sem `AuthPolicy`, e passar com ela;
+* reconhecer uma edição à mão como desvio, e voltar atrás com um revert;
 * publicar uma API completa preenchendo um formulário, e vê-la responder no
-  Gateway `prod-web`, com `AuthPolicy` e `PlanPolicy`, sem rodar `oc apply`;
+  Gateway `prod-web`, com `AuthPolicy` e `PlanPolicy`;
 * pedir acesso a essa API como consumidor, por merge request, e ver a chave
   passar a funcionar -- e aparecer por plano na métrica -- depois do merge;
 * publicar a segunda versão do serviço ao lado da primeira, com a fração de
@@ -48,15 +48,42 @@ não oferece a alternativa.
 
 == As partes
 
-As partes são sequenciais: cada uma usa o que a anterior criou.
+As partes são sequenciais: cada uma usa o que a anterior criou. As quatro da
+esteira fecham sozinhas; a leitura {p-colheita} é a ponte para as cinco do
+caminho pavimentado.
 
 [cols="3,4,1,2",options="header"]
 |===
 | parte | o que acontece | tempo | muda estado
 
-| xref:m5-01-colheita.adoc[{p-colheita} Leitura]
+| xref:esteira-fonte.adoc[{p-fonte}O repositório é a fonte]
+| entra no clone da esteira e lê o que ela aplica, de onde, e se o cluster
+  bate com o Git
+| ~7 min
+| não
+
+| xref:esteira-mr.adoc[{p-mr}Mudança por merge request]
+| muda o limite do plano silver num branch, tenta o atalho, abre o merge
+  request como `app-dev` e aceita como `plat-eng`. A mudança chega ao cluster
+  sem ninguém rodar `oc apply`
+| ~12 min
+| sim
+
+| xref:esteira-confere.adoc[{p-confere}A esteira confere antes]
+| abre um merge request com uma rota sem `AuthPolicy` e vê a conferência
+  recusar; com a policy, o merge passa
+| ~15 min
+| sim, e devolve
+
+| xref:esteira-desvio.adoc[{p-desvio}Desvio e reversão]
+| edita a policy direto no cluster, vê o desvio acusado, e desfaz a mudança
+  anterior com um revert
+| ~10 min
+| sim, e devolve
+
+| xref:m5-01-colheita.adoc[{p-colheita} Leitura: do repositório ao formulário]
 | o formulário e o repositório que ele gera, campo a campo, antes de abrir o
-  portal
+  portal: os mesmos arquivos da esteira, agora nascendo de um template
 | ~8 min
 | não
 
@@ -84,33 +111,202 @@ As partes são sequenciais: cada uma usa o que a anterior criou.
 | a API, o produto, as chaves e as policies no Developer Hub -- e de onde cada
   entidade veio
 | ~8 min
-| não; a seção final, opcional, limpa o que o trecho criou
+| não; a seção final, opcional, limpa o que o módulo criou
 |===
+
+== Duas pessoas, num cluster só seu
+
+O projeto da esteira tem dois papéis, e você vai fazer os dois:
+
+[cols="1,1,3",options="header"]
+|===
+| persona | papel no projeto | o que faz
+
+| `app-dev`
+| *Developer*
+| edita `esteira/` num branch e abre o merge request. É a identidade do
+  terminal: o `git push` sai em nome dela, sem digitar senha
+
+| `plat-eng`
+| *Maintainer*
+| lê o merge request no GitLab e clica em **Merge**. Entra pelo botão
+  **Keycloak**, com a senha das personas (xref:acessos.adoc[Seus acessos])
+|===
+
+Numa empresa são duas pessoas. Aqui a separação continua valendo: o
+`app-dev` não consegue aceitar o próprio merge request, e você vai ver a
+recusa.
+
+== O caminho de uma mudança
+
+include::partial$diagrama.adoc[]
+
+[mermaid]
+....
+flowchart TB
+  subgraph S1["1. propor -- GitLab, app-dev"]
+    direction LR
+    DEV["edita esteira/<br/>num branch"] --> MR["abre o<br/><b>merge request</b>"]
+  end
+  subgraph S2["2. conferir -- OpenShift Pipelines, esteira-ci"]
+    direction LR
+    PR["<b>PipelineRun confere</b><br/>lido do main, nunca do branch"] --> R1{"só mudou<br/>esteira/?"} -->|"sim"| R2{"só os 4 tipos, e toda<br/>rota com AuthPolicy?"}
+    R1 -->|"não"| X["<b>merge bloqueado</b><br/>conserte no mesmo MR"]
+    R2 -->|"não"| X
+  end
+  subgraph S3["3. aprovar -- GitLab, plat-eng"]
+    direction LR
+    APROVA["aceita o merge<br/><i>quem propõe não aprova</i>"] --> MAIN["<b>main</b><br/>pasta esteira/"]
+  end
+  subgraph S4["4. aplicar -- Argo CD, projeto só da esteira"]
+    direction LR
+    APP["<b>Application esteira-local</b><br/>rhcl/esteira/ambiente, travel-agency,<br/>só 4 tipos"] -->|"aplica"| POL["PlanPolicy, AuthPolicy<br/>RateLimitPolicy, HTTPRoute"] --> GW["<b>Gateway</b><br/>o limite vale"]
+    MAO["edição à mão<br/>oc patch"] -.->|"vale, e aparece<br/>como OutOfSync"| POL
+  end
+  S1 -->|"webhook"| S2
+  S2 -->|"verde: status no merge request"| S3
+  S3 -->|"webhook de push"| S4
+....
+
+Duas coisas o desenho não deixa fazer: **aprovar a própria mudança** (quem
+propõe abre o merge request como *Developer*; quem aceita é *Maintainer*) e
+**mudar a regra que confere** (o pipeline vem do `main`, e um merge request
+que mexe fora de `esteira/` é recusado pela própria conferência). A edição à
+mão continua possível -- e aparece.
+
+O caminho pavimentado usa o **mesmo** desenho: o template só muda de onde os
+arquivos vêm. O Git continua sendo a fonte, e o Argo CD, quem aplica.
+
+== O que o Developer Hub faz, e o que não faz
+
+Ele opera **antes da borda**, no momento em que um serviço nasce: é o portal
+em que o desenvolvedor encontra o que existe, cria o que falta e lê a
+documentação ao lado do código.
+
+[cols="1,3",options="header"]
+|===
+| o que ele dá | em uma frase
+
+| catálogo
+| o que existe, de quem é, de que depende e onde está documentado -- a API, o
+  time dono e os consumidores, numa página só
+
+| templates (o *golden path*)
+| um formulário que gera o repositório já com namespace, rota, policy de
+  acesso e plano: o serviço novo **não consegue nascer sem eles**
+
+| documentação junto do código
+| a página da API publicada a partir do próprio repositório, e atualizada
+  com ele
+
+| plugins
+| a plataforma vista de dentro do portal -- o inventário de Gateways, rotas e
+  policies, com o atalho para a tela da console quando é hora de mudar algo
+|===
+
+O que ele **não** faz: **decidir uma requisição** -- quem responde `401`,
+`429` ou `200` é o Gateway com as policies dele, como no {m1}; o portal não
+autentica parceiro, não aplica plano e não conta consumo. E **aplicar no
+cluster** -- o template gera um repositório; quem o leva ao cluster é a
+esteira, o merge request, a conferência e o Argo CD. O portal é o começo do
+caminho, não o fim.
 
 == Antes de começar
 
 * **A parte {p-exposta}.** É o contraste inteiro: sem ter aplicado os
-  {n-exposta} arquivos à mão, o formulário parece só conveniente.
-* **A leitura {p-colheita}**, logo abaixo: oito minutos, e você já conhece o
-  formulário e o repositório antes de abri-los.
-* **Acesso ao Developer Hub e ao GitLab** deste ambiente: os endereços e os
+  {n-exposta} arquivos à mão, nem a esteira nem o formulário parecem mais que
+  conveniência.
+* **Acesso ao GitLab e ao Developer Hub** deste ambiente: os endereços e os
   logins estão em xref:acessos.adoc[Seus acessos].
 
-== O que este trecho usa do ambiente
+== O que este módulo usa do ambiente
 
-O Developer Hub com os templates do golden path, o GitLab do cluster (o grupo
-`rhcl/apis` nasce **vazio** -- é o template que o povoa) e o OpenShift GitOps
-com um `ApplicationSet` que observa esse grupo. Tudo isso já está de pé no seu
-cluster; nada precisa ser instalado. Os templates fazem parte do material
-deste workshop, em `rhdh/templates/`, no seu terminal: cada um é um
-`template.yaml` e uma pasta `skeleton/` com os arquivos que ele gera.
+O GitLab do cluster tem um projeto só para a esteira: {repo_esteira}[`rhcl/esteira/ambiente`^]
+(abre em aba nova). A pasta `esteira/` dele guarda a `PlanPolicy` dos três
+planos, e **o que está nela, no branch `main`, o Argo CD do cluster aplica** no
+namespace `travel-agency`. O resto do que você aplicou nos módulos anteriores
+continua como antes: quem aplica é você. O terminal já tem um clone desse
+projeto em `~/ambiente`, com a credencial de quem propõe; a parte {p-fonte}
+começa entrando lá.
+
+[cols="2,3",options="header"]
+|===
+| antes | neste módulo
+
+| você edita o arquivo e roda `oc apply`
+| você edita o arquivo num branch e abre um merge request
+
+| a mudança vale quando o comando volta
+| a mudança vale quando a conferência passa, quem aprova aceita o merge e a
+  esteira a aplica
+
+| quem mudou está no histórico do seu terminal
+| quem mudou, quando e por quê estão no repositório
+
+| voltar atrás é lembrar o valor antigo
+| voltar atrás é um revert
+|===
+
+Para o caminho pavimentado: o Developer Hub com os templates do golden path, o
+grupo `rhcl/apis` do GitLab (nasce **vazio** -- é o template que o povoa) e o
+OpenShift GitOps com um `ApplicationSet` que observa esse grupo. Tudo isso já
+está de pé no seu cluster; nada precisa ser instalado. Os templates fazem
+parte do material deste workshop, em `rhdh/templates/`, no seu terminal: cada
+um é um `template.yaml` e uma pasta `skeleton/` com os arquivos que ele gera.
 
 [NOTE]
 ====
-Há mais templates em *Create* do que os três deste trecho. Os que trazem
+Há mais templates em *Self-service* do que os três deste módulo. Os que trazem
 *"com cadeia"* no nome acrescentam a cadeia de suprimento (portão de
 qualidade, varredura e assinatura da imagem) e dependem de componentes que o
 seu ambiente só tem se foram pedidos -- são opcionais e ficam fora deste
 roteiro. O template *Adotar uma amostra* é material de apoio das amostras do
 Service Mesh.
 ====
+
+[[cerca]]
+== A cerca da esteira
+
+A esteira age no cluster sem passar pelo seu terminal. O que a segura é um
+projeto do Argo CD só dela, `esteira`:
+
+[cols="2,3",options="header"]
+|===
+| a esteira só | o que a segura na prática
+
+| lê **um** repositório, `rhcl/esteira/ambiente`
+| a credencial dela é só de leitura e só vale nesse projeto
+
+| aplica no namespace da aplicação, `travel-agency`
+| um manifesto apontando para outro namespace é recusado:
+  `namespace ... is not permitted in project`
+
+| aplica quatro tipos: `PlanPolicy`, `AuthPolicy`, `RateLimitPolicy`, `HTTPRoute`
+| um `ConfigMap` na pasta é recusado: `resource :ConfigMap is not permitted
+  in project`
+
+| respeita as regras de admissão do cluster
+| uma rota apontando para um Gateway que não é deste ambiente é recusada pela
+  mesma regra que recusaria você
+|===
+
+E quem confere o merge request antes do merge também não é seu: o
+OpenShift Pipelines roda, no namespace `esteira-ci`, um pipeline que vem do
+`main` do projeto (`.tekton/confere.yaml`), com uma regra da plataforma, e o
+projeto não aceita merge sem ele verde.
+
+[[refazer]]
+== Se você refizer a esteira
+
+Os comandos recriam os branches a partir do `main` de agora (`git checkout
+-B`) e os empurram com `-f`: um branch que sobrou da rodada anterior é
+substituído, e não desvia o commit para o `main` local. Cada reversão acha o
+merge pelo nome do branch, e não pelo último merge.
+
+== Ao fim
+
+A configuração da borda tem fonte, revisão e histórico, e uma API nova nasce
+já governada -- sem depender de quem lembra. O
+xref:planejamento-intro.adoc[Planejamento] organiza o que os cinco módulos
+mostraram em perguntas para o seu time; o xref:99-encerramento.adoc[Encerramento]
+diz como devolver o ambiente ao estado inicial.

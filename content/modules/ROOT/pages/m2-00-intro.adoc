@@ -58,6 +58,65 @@ As partes {p-canario}, {p-resiliencia} e {p-canal} partem do estado que a
 | não
 |===
 
+== Onde um termina e o outro começa
+
+Os dois produtos escrevem no mesmo Envoy, e por isso a pergunta "há
+sobreposição?" é justa. Há -- em três lugares, e só neles:
+
+[cols="2,2,2",options="header"]
+|===
+| a pergunta | Service Mesh | Connectivity Link
+
+| para qual **versão** vai a chamada
+| `VirtualService`, `DestinationRule`
+| —
+
+| **quem fala com quem** dentro do cluster
+| `AuthorizationPolicy` sobre identidade mTLS
+| —
+
+| o canal entre os serviços é cifrado
+| `PeerAuthentication`
+| —
+
+| **quem entra** pela borda
+| `AuthorizationPolicy`, `RequestAuthentication` (JWT)
+| `AuthPolicy`: chave de API, OIDC, e a identidade do **consumidor**
+  ◆ *sobreposição*
+
+| **quanto** cada um pode chamar
+| limite local do Envoy, sem API de produto
+| `RateLimitPolicy` e `PlanPolicy`, por plano comercial ◆ *sobreposição*
+
+| que **métrica** o tráfego gera
+| `Telemetry` do Istio
+| `TelemetryPolicy`, com a dimensão de parceiro ◆ *sobreposição*
+
+| o **certificado** da borda
+| o listener aponta para um Secret
+| `TLSPolicy` cria e renova esse Secret (parte xref:m1-08-certificado.adoc[{p-certificado}])
+
+| o **nome DNS** da borda
+| —
+| `DNSPolicy`
+
+| **plano comercial, chave, portal do consumidor**
+| —
+| `APIProduct`, `APIKey`, e o portal do desenvolvedor
+|===
+
+Nos três pontos marcados, a regra prática é simples: **decida em um lugar
+só**. Uma `AuthorizationPolicy` do Istio e uma `AuthPolicy` do Connectivity
+Link sobre a mesma rota funcionam ao mesmo tempo, e uma recusa passa a ter
+duas origens possíveis -- exatamente o que a parte
+xref:m3-03-negado.adoc[{p-negado}] ensina a separar. A divisão que este
+workshop usa: **a borda é do Connectivity Link, o leste-oeste é do Service
+Mesh.**
+
+O que o Service Mesh não sabe é quem é o **cliente comercial** do outro lado
+da borda: para ele, tudo que vem do Gateway é "o Gateway". Plano, cota e
+chave de API são perguntas do Connectivity Link.
+
 == Antes de começar
 
 O Módulo 1 -- a parte {p-fechada} basta para saber que a API só responde com

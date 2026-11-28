@@ -1,11 +1,8 @@
 include::partial$numeros.adoc[]
 = {p-negado} Onde a requisição morreu
 :navtitle: {p-negado} Onde a requisição morreu
-:page-trilhas: Básico · Intermediário · Avançado · Operações
 
 **Para quem:** Operação e Suporte -- e quem atende o cliente que diz "não consigo acessar". · **12 min** · **não muda estado**
-
-include::partial$trilha.adoc[]
 
 [NOTE.antes]
 ====
@@ -44,12 +41,7 @@ flowchart TD
   C -->|503| E2["2 · sem Route publicada<br/>nao chegou ao Gateway"]
   C -->|401| E3["3 · AuthPolicy recusou<br/>leia x-ext-auth-reason"]
   C -->|429| E4["4 · cota do plano<br/>a credencial e valida"]
-ifndef::foco_rhcl[]
   C -->|403| E5["5 · sidecar recusou<br/>RBAC: access denied"]
-endif::[]
-ifdef::foco_rhcl[]
-  C -->|403| E5["5 · o proxy do Service Mesh recusou<br/>RBAC: access denied"]
-endif::[]
   C -->|"200, mas errado"| E6["6 · policy sobreposta<br/>confira Enforced"]
 ....
 
@@ -73,12 +65,7 @@ endif::[]
 | `429`, sem cabeçalho nenhum
 | a credencial é válida
 
-ifndef::foco_rhcl[]
 | 5. sidecar recusou (leste-oeste)
-endif::[]
-ifdef::foco_rhcl[]
-| 5. o proxy do Service Mesh recusou (leste-oeste)
-endif::[]
 | `403 RBAC: access denied`
 | toda a entrada
 
@@ -86,17 +73,6 @@ endif::[]
 | o comportamento contradiz a configuração
 | confirme **antes** do resto
 |===
-
-ifdef::foco_rhcl[]
-[NOTE]
-====
-**A estação 5 é do Service Mesh.** É o proxy ao lado de um serviço recusando
-a chamada de outro -- e ele está no seu cluster: os serviços do `travel-agency`
-rodam com sidecar, e você percorre a estação como as outras cinco. As
-demais são da borda. A xref:papel-ossm.adoc[leitura sobre o papel do Service
-Mesh] diz o que mais ele faz, além dessa recusa.
-====
-endif::[]
 
 == Estação 1 -- a que parece a pior: sem resposta nenhuma
 
@@ -300,16 +276,9 @@ HTTP=403
 HTTP=404
 ----
 
-ifndef::foco_rhcl[]
 Quem recusa não é a aplicação nem o Gateway: é o **sidecar** do serviço de
 destino, aplicando uma `AuthorizationPolicy` sobre a identidade mTLS de quem
 chamou.
-endif::[]
-ifdef::foco_rhcl[]
-Quem recusa não é a aplicação nem o Gateway: é o **proxy do Service Mesh** ao
-lado do serviço de destino, aplicando uma `AuthorizationPolicy` sobre a
-identidade mTLS de quem chamou.
-endif::[]
 A frase `RBAC: access denied` no corpo é a assinatura dessa recusa.
 
 E aqui **o `404` é boa notícia** -- só quem foi atendido pode responder "não

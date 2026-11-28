@@ -1,24 +1,8 @@
 include::partial$numeros.adoc[]
-ifndef::foco_rhcl[]
 = Leitura: como o Connectivity Link foi instalado e configurado
 :navtitle: Leitura: instalação e configuração
-endif::[]
-ifdef::foco_rhcl[]
-= Fase 1 — A plataforma no ar: como o Connectivity Link foi instalado
-:navtitle: Como a plataforma foi instalada
-:page-trilhas: Avançado · Infra
-endif::[]
 
-ifndef::foco_rhcl[]
 **Leitura · ~20 min · não muda estado**
-endif::[]
-ifdef::foco_rhcl[]
-**Leitura, com comandos que só leem · ~20 min · não muda estado**
-
-**Momento do projeto:** dia 0 · **Quem faz:** o time de plataforma
-endif::[]
-
-include::partial$trilha.adoc[]
 
 O ambiente chegou pronto às suas mãos: a API já estava publicada e já
 respondia `401`. Esta página mostra o que foi feito antes de você chegar, na
@@ -156,7 +140,7 @@ spec:
 <3> **Qual pacote.** É o nome do operator no catálogo -- e um pacote só:
     os outros três vêm como dependência dele.
 <4> **De qual catálogo.** O da Red Hat, publicado no OperatorHub do cluster.
-<5> **Qual trilha de versões.** O canal decide que versões a instalação
+<5> **Qual canal de versões.** O canal decide que versões a instalação
     recebe. `stable-1.4` recebe só as correções da 1.4; o canal `stable`
     recebe também a próxima versão no dia em que a Red Hat o mover -- e o
     catálogo deste cluster já serve `stable-1.5`. Fixar o canal na *minor* é
@@ -274,7 +258,7 @@ outro é a topologia, não as policies.
 **Este ambiente tem duas escolhas de laboratório.** O Gateway `prod-web` mora
 em `ingress-gateway`, e não em `openshift-ingress`; e é publicado por
 `ClusterIP` com uma `Route` na frente, porque o cluster não tem balanceador de
-nuvem. As duas funcionam -- é o que você usa nesta sessão -- e as duas estão
+nuvem. As duas funcionam -- é o que você usa neste ambiente -- e as duas estão
 **fora** do desenho que a tabela acima descreve como suportado. Num projeto
 real, siga o da documentação.
 ====
@@ -401,7 +385,6 @@ E os componentes que esse objeto fez nascer:
 ----
 oc get pods -n kuadrant-system
 ----
-
 
 == 4. O Gateway, o certificado e a publicação
 
@@ -785,16 +768,9 @@ apresentam:
 | `TelemetryPolicy` -- o plano como dimensão da métrica
 | parte xref:m1-05-negocio.adoc[{p-negocio}]
 
-ifndef::foco_rhcl[]
 | quem fala com quem, lá dentro
 | `PeerAuthentication` e `AuthorizationPolicy`, do Service Mesh
 | parte xref:m2-01-leste-oeste.adoc[{p-leste}]
-endif::[]
-ifdef::foco_rhcl[]
-| de quem é o certificado, e quem cria o nome
-| `TLSPolicy` e `DNSPolicy`
-| partes xref:m1-08-certificado.adoc[{p-certificado}] e xref:extra-dns.adoc[{p-dns}]
-endif::[]
 |===
 
 Todas miram um `Gateway` ou uma rota pelo `targetRef`, e todas têm status

@@ -2,9 +2,6 @@ include::partial$numeros.adoc[]
 = A solução de conectividade: as três fronteiras
 :navtitle: As três fronteiras
 :page-aliases: sessoes.adoc
-:page-trilhas: Avançado · Infra
-
-include::partial$trilha.adoc[]
 
 Uma aplicação distribuída tem três fronteiras, e cada uma é governada por um
 produto diferente. Confundir as três é a origem de boa parte das dúvidas que
@@ -67,20 +64,6 @@ flowchart LR
 | política: ele resolve conectividade, não governança
 |===
 
-ifdef::foco_rhcl[]
-[NOTE]
-====
-**Esta é a sessão de Connectivity Link:** o percurso é o da borda, da
-plataforma instalada à operação. O Service Mesh está no cluster, por baixo do
-Gateway (xref:leitura-instalacao.adoc[Como a plataforma foi instalada] mostra
-como), mas não é praticado; o banco roda dentro do cluster, e a terceira
-fronteira está no desenho porque é parte do raciocínio. As leituras
-xref:papel-ossm.adoc[{p-papel-ossm}o papel do Service Mesh] e
-xref:papel-rhsi.adoc[{p-papel-rhsi}o papel do Service Interconnect] dizem em
-que ponto desta mesma aplicação cada um entraria.
-====
-endif::[]
-ifndef::foco_rhcl[]
 [NOTE]
 ====
 **Neste ambiente os três produtos estão instalados**, e cada fronteira tem o
@@ -89,7 +72,6 @@ xref:m2-00-intro.adoc[Módulo 2] e a terceira fronteira é o
 xref:m4-00-intro.adoc[Módulo 4], que depende da camada do Service Interconnect
 -- opcional no pedido do ambiente, e a introdução dele diz como ligá-la.
 ====
-endif::[]
 
 == As três juntas, numa chamada só
 

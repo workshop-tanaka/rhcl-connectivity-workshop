@@ -7,7 +7,7 @@ include::partial$numeros.adoc[]
 **Momento do projeto:** a avaliação · **Quem lê:** quem vai defender ou questionar a adoção
 
 Uma decisão sobre plataforma se apoia em evidência, e a evidência deste
-workshop é o que você executou nas fases 1 a 7. Esta parte a reúne numa
+workshop é o que você executou nos cinco módulos. Esta parte a reúne numa
 lista só: o que foi **observado** no cluster, com a parte em que aconteceu.
 O que ainda não está aqui vai entrando nas próximas edições, pelo roteiro
 que acompanha o repositório do workshop.
@@ -88,7 +88,7 @@ que acompanha o repositório do workshop.
 | **a precedência de limite mudou entre versões do produto**
 | entre a 1.2 e a 1.4 deste material, o `PlanPolicy` e a `RateLimitPolicy`
   plana trocaram de ordem, com tudo respondendo `200`
-| xref:leitura-instalacao.adoc[Fase 1, "e se eu quiser fixar a versão?"] e o aviso de versões da xref:index.adoc[abertura]
+| xref:leitura-instalacao.adoc[Como a plataforma foi instalada, "e se eu quiser fixar a versão?"] e o aviso de versões da xref:index.adoc[abertura]
 |===
 
 A edição em que você está é a do título do guia. O que vale como fonte para

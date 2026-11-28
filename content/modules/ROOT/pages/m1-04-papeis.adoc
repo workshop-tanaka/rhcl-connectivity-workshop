@@ -1,13 +1,10 @@
 include::partial$numeros.adoc[]
 = {p-papeis} Quem pode o quê
 :navtitle: {p-papeis} Quem pode o quê
-:page-trilhas: Avançado · Infra · Operações
 
 **Prática · 7 min · não muda estado**
 
 **Para quem:** Engenheiro de Plataforma e Desenvolvedor -- os dois papéis que o Gateway API nomeia.
-
-include::partial$trilha.adoc[]
 
 [NOTE.antes]
 ====

@@ -1,9 +1,6 @@
 include::partial$numeros.adoc[]
 = Seus acessos
 :navtitle: Seus acessos
-:page-trilhas: Degustação · Básico · Intermediário · Avançado · Infra · Desenvolvedor · Operações
-
-include::partial$trilha.adoc[]
 
 Tudo nesta página é **deste ambiente**, resolvido no momento em que ele foi
 criado. Nada aqui é exemplo: são os endereços e as chaves que você vai usar.
@@ -22,12 +19,7 @@ A aplicação de viagens, que é o objeto de quase todo o guia:
 | endereço | `\https://{api_host}/travels`
 |===
 
-ifndef::foco_rhcl[]
 Sem credencial ela responde `401` -- e isso é o Módulo 1.
-endif::[]
-ifdef::foco_rhcl[]
-Sem credencial ela responde `401` -- e isso é a parte {p-fechada}.
-endif::[]
 
 == As três chaves
 
@@ -96,7 +88,6 @@ delas é adivinhada, todas saem deste cluster.
 | os painéis de consumo e de evidência
 | {grafana_url}[abrir^]
 
-ifndef::foco_rhcl[]
 | Kiali
 | o grafo de quem fala com quem
 | {kiali_url}[abrir^]
@@ -104,18 +95,6 @@ ifndef::foco_rhcl[]
 | Traces
 | o caminho de uma requisição, salto a salto
 | {traces_url}[abrir^]
-endif::[]
-ifdef::foco_rhcl[]
-| Kiali
-| o grafo de quem fala com quem, dentro do Service Mesh
-| {kiali_url}[abrir^]
-
-ifeval::["{traces_url}" != ""]
-| Traces
-| os saltos da borda numa chamada: filtro, Authorino, Limitador (parte {p-tempo-borda})
-| {traces_url}[abrir^]
-endif::[]
-endif::[]
 
 | GitLab -- o repositório do ambiente
 | o espelho deste repositório no GitLab do cluster: policies, scripts e docs
@@ -126,7 +105,7 @@ endif::[]
 | {repo_policies}[abrir^]
 
 ifeval::["{repo_esteira}" != ""]
-| GitLab -- a esteira (Fase 5)
+| GitLab -- a esteira ({m5})
 | `rhcl/esteira/ambiente`, privado: a pasta `esteira/` que o Argo CD aplica.
   `app-dev` propõe por merge request, `plat-eng` aceita; o terminal tem o
   clone em `~/ambiente`
@@ -153,12 +132,7 @@ ifeval::["{argocd_url}" != ""]
 endif::[]
 |===
 
-ifndef::foco_rhcl[]
 === Console do OpenShift e Traces
-endif::[]
-ifdef::foco_rhcl[]
-=== Console do OpenShift
-endif::[]
 
 include::partial$entrar-ocp.adoc[]
 
@@ -175,9 +149,9 @@ Três lugares guardam os mesmos arquivos, com papéis diferentes:
   (`rhcl/base/rhcl-connectivity-demo`), a camada de policies como projeto
   próprio (`rhcl/policies/rhcl-policies`), o grupo `rhcl/apis`, que o
   Argo CD observa, e o projeto da esteira (`rhcl/esteira/ambiente`), onde a
-  Fase 5 acontece por merge request. O terminal tem um clone dele em
+  esteira do {m5} acontece por merge request. O terminal tem um clone dele em
   `/home/lab-user/ambiente`, com a credencial do `app-dev`: é para lá que a
-  Fase 5 manda entrar.
+  parte {p-fonte}manda entrar.
 * **O Argo CD** aplica o que está no Git: os repositórios do grupo `rhcl/apis`
   e a pasta `esteira/` do projeto da esteira (Application `esteira-local`).
 
@@ -192,25 +166,9 @@ endif::[]
 
 include::partial$entrar-grafana.adoc[]
 
-ifndef::foco_rhcl[]
 === Kiali
 
 include::partial$entrar-kiali.adoc[]
-endif::[]
-ifdef::foco_rhcl[]
-=== Kiali
-
-include::partial$entrar-kiali.adoc[]
-
-[NOTE]
-====
-Esta sessão não pratica o Service Mesh, mas ele está no cluster: a aplicação
-roda com sidecars, e o Kiali mostra o grafo de quem fala com quem. Os traces
-que a sessão lê são os da borda -- o filtro do Gateway, o Authorino e o
-Limitador (parte {p-tempo-borda}); o salto entre serviços é assunto da
-xref:papel-ossm.adoc[leitura sobre o Service Mesh].
-====
-endif::[]
 
 ifeval::["{senha_persona}" != ""]
 === GitLab e Developer Hub

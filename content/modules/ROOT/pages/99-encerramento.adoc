@@ -1,13 +1,9 @@
 include::partial$numeros.adoc[]
 = Encerramento
 :navtitle: Encerramento
-:page-trilhas: Degustação · Básico · Intermediário · Avançado · Infra · Desenvolvedor · Operações
-
-include::partial$trilha.adoc[]
 
 == O que você percorreu
 
-ifndef::foco_rhcl[]
 Três módulos, duas fronteiras governadas, e **uma aplicação que não mudou uma
 linha**. O
 binário do `travels` é o mesmo do primeiro ao último exercício.
@@ -31,80 +27,9 @@ binário do `travels` é o mesmo do primeiro ao último exercício.
 
 [NOTE]
 ====
-Se você parou antes do fim, nada aqui deixa de valer -- cada módulo fecha um
-bloco completo. Esta página é o fecho do conjunto, não uma condição para ele.
+Se você parou antes do fim, nada aqui deixa de valer -- cada módulo fecha
+sozinho. Esta página é o fecho do conjunto, não uma condição para ele.
 ====
-endif::[]
-ifdef::foco_rhcl[]
-Um projeto de borda, do começo ao fim, e **uma aplicação que não mudou uma
-linha**. O binário do `travels` é o mesmo do primeiro ao último exercício.
-
-[cols="1,2",options="header"]
-|===
-| fase do projeto | o que ficou provado
-
-| **a plataforma**
-| O Connectivity Link não cria Gateways: anexa policies ao Gateway de um
-  provedor -- aqui o Service Mesh, e poderia ser o Gateway API do próprio
-  OpenShift.
-
-| **a borda**
-| Ela nasce fechada, a precedência entre as regras está escrita no status, e
-  quem cuida do Gateway não é quem cuida da rota. O certificado de produção
-  ainda não tem dono -- e você viu o que daria um a ele.
-
-| **a primeira API**
-| Uma API vai de aberta a governada em {n-exposta} arquivos, com nome e com a
-  escolha entre chave e identidade.
-
-| **o produto**
-| Planos comerciais no mesmo endereço, o consumo virando número, e a regra
-  descendo até um caminho ou uma lista.
-
-| **a esteira**
-| A configuração da borda vira código: o Desenvolvedor propõe, o Engenheiro de
-  Plataforma aprova, a esteira confere antes e o Argo CD aplica. O desvio aparece, e voltar atrás é um
-  revert.
-
-| **a operação**
-| Dá para dizer onde uma recusa morreu, a plataforma avisa quando a proteção
-  cai, e cada mudança tem uma fonte que a prova.
-|===
-
-[NOTE]
-====
-Se você parou antes do fim, nada aqui deixa de valer -- cada fase fecha um
-bloco completo. Esta página é o fecho do conjunto, não uma condição para ele.
-====
-
-== Onde o projeto continua
-
-Tudo acima aconteceu na **borda**. Um projeto de conectividade tem mais duas
-fronteiras, e cada uma é de outro produto:
-
-[cols="1,2,1",options="header"]
-|===
-| a pergunta que sobra | quem responde | onde ler
-
-| depois que a chamada entrou, quem pode falar com quem lá dentro?
-| Red Hat OpenShift Service Mesh -- identidade por serviço, autorização entre
-  eles e o rastreio de uma requisição salto a salto
-| xref:papel-ossm.adoc[o papel do Service Mesh]
-
-| e o que a aplicação precisa e que não roda neste cluster?
-| Red Hat Service Interconnect -- alcançar o que ficou fora, sem VPN e sem
-  porta aberta
-| xref:papel-rhsi.adoc[o papel do Service Interconnect]
-
-| como um time publica uma API nova sem ter de saber tudo isto?
-| Red Hat Developer Hub -- o catálogo, e o formulário que gera o repositório
-  já com rota, policy e plano
-| xref:papel-rhdh.adoc[o papel do Developer Hub]
-|===
-
-Nenhum dos três é requisito do que você fez aqui. Eles entram quando a
-pergunta deles aparecer.
-endif::[]
 
 == A tese, agora que dá para conferir
 
@@ -136,12 +61,7 @@ ponto de partida, use xref:ambiente-recomecar.adoc[Recomeçar uma parte], na
 | JWT/OIDC em vez de API key? | Sim -- a AuthPolicy aceita os dois; a demo usa chave porque cabe numa tela.
 | Cobrança por consumidor? | É por **plano**, e o motivo é técnico: o contador é por tier, e o label do parceiro é dimensão de métrica, não de limite.
 | E se o Limitador cair? | `failureMode: allow` -- a parte {p-degrada} mede isso. A autenticação é o oposto.
-ifndef::foco_rhcl[]
 | Quanto custa em latência? | Duas chamadas gRPC, visíveis no trace -- a parte {p-trace} mede isso.
-endif::[]
-ifdef::foco_rhcl[]
-| Quanto custa em latência? | Duas chamadas gRPC por requisição: uma ao Authorino, outra ao Limitador. Quanto cada salto custa é assunto de trace: a parte {p-tempo-borda} lê os da borda, e o Service Mesh acrescenta os saltos entre os serviços.
-endif::[]
 |===
 
 == Leve o seu trabalho
@@ -152,7 +72,7 @@ os merge requests e as chaves. O que você fez pode sair antes disso.
 ifeval::["{repo_esteira}" != ""]
 No GitLab, abra o projeto da esteira -- {repo_esteira}[`rhcl/esteira/ambiente`^],
 como `plat-eng` -- e, no botão **Code**, baixe-o (zip ou tar.gz): é o
-histórico que a fase 5 construiu, com cada merge e cada revert. Os merge
+histórico que a esteira do {m5} construiu, com cada merge e cada revert. Os merge
 requests ficam só no GitLab: se quiser guardar a conversa de um, salve a
 página dele.
 endif::[]

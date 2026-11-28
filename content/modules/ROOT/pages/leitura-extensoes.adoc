@@ -1,11 +1,8 @@
 include::partial$numeros.adoc[]
 = {p-extensoes}Leitura: quando a policy que você precisa não existe
 :navtitle: {p-extensoes}Quando a policy não existe: o Extension SDK
-:page-trilhas: Avançado
 
 **Leitura · ~8 min · não muda estado**
-
-include::partial$trilha.adoc[]
 
 [IMPORTANT]
 .Connectivity Link 1.5, em Technology Preview

@@ -1,9 +1,6 @@
 include::partial$numeros.adoc[]
 = 0. Preparação
 :navtitle: 0. Preparação
-:page-trilhas: Degustação · Básico · Intermediário · Avançado · Infra · Desenvolvedor · Operações
-
-include::partial$trilha.adoc[]
 
 Cinco minutos, uma vez. O terminal ao lado já está autenticado no cluster e já
 tem tudo o que as partes executam.
@@ -67,37 +64,6 @@ frente dos dois: sem ele, o `oc login` substituiria a sessão do terminal.
 ====
 endif::[]
 
-ifdef::foco_rhcl[]
-== 2. Veja pronto, antes de começar
-
-Esta sessão segue a ordem de um projeto, e um projeto começa pela plataforma,
-não pelo resultado. Antes de voltar ao começo da história, vale ver em dois
-minutos **aonde ela chega**: a mesma API, no mesmo endereço, tratando três
-clientes de três jeitos.
-
-[source,bash,role="execute",subs="attributes+"]
-----
-curl -s -o /dev/null -w 'sem chave: %{http_code}\n' https://{api_host}/travels
-bash scripts/traffic.sh tiers
-----
-
-[source,text]
-----
-sem chave: 401
-
-free           (3/10s)      200 200 200 429 429 429 429 429 429 429 429 429 429 429   -> 3 ok, 11 limitadas
-gold           (30/10s)     200 200 200 200 200 200 200 200 200 200 200 200 200 200   -> 14 ok, 0 limitadas
-silver         (10/10s)     200 200 200 200 200 200 200 200 200 200 429 429 429 429   -> 10 ok, 4 limitadas
-----
-
-Sem credencial, ninguém entra. Com credencial, cada plano recebe o que
-contratou -- e a aplicação não tem uma linha de código sobre isso.
-
-As fases seguintes mostram **como se chega aqui**, uma decisão por vez, e quem
-toma cada uma.
-
-endif::[]
-
 == Se algo não responder
 
 Uma parte que devolve número estranho, um painel vazio, um comando que não
@@ -107,11 +73,5 @@ ambiente (xref:ambiente-conferir.adoc[Conferir o ambiente]), o conserto
 (xref:ambiente-recomecar.adoc[Recomeçar uma parte]). Não é preciso rodar nada
 dela antes de começar.
 
-ifndef::foco_rhcl[]
 Pronto. Siga para o xref:m1-00-intro.adoc[Módulo 1], que abre com o problema
 que ele resolve e as partes dele.
-endif::[]
-ifdef::foco_rhcl[]
-Pronto. Siga para a Fase 1, xref:leitura-instalacao.adoc[Como a plataforma
-foi instalada].
-endif::[]

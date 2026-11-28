@@ -1,23 +1,14 @@
 include::partial$numeros.adoc[]
 = Extras: qual escolher
 :navtitle: Extras: qual escolher
-:page-trilhas: Avançado
 
-ifndef::foco_rhcl[]
 **Oito exercícios e duas leituras · ~75 min no total · fora do caminho principal**
-endif::[]
-ifdef::foco_rhcl[]
-**Quatro exercícios e uma leitura · ~36 min no total · fora do caminho principal**
-endif::[]
-
-include::partial$trilha.adoc[]
 
 Os Extras não são continuação de nenhuma outra parte. Cada um responde uma pergunta
 que aparece em conversa real e que o roteiro principal não cobre. Dá para
 fazer um só, na ordem que quiser, a qualquer momento depois da parte que ele
 pressupõe.
 
-ifndef::foco_rhcl[]
 [cols="2,3,1",options="header"]
 |===
 | Extra | escolha este se a sua conversa é sobre | antes
@@ -54,7 +45,6 @@ ifndef::foco_rhcl[]
   backend do exercício é um mock, e a página diz isso na primeira tela
 | {p-planos}
 
-ifndef::foco_rhcl[]
 | xref:extra-bookinfo.adoc[Uma aplicação, duas fronteiras]
 | explicar onde termina o Service Mesh e começa o Connectivity Link, numa
   aplicação que não é a de viagens -- com **três versões** no ar e uma delas
@@ -79,7 +69,6 @@ ifndef::foco_rhcl[]
   seguir para o destino, e a regra de rede sem a qual ele é só uma sugestão
 | {p-planos}
 
-endif::[]
 | xref:leitura-waf.adoc[Leitura: onde entra o WAF]
 | o desenho recomendado (WAF fora, identidade dentro), quando trazê-lo para o
   Envoy, e o que é do produto e o que é seu. **Só leitura**, sem exercício
@@ -90,65 +79,12 @@ endif::[]
   depois dele. **Só leitura**, sem exercício
 | {p-fechada}
 
-ifndef::foco_rhcl[]
 | xref:extra-contextos.adoc[Uma API, vários contextos]
 | uma API com muitos caminhos, vários hostnames e **várias APIs sob o mesmo
   hostname**: até onde a policy desce, quem governa cada caminho, e o que o
   status diz quando uma policy cede para a outra
 | {p-precedencia} e {p-exposta}
-endif::[]
 |===
-endif::[]
-ifdef::foco_rhcl[]
-[cols="2,3,2,1,1",options="header"]
-|===
-| Extra | escolha este se a sua conversa é sobre | o que prova | papel | antes
-
-| xref:extra-grpc.adoc[gRPC: a mesma policy, outro protocolo]
-| serviços internos em gRPC, e se a governança da borda vale para eles
-| a autenticação funciona igual; o limite aparece como `Enforced` e não corta
-  -- status verde não é efeito
-| Plataforma
-| {p-fechada}
-
-| xref:leitura-websocket.adoc[Leitura: WebSocket e conexão longa]
-| uma API que não é requisição e resposta, e sim uma conexão que fica aberta.
-  **Só leitura**
-| a policy decide no handshake; o que passa depois dele é da aplicação
-| --
-| {p-fechada}
-
-| xref:extra-postman.adoc[Testar a API no Postman]
-| entregar a API a quem vai consumi-la, com coleção e ambiente prontos
-| os três planos e as recusas da borda aparecem iguais numa ferramenta de
-  cliente, sem script
-| qualquer, e o seu computador
-| {p-planos}
-
-| xref:esteira-bateria.adoc[A bateria da borda]
-| a coleção como teste: o contrato, a borda fechada e os planos em vinte
-  asserções, rodando num pod sem Node
-| a conferência garante a sintaxe; a bateria garante o contrato
-| qualquer, e o seu computador
-| {p-planos} e {p-negado}
-
-| xref:extra-parceiro-certificado.adoc[Parceiro com certificado]
-| integração B2B em que o parceiro se identifica por **certificado**, e não por
-  chave
-| o caminho da documentação não funciona nesta versão; o contorno por
-  cabeçalho funciona
-| Plataforma
-| {p-identidade}
-
-| xref:extra-tokens-ia.adoc[Limite por token (IA)]
-| expor modelos de IA, onde o que custa é o **token** e não a requisição. O
-  backend do exercício é um mock, e a página diz isso na primeira tela
-| a policy conta o que o modelo relata -- e acredita quando ele mente
-| Plataforma
-| {p-planos}
-|===
-
-endif::[]
 
 == Quanto custa cada um
 
@@ -172,7 +108,6 @@ endif::[]
 | ~6 min
 | cria e remove um namespace próprio
 
-ifndef::foco_rhcl[]
 | Uma aplicação, duas fronteiras
 | ~6 min
 | altera e devolve a configuração do bookinfo
@@ -193,8 +128,6 @@ ifndef::foco_rhcl[]
 | ~4 min
 | não muda nada -- é leitura
 
-endif::[]
-
 | Leitura: WebSocket e conexão longa
 | ~5 min
 | não muda nada -- é leitura
@@ -211,26 +144,15 @@ limpeza caso a execução seja interrompida.
 * **A conversa passou por IA?** *Limite por token*, porque ele mostra a
   policy contando o que o modelo relata -- e o que acontece quando o modelo
   mente.
-ifndef::foco_rhcl[]
 * **Está explicando a divisão entre os dois produtos?** *Uma aplicação, duas
   fronteiras*, que separa as duas decisões na mesma aplicação.
 * **A API tem muitos caminhos, com regras diferentes?** *Uma API, vários
   contextos*, que leva a policy até a regra e mostra a precedência em três
   níveis.
-endif::[]
 * **A API não é requisição e resposta?** A *leitura sobre WebSocket*, que
   separa o que o gateway decide na porta do que acontece dentro do túnel.
-ifndef::foco_rhcl[]
 * **Pediram uma lista de IPs?** *Listas de permissão e bloqueio*, que mede o
   que de fato chega ao Gateway antes de prometer qualquer coisa.
-endif::[]
-ifndef::foco_rhcl[]
 * **A conversa chegou em multicluster?** *O nome também é policy*, que mostra a
   estrutura de geografia e peso que o Connectivity Link usa para distribuir
   tráfego entre clusters -- e que aqui roda num cluster só.
-endif::[]
-ifdef::foco_rhcl[]
-* **Os serviços internos falam gRPC?** *gRPC*, que mostra a autenticação
-  valendo igual e o limite verde que não corta -- o caso extremo de "status
-  não é efeito".
-endif::[]

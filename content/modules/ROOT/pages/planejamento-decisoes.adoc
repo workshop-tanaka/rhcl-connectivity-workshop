@@ -82,9 +82,9 @@ ficam no padrão do produto até um sinal aparecer.
 
 | **Qual provedor atende o Gateway?** o Gateway API nativo do OpenShift · o
   Service Mesh
-| esta sessão roda sobre o Service Mesh
+| este ambiente roda sobre o Service Mesh
   (xref:leitura-instalacao.adoc[Como a plataforma foi instalada]); as
-  policies são as mesmas nos dois; a leitura xref:papel-ossm.adoc[{p-papel-ossm}]
+  policies são as mesmas nos dois; a introdução do xref:m2-00-intro.adoc[{m2}]
   diz o que o Service Mesh acrescenta
 | nativo: menos memória e operação, mas sem identidade entre serviços e com o
   salto interno em claro. Service Mesh: mTLS e autorização entre serviços, ao
@@ -138,7 +138,7 @@ ficam no padrão do produto até um sinal aparecer.
 | operação
 
 | **Quem é dono do certificado e do nome?**
-| o certificado desta sessão não tem dono -- é o curinga do cluster; a
+| o certificado deste ambiente não tem dono -- é o curinga do cluster; a
   `TLSPolicy` dá dono (parte {p-certificado}); o nome também é policy (Extra
   xref:extra-dns.adoc[{p-dns}]); duas armadilhas: `Secret` compartilhado
   entre Gateways, e hostname de dois rótulos no curinga
@@ -150,7 +150,7 @@ ficam no padrão do produto até um sinal aparecer.
 
 | **Como a mudança chega, e quem aprova?** `oc apply` · repositório com
   conferência · formulário que gera o repositório
-| a fase 5 inteira: a conferência recusa rota sem policy (parte
+| a esteira do {m5} inteira: a conferência recusa rota sem policy (parte
   xref:esteira-confere.adoc[{p-confere}A esteira confere antes]),
   a edição à mão aparece como desvio (parte
   xref:esteira-desvio.adoc[{p-desvio}Desvio e reversão]); com `selfHeal`
@@ -187,14 +187,15 @@ ficam no padrão do produto até um sinal aparecer.
   primeira negociação de plano usa o consumo dos primeiros meses
 
 | **Como se atualiza o operador?**
-| canal fixo na *minor*, com homologação antes (Fase 1); entre a 1.2 e a 1.4 a
+| canal fixo na *minor*, com homologação antes (leitura sobre a instalação); entre a 1.2 e a 1.4 a
   precedência de limite mudou com tudo em `200`
 | um upgrade in-place sem homologação é a forma mais silenciosa de perder os
   planos
 
 | **Service Mesh, Service Interconnect, WAF: quando?**
-| nenhum nesta sessão; cada um entra quando a pergunta dele aparecer (leituras
-  da Fase 7)
+| o Service Mesh e o Service Interconnect têm módulo próprio (2 e 4); o WAF
+  é leitura de apoio. Nenhum é requisito da borda: cada um entra quando a
+  pergunta dele aparecer
 | mTLS entre serviços; serviço fora do cluster; WAF na frente, com o IP
   chegando por cabeçalho
 

@@ -1,11 +1,8 @@
 include::partial$numeros.adoc[]
 = O seu cluster: o que roda nele, e o que é opcional
 :navtitle: O seu cluster
-:page-trilhas: Degustação · Básico · Intermediário · Avançado · Infra · Desenvolvedor · Operações
 
 **Leitura · ~5 min · não muda estado**
-
-include::partial$trilha.adoc[]
 
 Este cluster é seu. Não há outro participante nele, e o seu login no console
 é o de administrador. Tudo o que o guia manda fazer, você pode fazer; tudo o

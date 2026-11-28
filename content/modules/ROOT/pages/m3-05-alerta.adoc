@@ -1,13 +1,10 @@
 include::partial$numeros.adoc[]
 = {p-alerta} A plataforma avisando sobre si mesma
 :navtitle: {p-alerta} O alerta
-:page-trilhas: Intermediário · Avançado · Infra · Operações
 
 **Prática · 10 min · muda estado e desfaz no fim**
 
 **Para quem:** Operação/SRE, e quem está de plantão.
-
-include::partial$trilha.adoc[]
 
 [WARNING.antes]
 ====
@@ -212,40 +209,12 @@ segunda só é possível quando as policies têm status próprio e esse status v
 métrica -- e é aí que uma plataforma de API se separa de um gateway com
 recursos extras.
 
-== Uma parte a mais, se sobrar tempo
+== Para ir além
 
-ifndef::foco_rhcl[]
-A xref:m3-06-auditoria.adoc[{p-auditoria}] fecha o módulo por outro lado: em vez de
-endif::[]
-ifdef::foco_rhcl[]
-A xref:m3-06-auditoria.adoc[{p-auditoria}] fecha a fase por outro lado: em vez de
-endif::[]
-diagnosticar uma falha, **auditar** o que foi feito -- quatro perguntas, e a
-fonte que responde cada uma.
-
-ifndef::foco_rhcl[]
-== Você concluiu o Módulo 3
-
-Você sabe seguir uma requisição salto a salto, dizer em qual de seis lugares
-uma recusa morreu, prever o que o tráfego faz quando a plataforma falha -- e
-fazer a plataforma avisar quando a proteção cai sem ninguém sentir.
-
-Falta a terceira fronteira: o que a aplicação precisa e que **não roda aqui**.
-É o assunto do xref:m4-00-intro.adoc[{m4}], que está a caminho -- a página
-dele descreve o que vai cobrir.
-endif::[]
-ifdef::foco_rhcl[]
-== Fim da fase 6
-
-Você sabe dizer em qual lugar da borda uma recusa morreu, prever o que o
-tráfego faz quando a plataforma falha -- e fazer a plataforma avisar quando a
-proteção cai sem ninguém sentir.
-
-A borda está em operação. A Fase 7, a partir de
-xref:leitura-parceiros.adoc[{p-parceiros}Muitos parceiros, muitas APIs], trata do
-que vem quando o projeto cresce: mais parceiros, mais APIs, mais times na
-mesma plataforma, e as duas fronteiras que esta sessão deixa para as leituras.
-endif::[]
-
-Se quiser parar por aqui, o xref:99-encerramento.adoc[Encerramento] fecha o
-workshop e diz como devolver o ambiente ao estado inicial.
+* A xref:m3-07-observar.adoc[{p-observar} Observar: simular e ver no painel]
+  junta o que o módulo mostrou numa tela só, com tráfego gerado por você.
+* A xref:m3-06-auditoria.adoc[{p-auditoria}], opcional, fecha o módulo por
+  outro lado: em vez de diagnosticar uma falha, **auditar** o que foi feito --
+  quatro perguntas, e a fonte que responde cada uma.
+* Falta a terceira fronteira: o que a aplicação precisa e que **não roda
+  aqui**. É o assunto do xref:m4-00-intro.adoc[{m4}].

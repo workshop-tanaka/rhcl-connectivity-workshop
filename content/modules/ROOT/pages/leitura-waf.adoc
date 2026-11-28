@@ -1,11 +1,8 @@
 include::partial$numeros.adoc[]
 = {p-waf}Leitura: onde entra o WAF
 :navtitle: {p-waf}Leitura: onde entra o WAF
-:page-trilhas: Avançado
 
 **Leitura · ~4 min · não muda estado**
-
-include::partial$trilha.adoc[]
 
 Duas perguntas, dois produtos:
 
@@ -87,16 +84,7 @@ cabeçalhos e a identidade resolvida, e nada mais.
 Cada camada responde uma pergunta, e o erro é sempre o mesmo: pedir a uma
 camada a resposta da outra.
 
-ifndef::foco_rhcl[]
 Identidade e cota são do Connectivity Link (parte
 xref:m1-02-planos.adoc[{p-planos}]); tráfego entre serviços é do Service Mesh (parte
 xref:m2-01-leste-oeste.adoc[{p-leste}]); bloquear um parceiro é contrato, e o Extra
 xref:extra-listas.adoc[Listas de permissão e bloqueio] mostra por quê.
-endif::[]
-ifdef::foco_rhcl[]
-Identidade e cota são do Connectivity Link (parte
-xref:m1-02-planos.adoc[{p-planos}]); tráfego entre serviços é do Service Mesh
-(leitura xref:papel-ossm.adoc[{p-papel-ossm}o papel do Service Mesh]); bloquear um parceiro é contrato,
-e a parte xref:extra-listas.adoc[{p-listas}Listas de permissão e bloqueio] mostra
-por quê.
-endif::[]

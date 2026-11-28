@@ -1,23 +1,10 @@
 include::partial$numeros.adoc[]
 = {p-exposta} De aberta a governada, um passo por vez
 :navtitle: {p-exposta} De aberta a governada
-:page-trilhas: Básico · Intermediário · Avançado · Desenvolvedor
 
 **Prática · 10 min · muda estado; a página diz como desfazer**
 
 **Para quem:** Desenvolvedor -- e o Engenheiro de Plataforma, que escreveu o teto.
-
-include::partial$trilha.adoc[]
-
-ifdef::foco_rhcl[]
-[TIP]
-====
-**Fase 3 -- A primeira API.** Ainda o dia 1, e a borda troca de mãos: quem faz
-agora é o time da aplicação, dentro dos limites que a plataforma deixou. Três
-partes, cerca de 26 minutos: publicar, dar nome, e decidir como o consumidor se
-identifica.
-====
-endif::[]
 
 [NOTE.antes]
 ====
@@ -29,7 +16,6 @@ esperar dela.
 Até agora você observou uma borda que **já estava** governada. Aqui você
 publica uma API do zero e a leva, um passo por vez, de completamente aberta a
 governada. Cada passo aplica **um arquivo**, e cada arquivo é uma decisão.
-
 
 include::partial$diagrama.adoc[]
 
@@ -486,9 +472,7 @@ bash scripts/exposta-checklist.sh echo-exposta
 
 É um inventário do que a sua API tem e do que não tem. Seis arquivos depois,
 ainda faltam telemetria por plano, pipeline e o registro no catálogo.
-ifndef::foco_rhcl[]
 E, atrás da borda, identidade de serviço e canário, que são do Service Mesh.
-endif::[]
 E nada disso falhou: simplesmente não existe.
 
 == Limpando
@@ -507,41 +491,15 @@ governada só por declaração, e cada estado tem um objeto que diz quem decidiu
 quê. E o que impediu a API de ir ao ar sem ninguém olhando foi o teto que outra
 pessoa tinha escrito antes.
 
-ifndef::foco_rhcl[]
-== Fim do bloco B
+== Para ir além
 
-Você aplicou seis arquivos à mão e levou dez minutos. A **mesma** API nasce de
-um formulário pelo caminho que a plataforma oferece; a comparação está na
-leitura xref:m5-01-colheita.adoc[{p-colheita}], no Módulo 5, e vale os oito
-minutos.
-endif::[]
-ifdef::foco_rhcl[]
-== O que você tem, e o que vem depois
-
-Você aplicou seis arquivos à mão: é o jeito certo de entender cada policy, e
-deixa de ser quando a segunda API chega. A xref:fase-esteira.adoc[Fase 5 -- Da
-mão para a esteira] faz
-esses arquivos chegarem ao cluster por merge request, e a
-xref:m5-01-colheita.adoc[leitura {p-colheita}] mostra a mesma API nascendo de
-um formulário.
-endif::[]
-
-Se a diferença entre `Route`, `Ingress` e `Gateway` ainda não ficou clara, a
-leitura xref:leitura-ingresso.adoc[Route, Ingress e Gateway API] é sobre isso.
-
-ifndef::foco_rhcl[]
-O bloco C trata do que fica em volta da chave. Siga para a
-xref:m1-07-identidade.adoc[parte {p-identidade}].
-endif::[]
-ifdef::foco_rhcl[]
-A API responde, mas só para quem conhece o endereço que o cluster deu a ela.
-A xref:extra-dns.adoc[parte {p-dns}O nome também é policy] trata do nome; a
-xref:m1-07-identidade.adoc[parte {p-identidade}], de quem está do outro lado da
-chave.
-
-[NOTE]
-====
-**Aqui entra o Service Mesh.** A API está governada na entrada. O que os serviços atrás dela fazem entre si, daqui não se enxerga -- é o Service Mesh do seu cluster, com os proxies ao lado de cada serviço do `travel-agency`, quem enxerga. Esta sessão não o pratica; a
-xref:papel-ossm.adoc[leitura sobre o papel dele] diz o que ele faz aqui.
-====
-endif::[]
+* Você aplicou seis arquivos à mão e levou dez minutos. A **mesma** API nasce
+  de um formulário pelo caminho que a plataforma oferece; a comparação está na
+  leitura xref:m5-01-colheita.adoc[{p-colheita}], no {m5}, e vale os oito
+  minutos.
+* Se a diferença entre `Route`, `Ingress` e `Gateway` ainda não ficou clara, a
+  leitura xref:leitura-ingresso.adoc[Route, Ingress e Gateway API] é sobre
+  isso.
+* As duas partes seguintes tratam do que fica em volta da chave: a
+  xref:m1-07-identidade.adoc[{p-identidade} Chave ou identidade] e a
+  xref:m1-08-certificado.adoc[{p-certificado} O certificado tem dono?].

@@ -2,7 +2,7 @@ include::partial$numeros.adoc[]
 = Módulo 1 — Connectivity Link: a API como produto
 :navtitle: Módulo 1 — Introdução
 
-**Introdução · ~3 min de leitura · o módulo leva ~55 min, em oito partes**
+**Introdução · ~3 min de leitura · o módulo leva ~70 min, em nove partes**
 
 == O problema
 
@@ -27,32 +27,33 @@ usam.
 
 == As partes
 
-Três blocos, e cada um fecha sozinho: dá para parar ao fim de qualquer um. Se
-o tempo for curto, o bloco A é completo e coerente.
+As nove partes formam três trechos, e cada trecho fecha sozinho: dá para
+parar ao fim de qualquer um. Se o tempo for curto, o primeiro -- as partes
+{p-fechada} a {p-catalogo}-- é completo e coerente.
 
 [cols="1,3,1,2",options="header"]
 |===
-| bloco | partes | tempo | muda estado
+| o que você faz | partes | tempo | muda estado
 
-| **A. A API que já existe**
+| **observa a API que já existe**
 | xref:m1-01-fechada.adoc[{p-fechada} Fechada por padrão] ·
   xref:m1-02-planos.adoc[{p-planos} Nem todo cliente é igual] ·
   xref:m1-03-precedencia.adoc[{p-precedencia} Precedência de policies] ·
   xref:m1-04-papeis.adoc[{p-papeis} Quem pode o quê] ·
   xref:m1-05-negocio.adoc[{p-negocio} Isso vira número] ·
-  xref:catalogo.adoc[O parceiro pede a chave].
+  xref:catalogo.adoc[{p-catalogo}O parceiro pede a chave].
   Você observa uma API que outra pessoa configurou. A {p-negocio} lê o
   tráfego que a {p-planos} gera: não pule a {p-planos}
 | ~40 min
 | não; o catálogo cria e revoga uma chave
 
-| **B. A API que é sua**
+| **publica uma API que é sua**
 | xref:m1-06-exposta.adoc[{p-exposta} De aberta a governada]. Você publica
   uma do zero, em {n-exposta} arquivos, e sente o que a configuração custa
 | ~10 min
 | sim; a página diz como desfazer
 
-| **C. Em volta da chave**
+| **cuida do que fica em volta da chave**
 | xref:m1-07-identidade.adoc[{p-identidade} Chave ou identidade] e
   xref:m1-08-certificado.adoc[{p-certificado} O certificado tem dono?]. A
   credencial de uma pessoa, e o certificado que protege todas as chamadas
@@ -60,7 +61,14 @@ o tempo for curto, o bloco A é completo e coerente.
 | a {p-certificado} cria e remove um namespace próprio
 |===
 
-Duas leituras ficam fora do percurso e nenhuma é pré-requisito; cada parte
+Quatro aprofundamentos ficam no menu logo abaixo das partes, sem número e
+opcionais: xref:versoes.adoc[Uma API, duas versões],
+xref:extra-dns.adoc[O nome também é policy (DNS)],
+xref:extra-contextos.adoc[Uma API, vários contextos] e
+xref:extra-listas.adoc[Listas de permissão e bloqueio]. Cada um parte do que
+uma parte deixou e diz qual.
+
+Duas leituras ficam fora da sequência e nenhuma é pré-requisito; cada parte
 aponta para a sua quando a pergunta aparece:
 xref:leitura-ingresso.adoc[Route, Ingress e Gateway API] (a {p-exposta} é
 onde ela faz falta) e xref:leitura-multitenancy.adoc[Multi-tenancy] (vem da
@@ -68,7 +76,7 @@ onde ela faz falta) e xref:leitura-multitenancy.adoc[Multi-tenancy] (vem da
 
 == Antes de começar
 
-Só a xref:00-preparacao.adoc[Preparação]. Cada parte abre com um bloco
+Só a xref:00-preparacao.adoc[Preparação]. Cada parte abre com uma nota
 *Antes* dizendo o que pressupõe, e o terminal pergunta se roda a parte
 anterior quando falta algo.
 

@@ -1,17 +1,8 @@
 include::partial$numeros.adoc[]
-ifndef::foco_rhcl[]
 = Leitura: a arquitetura do Connectivity Link
 :navtitle: Leitura: a arquitetura
-endif::[]
-ifdef::foco_rhcl[]
-= Fase 1 — A arquitetura: dois planos e um Gateway
-:navtitle: A arquitetura: dois planos e um Gateway
-:page-trilhas: Avançado · Infra
-endif::[]
 
 **Leitura, com comandos que só leem · ~12 min · não muda estado**
-
-include::partial$trilha.adoc[]
 
 **Momento do projeto:** dia 0 · **Quem lê:** Arquitetura e o time de plataforma
 
@@ -187,15 +178,6 @@ carrega o módulo wasm, um liga a autenticação, um o rate limit e um o tracing
 oc get envoyfilter -n ingress-gateway
 ----
 
-ifdef::foco_rhcl[]
-[NOTE]
-====
-No desenho do projeto upstream o módulo chega ao Gateway por um `WasmPlugin`.
-Neste ambiente o operator o entrega por `EnvoyFilter` -- é o que o comando
-acima mostra, e não há `WasmPlugin` nenhum no cluster. O efeito é o mesmo; muda o objeto.
-====
-endif::[]
-
 .Mais detalhes: o que cada peça do plano de dados faz
 [%collapsible]
 ====
@@ -234,8 +216,8 @@ classe `openshift-default`, sem CR `Istio` nem `IstioCNI` e sem sidecar nos
 pods da aplicação -- e sem o Service Mesh não há quem dê identidade ao
 Authorino e ao Limitador, então `mtls.enable` fica `false` e as duas setas
 gRPC do desenho viajam sem cifra. As policies se escrevem do mesmo jeito. A
-xref:papel-ossm.adoc[leitura sobre o papel do Service Mesh] diz o que mais
-muda.
+introdução do xref:m2-00-intro.adoc[{m2}] diz o que mais muda: onde o Service
+Mesh termina e o Connectivity Link começa.
 ====
 
 == 4. Como este cluster está montado
@@ -286,14 +268,6 @@ uma custa:
   xref:extra-dns.adoc[{p-dns}O nome também é policy] usa uma zona de
   laboratório dentro do cluster; com Route 53, Azure DNS ou Cloud DNS, o DNS
   Operator publicaria o nome lá.
-
-ifdef::foco_rhcl[]
-Neste cluster há um `ingress-gateway`, um `travel-agency` e um
-`kuadrant-system`, e os três são seus. Numa plataforma com vários times, o que
-se repete é o par Gateway e aplicação, um por time; o `kuadrant-system` continua
-um só. É o que a leitura xref:leitura-multitenancy.adoc[sobre multi-tenancy]
-chama de "o que é compartilhado, e não se separa".
-endif::[]
 
 == 5. Observabilidade
 

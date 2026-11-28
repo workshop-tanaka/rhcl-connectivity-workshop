@@ -1,12 +1,9 @@
 include::partial$numeros.adoc[]
 = {p-governanca}Leitura: duas camadas de governança
 :navtitle: {p-governanca}Duas camadas de governança
-:page-trilhas: Avançado · Infra
 
 **Leitura · ~6 min · não muda estado** (o único comando que escreve é um
 `--dry-run=server`: o servidor avalia e descarta)
-
-include::partial$trilha.adoc[]
 
 Tudo o que você fez até aqui governa a **API**: quem entra (`AuthPolicy`),
 quanto passa (`RateLimitPolicy`), quanto passa por plano (`PlanPolicy`). É o

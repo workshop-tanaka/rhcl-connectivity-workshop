@@ -1,9 +1,6 @@
 include::partial$numeros.adoc[]
 = Materiais de referência
 :navtitle: Materiais de referência
-:page-trilhas: Avançado
-
-include::partial$trilha.adoc[]
 
 Tudo que este workshop usou, reunido -- o que fica disponível depois que o
 ambiente for devolvido, e o que só existe enquanto ele estiver de pé.
@@ -47,19 +44,20 @@ da versão usada aqui, o Connectivity Link 1.4, que as páginas citam:
   em Redis (seção _Configure Redis storage for rate limiting_)
 
 | https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.4/html/observability/index[Observability (1.4)^]
-| as métricas, os painéis e o rastreio que a fase de operação usa
+| as métricas, os painéis e o rastreio que o {m3} usa
 
 | https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.4/html/troubleshoot/index[Troubleshoot (1.4)^]
 | o diagnóstico de policy que não vale, a parte {p-negado} por outro ângulo
 
 | https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/ingress_and_load_balancing/configuring-gateway-api[Gateway API no OpenShift (Ingress Operator)^]
-| o Gateway API nativo da plataforma, que esta sessão usa como provedor
+| o outro provedor de Gateway API, o nativo da plataforma; este ambiente usa o
+  Service Mesh, e as policies se escrevem do mesmo jeito nos dois
 
 | https://access.redhat.com/product-life-cycles?product=Red%20Hat%20OpenShift%20Service%20Mesh[Ciclo de vida do OpenShift Service Mesh^]
 | até quando cada versão do Service Mesh tem suporte
 
 | https://docs.redhat.com/en/documentation/red_hat_openshift_pipelines/1.24/html/pipelines_as_code/index[Pipelines as Code (OpenShift Pipelines 1.24)^]
-| a conferência da Fase 5, disparada pelo merge request
+| a conferência da esteira do {m5}, disparada pelo merge request
 
 | https://argo-cd.readthedocs.io/en/stable/user-guide/application-specification/[Application do Argo CD^]
 | o objeto que aplica a pasta `esteira` do seu repositório
@@ -88,7 +86,7 @@ workshop vem daqui:
   da Red Hat
 
 | https://docs.kuadrant.io/1.4.x/architecture/docs/design/architectural-overview-v1/[Kuadrant: visão de arquitetura (1.4.x)^]
-| os desenhos que a Fase 1 (xref:arquitetura.adoc[A arquitetura]) redesenha
+| os desenhos que a leitura xref:arquitetura.adoc[A arquitetura] redesenha
   para este ambiente: planos de controle e de dados, layout de um cluster,
   multi-cluster e observabilidade
 
@@ -103,12 +101,7 @@ workshop vem daqui:
 | quem emite o certificado que a `TLSPolicy` declara
 
 | https://argo-cd.readthedocs.io/[Argo CD^]
-ifndef::foco_rhcl[]
 | quem aplica no cluster o que a parte {p-colheita} publica no git
-endif::[]
-ifdef::foco_rhcl[]
-| quem aplica no cluster a pasta `esteira/` do seu repositório, na fase 5
-endif::[]
 
 | https://backstage.io/docs/features/software-templates/[Backstage Software Templates^]
 | o mecanismo por trás do template que a parte {p-colheita} usa

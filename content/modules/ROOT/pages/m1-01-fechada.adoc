@@ -1,24 +1,10 @@
 include::partial$numeros.adoc[]
 = {p-fechada} A API está fechada por padrão
 :navtitle: {p-fechada} Fechada por padrão
-:page-trilhas: Degustação · Básico · Intermediário · Avançado · Infra · Desenvolvedor
 
 **Prática · 5 min · não muda estado**
 
 **Para quem:** Segurança e Engenheiro de Plataforma -- e o Desenvolvedor, que não escreveu uma linha disto.
-
-include::partial$trilha.adoc[]
-
-ifdef::foco_rhcl[]
-[TIP]
-====
-**Fase 2 -- A borda.** É o dia 1 do projeto, e quem faz é o time de plataforma.
-Antes de qualquer API existir, a borda nasce fechada, com as regras de
-precedência à vista, com papéis separados -- e com a pergunta de quem é o dono
-do certificado.
-Quatro partes, cerca de 26 minutos.
-====
-endif::[]
 
 [NOTE.antes]
 ====
@@ -320,17 +306,9 @@ API e uma biblioteca de autenticação dentro de cada serviço.
 
 == Para ir além
 
-ifndef::foco_rhcl[]
 Opcionais, e os dois partem desta mesma porta fechada:
 
 * xref:extra-listas.adoc[Listas de permissão e bloqueio] -- "libera só a faixa
   de IP do parceiro": o que chega até o Gateway, e qual lista não se forja.
 * xref:extra-saida.adoc[A saída também é borda] -- a mesma autenticação e o
   mesmo limite, virados para o que a aplicação chama lá fora.
-endif::[]
-ifdef::foco_rhcl[]
-A mesma porta fechada volta mais de uma vez no percurso: na parte
-xref:m1-06-exposta.adoc[{p-exposta}], impedindo a sua API de ir ao ar sem
-ninguém olhando, e na parte xref:extra-listas.adoc[{p-listas}Listas de
-permissão e bloqueio], que pergunta qual lista de IP não se forja.
-endif::[]

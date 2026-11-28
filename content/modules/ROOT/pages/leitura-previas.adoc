@@ -1,11 +1,8 @@
 include::partial$numeros.adoc[]
 = {p-previas}Prévias na 1.4, e o que a 1.5 traz
 :navtitle: {p-previas}Prévias e o que vem na 1.5
-:page-trilhas: Avançado
 
 **Leitura · ~6 min · não muda estado**
-
-include::partial$trilha.adoc[]
 
 Este ambiente roda o Connectivity Link **1.4**. Parte do que ele mostra está
 em *Technology Preview* nessa versão, e parte do que a 1.5 traz não está aqui.
@@ -83,8 +80,9 @@ O plugin de console do Connectivity Link (*Policy Topology*, *API Products*,
 
 | **Plugin do Developer Hub**
 | GA
-| a xref:papel-rhdh.adoc[{p-papel-rhdh}leitura sobre o Developer Hub] já o
-  descreve; aqui o catálogo é alimentado pelo golden path
+| o {m5} o usa na versão da 1.4, com o catálogo alimentado pelo golden path;
+  na 1.5 ele passa a GA, com os papéis `api-consumer`, `api-owner` e
+  `api-admin` no portal
 
 | **Egress Gateway**
 | Technology Preview
@@ -116,7 +114,7 @@ O plugin de console do Connectivity Link (*Policy Topology*, *API Products*,
 |===
 
 A 1.5 também muda o provedor do Gateway recomendado: as notas citam o
-OpenShift Service Mesh 3.4. Esta sessão roda sobre o OpenShift Service Mesh 3,
+OpenShift Service Mesh 3.4. Este ambiente roda sobre o OpenShift Service Mesh 3,
 com o Gateway de classe `istio`, e xref:leitura-instalacao.adoc[Como a
 plataforma foi instalada] diz como. O que uma
 mudança de versão faria com este material está na

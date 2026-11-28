@@ -1,455 +1,68 @@
-// Com uma trilha ligada, o menu e SO a trilha (com a Fase 8 antes dos Extras, se ligada):
-// o bloco comum e as secoes finais ficam fora.
-.A solução de conectividade
+// UMA organizacao, por modulos (decisao de 2026-11-28, APROVACAO secao 5).
+// Os numeros das partes vem de partials/numeros.adoc -- mudar a ordem aqui e la.
+// As secoes 'Extras', 'Planejamento', 'Leituras de apoio' e 'Ambiente' nao
+// tem numero: o titulo da pagina fica sem prefixo.
+.Comece aqui
 * xref:index.adoc[Sobre este workshop]
 * xref:historia.adoc[A história e a aplicação]
 * xref:fronteiras.adoc[As três fronteiras]
+* xref:mapa-policies.adoc[O Connectivity Link em uma página]
 * xref:acessos.adoc[Seus acessos]
 * xref:00-preparacao.adoc[Preparação]
-ifdef::trilhas[]
-* xref:trilhas.adoc[Escolha a sua trilha]
-endif::[]
 
-// A SESSAO DE CONNECTIVITY LINK TEM MENU PROPRIO, na ordem de um projeto real:
-// a plataforma, a borda, a primeira API, o produto, a esteira, a operacao. Os
-// numeros das partes vem de partials/numeros.adoc -- mudar a ordem aqui e la.
-
-// TRILHAS: com trilha_<nome> ligado, as MESMAS fases, so com as paginas da
-// trilha (fase sem pagina mostra um resumo); o bloco comum, a Fase 8,
-// Ambiente e Para fechar ficam iguais.
-ifdef::foco_rhcl[]
-ifdef::trilha_degustacao[]
-// trilha Degustação: as mesmas fases, so com as paginas dela; fase sem pagina ganha o resumo
-
-.Fase 1 — A plataforma no ar
-* xref:mapa-policies.adoc[O Connectivity Link em uma página]
-
-.Fase 2 — A borda
-* xref:m1-01-fechada.adoc[2.1 Fechada por padrão]
-
-.Fase 3 — A primeira API
-* xref:fase-3-resumo.adoc[O que há nesta fase]
-
-.Fase 4 — A API vira produto
-* xref:m1-02-planos.adoc[4.1 Nem todo cliente é igual]
-* xref:m1-05-negocio.adoc[4.2 Isso vira número]
-
-.Fase 5 — Da mão para a esteira
-* xref:fase-5-resumo.adoc[O que há nesta fase]
-
-.Fase 6 — Operação
-* xref:fase-6-resumo.adoc[O que há nesta fase]
-
-.Fase 7 — Escala, e o que vem depois (só leitura)
-* xref:fase-7-resumo.adoc[O que há nesta fase]
-
-include::partial$nav-fase8.adoc[]
-
-.Extras — opcionais, em qualquer ordem
-* xref:extras-resumo.adoc[O que há nesta fase]
-endif::[]
-ifdef::trilha_basico[]
-// trilha Básico: as mesmas fases, so com as paginas dela; fase sem pagina ganha o resumo
-
-.Fase 1 — A plataforma no ar
-* xref:mapa-policies.adoc[O Connectivity Link em uma página]
-
-.Fase 2 — A borda
-* xref:m1-01-fechada.adoc[2.1 Fechada por padrão]
-* xref:m1-03-precedencia.adoc[2.2 Precedência de policies]
-
-.Fase 3 — A primeira API
-* xref:m1-06-exposta.adoc[3.1 De aberta a governada]
-
-.Fase 4 — A API vira produto
-* xref:m1-02-planos.adoc[4.1 Nem todo cliente é igual]
-* xref:catalogo.adoc[4.2 O parceiro pede a chave]
-* xref:m1-05-negocio.adoc[4.3 Isso vira número]
-
-.Fase 5 — Da mão para a esteira
-* xref:fase-5-resumo.adoc[O que há nesta fase]
-
-.Fase 6 — Operação
-* xref:m3-03-negado.adoc[6.1 Onde a requisição morreu]
-* xref:m3-08-tempo.adoc[6.2 Onde a requisição gastou o tempo]
-
-.Fase 7 — Escala, e o que vem depois (só leitura)
-* xref:fase-7-resumo.adoc[O que há nesta fase]
-
-include::partial$nav-fase8.adoc[]
-
-.Extras — opcionais, em qualquer ordem
-* xref:extras-resumo.adoc[O que há nesta fase]
-endif::[]
-ifdef::trilha_intermediario[]
-// trilha Intermediário: as mesmas fases, so com as paginas dela; fase sem pagina ganha o resumo
-
-.Fase 1 — A plataforma no ar
-* xref:mapa-policies.adoc[O Connectivity Link em uma página]
-
-.Fase 2 — A borda
-* xref:m1-01-fechada.adoc[2.1 Fechada por padrão]
-* xref:m1-03-precedencia.adoc[2.2 Precedência de policies]
-
-.Fase 3 — A primeira API
-* xref:m1-06-exposta.adoc[3.1 De aberta a governada]
-* xref:m1-07-identidade.adoc[3.3 Chave ou identidade]
-
-.Fase 4 — A API vira produto
-* xref:m1-02-planos.adoc[4.1 Nem todo cliente é igual]
-* xref:catalogo.adoc[4.2 O parceiro pede a chave]
-* xref:m1-05-negocio.adoc[4.3 Isso vira número]
-* xref:versoes.adoc[4.4 Uma API, duas versões]
-
-.Fase 5 — Da mão para a esteira
-* xref:esteira-fonte.adoc[5.1 O repositório é a fonte]
-* xref:esteira-mr.adoc[5.2 Mudança por merge request]
-* xref:esteira-confere.adoc[5.3 A esteira confere antes]
-* xref:esteira-desvio.adoc[5.4 Desvio e reversão]
-
-.Fase 6 — Operação
-* xref:m3-03-negado.adoc[6.1 Onde a requisição morreu]
-* xref:m3-08-tempo.adoc[6.2 Onde a requisição gastou o tempo]
-* xref:m3-04-degrada.adoc[6.3 Quando a policy cai]
-* xref:m3-05-alerta.adoc[6.4 O alerta]
-* xref:m3-07-observar.adoc[6.5 Observar: simular e ver no painel]
-
-.Fase 7 — Escala, e o que vem depois (só leitura)
-* xref:fase-7-resumo.adoc[O que há nesta fase]
-
-include::partial$nav-fase8.adoc[]
-
-.Extras — opcionais, em qualquer ordem
-* xref:extras-resumo.adoc[O que há nesta fase]
-endif::[]
-ifdef::trilha_avancado[]
-// trilha Avançado: as mesmas fases, so com as paginas dela; fase sem pagina ganha o resumo
-
-.Fase 1 — A plataforma no ar
-* xref:leitura-instalacao.adoc[Como a plataforma foi instalada]
-* xref:arquitetura.adoc[A arquitetura: dois planos e um Gateway]
-* xref:mapa-policies.adoc[O Connectivity Link em uma página]
-
-.Fase 2 — A borda
-* xref:m1-01-fechada.adoc[2.1 Fechada por padrão]
-* xref:m1-03-precedencia.adoc[2.2 Precedência de policies]
-* xref:m1-04-papeis.adoc[2.3 Quem pode o quê]
-* xref:m1-08-certificado.adoc[2.4 O certificado tem dono?]
-
-.Fase 3 — A primeira API
-* xref:leitura-ingresso.adoc[Leitura: de onde o projeto parte]
-* xref:m1-06-exposta.adoc[3.1 De aberta a governada]
-* xref:extra-dns.adoc[3.2 O nome também é policy (DNS)]
-* xref:m1-07-identidade.adoc[3.3 Chave ou identidade]
-
-.Fase 4 — A API vira produto
-* xref:m1-02-planos.adoc[4.1 Nem todo cliente é igual]
-* xref:catalogo.adoc[4.2 O parceiro pede a chave]
-* xref:m1-05-negocio.adoc[4.3 Isso vira número]
-* xref:versoes.adoc[4.4 Uma API, duas versões]
-* xref:extra-contextos.adoc[4.5 Uma API, vários contextos]
-* xref:extra-listas.adoc[4.6 Listas de permissão e bloqueio]
-
-.Fase 5 — Da mão para a esteira
-* xref:fase-esteira.adoc[O que muda nesta fase]
-* xref:esteira-fonte.adoc[5.1 O repositório é a fonte]
-* xref:esteira-mr.adoc[5.2 Mudança por merge request]
-* xref:esteira-confere.adoc[5.3 A esteira confere antes]
-* xref:esteira-desvio.adoc[5.4 Desvio e reversão]
-* xref:m5-01-colheita.adoc[5.5 Leitura: do repositório ao formulário]
-* xref:m5-02-produto.adoc[5.6 A API nasce pronta]
-* xref:m5-03-assinatura.adoc[5.7 Assinar é um merge request]
-* xref:m5-04-v2.adoc[5.8 A v2 ao lado da v1]
-* xref:m5-05-portal.adoc[5.9 O catálogo sabe o que existe]
-
-.Fase 6 — Operação
-* xref:m3-00-intro.adoc[O que muda nesta fase]
-* xref:m3-03-negado.adoc[6.1 Onde a requisição morreu]
-* xref:m3-08-tempo.adoc[6.2 Onde a requisição gastou o tempo]
-* xref:m3-04-degrada.adoc[6.3 Quando a policy cai]
-* xref:m3-05-alerta.adoc[6.4 O alerta]
-* xref:m3-07-observar.adoc[6.5 Observar: simular e ver no painel]
-* xref:m3-06-auditoria.adoc[6.6 Quatro perguntas, quatro fontes (opcional)]
-
-.Fase 7 — Escala, e o que vem depois (só leitura)
-* xref:leitura-parceiros.adoc[7.1 Muitos parceiros, muitas APIs]
-* xref:leitura-multitenancy.adoc[7.2 Multi-tenancy]
-* xref:papel-ossm.adoc[7.3 O papel do Service Mesh]
-* xref:papel-rhsi.adoc[7.4 O papel do Service Interconnect]
-* xref:papel-rhdh.adoc[7.5 O papel do Developer Hub]
-* xref:leitura-waf.adoc[7.6 Onde entra o WAF]
-* xref:leitura-previas.adoc[7.7 Prévias e o que vem na 1.5]
-* xref:leitura-extensoes.adoc[7.8 Quando a policy não existe: o Extension SDK]
-* xref:leitura-governanca.adoc[7.9 Duas camadas de governança]
-
-include::partial$nav-fase8.adoc[]
-
-.Extras — opcionais, em qualquer ordem
-* xref:extras.adoc[Extras: qual escolher]
-* xref:extra-grpc.adoc[gRPC: a mesma policy, outro protocolo]
-* xref:leitura-websocket.adoc[Leitura: WebSocket e conexão longa]
-* xref:extra-postman.adoc[Testar a API no Postman]
-* xref:esteira-bateria.adoc[A bateria da borda]
-* xref:extra-parceiro-certificado.adoc[Parceiro com certificado]
-* xref:extra-cors.adoc[CORS: a API chamada do navegador]
-* xref:extra-tokens-ia.adoc[Limite por token (IA)]
-endif::[]
-ifdef::trilha_infra[]
-// trilha Infra: as mesmas fases, so com as paginas dela; fase sem pagina ganha o resumo
-
-.Fase 1 — A plataforma no ar
-* xref:leitura-instalacao.adoc[Como a plataforma foi instalada]
-* xref:arquitetura.adoc[A arquitetura: dois planos e um Gateway]
-* xref:mapa-policies.adoc[O Connectivity Link em uma página]
-
-.Fase 2 — A borda
-* xref:m1-01-fechada.adoc[2.1 Fechada por padrão]
-* xref:m1-03-precedencia.adoc[2.2 Precedência de policies]
-* xref:m1-04-papeis.adoc[2.3 Quem pode o quê]
-* xref:m1-08-certificado.adoc[2.4 O certificado tem dono?]
-
-.Fase 3 — A primeira API
-* xref:extra-dns.adoc[3.2 O nome também é policy (DNS)]
-
-.Fase 4 — A API vira produto
-* xref:fase-4-resumo.adoc[O que há nesta fase]
-
-.Fase 5 — Da mão para a esteira
-* xref:fase-5-resumo.adoc[O que há nesta fase]
-
-.Fase 6 — Operação
-* xref:m3-08-tempo.adoc[6.2 Onde a requisição gastou o tempo]
-* xref:m3-04-degrada.adoc[6.3 Quando a policy cai]
-* xref:m3-05-alerta.adoc[6.4 O alerta]
-* xref:m3-07-observar.adoc[6.5 Observar: simular e ver no painel]
-
-.Fase 7 — Escala, e o que vem depois (só leitura)
-* xref:leitura-multitenancy.adoc[7.2 Multi-tenancy]
-* xref:papel-ossm.adoc[7.3 O papel do Service Mesh]
-
-include::partial$nav-fase8.adoc[]
-
-.Extras — opcionais, em qualquer ordem
-* xref:extras-resumo.adoc[O que há nesta fase]
-endif::[]
-ifdef::trilha_desenvolvedor[]
-// trilha Desenvolvedor: as mesmas fases, so com as paginas dela; fase sem pagina ganha o resumo
-
-.Fase 1 — A plataforma no ar
-* xref:mapa-policies.adoc[O Connectivity Link em uma página]
-
-.Fase 2 — A borda
-* xref:m1-01-fechada.adoc[2.1 Fechada por padrão]
-* xref:m1-03-precedencia.adoc[2.2 Precedência de policies]
-
-.Fase 3 — A primeira API
-* xref:m1-06-exposta.adoc[3.1 De aberta a governada]
-* xref:m1-07-identidade.adoc[3.3 Chave ou identidade]
-
-.Fase 4 — A API vira produto
-* xref:m1-02-planos.adoc[4.1 Nem todo cliente é igual]
-* xref:catalogo.adoc[4.2 O parceiro pede a chave]
-* xref:m1-05-negocio.adoc[4.3 Isso vira número]
-* xref:versoes.adoc[4.4 Uma API, duas versões]
-* xref:extra-contextos.adoc[4.5 Uma API, vários contextos]
-* xref:extra-listas.adoc[4.6 Listas de permissão e bloqueio]
-
-.Fase 5 — Da mão para a esteira
-* xref:esteira-fonte.adoc[5.1 O repositório é a fonte]
-* xref:esteira-mr.adoc[5.2 Mudança por merge request]
-* xref:esteira-confere.adoc[5.3 A esteira confere antes]
-* xref:esteira-desvio.adoc[5.4 Desvio e reversão]
-
-.Fase 6 — Operação
-* xref:fase-6-resumo.adoc[O que há nesta fase]
-
-.Fase 7 — Escala, e o que vem depois (só leitura)
-* xref:fase-7-resumo.adoc[O que há nesta fase]
-
-include::partial$nav-fase8.adoc[]
-
-.Extras — opcionais, em qualquer ordem
-* xref:extra-grpc.adoc[gRPC: a mesma policy, outro protocolo]
-* xref:extra-postman.adoc[Testar a API no Postman]
-* xref:esteira-bateria.adoc[A bateria da borda]
-* xref:extra-cors.adoc[CORS: a API chamada do navegador]
-endif::[]
-ifdef::trilha_operacoes[]
-// trilha Operações: as mesmas fases, so com as paginas dela; fase sem pagina ganha o resumo
-
-.Fase 1 — A plataforma no ar
-* xref:mapa-policies.adoc[O Connectivity Link em uma página]
-
-.Fase 2 — A borda
-* xref:m1-04-papeis.adoc[2.3 Quem pode o quê]
-
-.Fase 3 — A primeira API
-* xref:fase-3-resumo.adoc[O que há nesta fase]
-
-.Fase 4 — A API vira produto
-* xref:m1-02-planos.adoc[4.1 Nem todo cliente é igual]
-* xref:catalogo.adoc[4.2 O parceiro pede a chave]
-* xref:m1-05-negocio.adoc[4.3 Isso vira número]
-
-.Fase 5 — Da mão para a esteira
-* xref:fase-5-resumo.adoc[O que há nesta fase]
-
-.Fase 6 — Operação
-* xref:m3-03-negado.adoc[6.1 Onde a requisição morreu]
-* xref:m3-08-tempo.adoc[6.2 Onde a requisição gastou o tempo]
-* xref:m3-04-degrada.adoc[6.3 Quando a policy cai]
-* xref:m3-05-alerta.adoc[6.4 O alerta]
-* xref:m3-07-observar.adoc[6.5 Observar: simular e ver no painel]
-* xref:m3-06-auditoria.adoc[6.6 Quatro perguntas, quatro fontes (opcional)]
-
-.Fase 7 — Escala, e o que vem depois (só leitura)
-* xref:leitura-parceiros.adoc[7.1 Muitos parceiros, muitas APIs]
-
-include::partial$nav-fase8.adoc[]
-
-.Extras — opcionais, em qualquer ordem
-* xref:extras-resumo.adoc[O que há nesta fase]
-endif::[]
-endif::[]
-
-ifndef::trilha_degustacao,trilha_basico,trilha_intermediario,trilha_avancado,trilha_infra,trilha_desenvolvedor,trilha_operacoes[]
-ifdef::foco_rhcl[]
-.Fase 1 — A plataforma no ar
-* xref:leitura-instalacao.adoc[Como a plataforma foi instalada]
-* xref:arquitetura.adoc[A arquitetura: dois planos e um Gateway]
-* xref:mapa-policies.adoc[O Connectivity Link em uma página]
-
-.Fase 2 — A borda
-* xref:m1-01-fechada.adoc[2.1 Fechada por padrão]
-* xref:m1-03-precedencia.adoc[2.2 Precedência de policies]
-* xref:m1-04-papeis.adoc[2.3 Quem pode o quê]
-* xref:m1-08-certificado.adoc[2.4 O certificado tem dono?]
-
-.Fase 3 — A primeira API
-* xref:leitura-ingresso.adoc[Leitura: de onde o projeto parte]
-* xref:m1-06-exposta.adoc[3.1 De aberta a governada]
-* xref:extra-dns.adoc[3.2 O nome também é policy (DNS)]
-* xref:m1-07-identidade.adoc[3.3 Chave ou identidade]
-
-.Fase 4 — A API vira produto
-* xref:m1-02-planos.adoc[4.1 Nem todo cliente é igual]
-* xref:catalogo.adoc[4.2 O parceiro pede a chave]
-* xref:m1-05-negocio.adoc[4.3 Isso vira número]
-* xref:versoes.adoc[4.4 Uma API, duas versões]
-* xref:extra-contextos.adoc[4.5 Uma API, vários contextos]
-* xref:extra-listas.adoc[4.6 Listas de permissão e bloqueio]
-
-.Fase 5 — Da mão para a esteira
-* xref:fase-esteira.adoc[O que muda nesta fase]
-* xref:esteira-fonte.adoc[5.1 O repositório é a fonte]
-* xref:esteira-mr.adoc[5.2 Mudança por merge request]
-* xref:esteira-confere.adoc[5.3 A esteira confere antes]
-* xref:esteira-desvio.adoc[5.4 Desvio e reversão]
-* xref:m5-01-colheita.adoc[5.5 Leitura: do repositório ao formulário]
-* xref:m5-02-produto.adoc[5.6 A API nasce pronta]
-* xref:m5-03-assinatura.adoc[5.7 Assinar é um merge request]
-* xref:m5-04-v2.adoc[5.8 A v2 ao lado da v1]
-* xref:m5-05-portal.adoc[5.9 O catálogo sabe o que existe]
-
-.Fase 6 — Operação
-* xref:m3-00-intro.adoc[O que muda nesta fase]
-* xref:m3-03-negado.adoc[6.1 Onde a requisição morreu]
-* xref:m3-08-tempo.adoc[6.2 Onde a requisição gastou o tempo]
-* xref:m3-04-degrada.adoc[6.3 Quando a policy cai]
-* xref:m3-05-alerta.adoc[6.4 O alerta]
-* xref:m3-07-observar.adoc[6.5 Observar: simular e ver no painel]
-* xref:m3-06-auditoria.adoc[6.6 Quatro perguntas, quatro fontes (opcional)]
-
-.Fase 7 — Escala, e o que vem depois (só leitura)
-* xref:leitura-parceiros.adoc[7.1 Muitos parceiros, muitas APIs]
-* xref:leitura-multitenancy.adoc[7.2 Multi-tenancy]
-* xref:papel-ossm.adoc[7.3 O papel do Service Mesh]
-* xref:papel-rhsi.adoc[7.4 O papel do Service Interconnect]
-* xref:papel-rhdh.adoc[7.5 O papel do Developer Hub]
-* xref:leitura-waf.adoc[7.6 Onde entra o WAF]
-* xref:leitura-previas.adoc[7.7 Prévias e o que vem na 1.5]
-* xref:leitura-extensoes.adoc[7.8 Quando a policy não existe: o Extension SDK]
-* xref:leitura-governanca.adoc[7.9 Duas camadas de governança]
-
-include::partial$nav-fase8.adoc[]
-
-.Extras — opcionais, em qualquer ordem
-* xref:extras.adoc[Extras: qual escolher]
-* xref:extra-grpc.adoc[gRPC: a mesma policy, outro protocolo]
-* xref:leitura-websocket.adoc[Leitura: WebSocket e conexão longa]
-* xref:extra-postman.adoc[Testar a API no Postman]
-* xref:esteira-bateria.adoc[A bateria da borda]
-* xref:extra-parceiro-certificado.adoc[Parceiro com certificado]
-* xref:extra-cors.adoc[CORS: a API chamada do navegador]
-* xref:extra-tokens-ia.adoc[Limite por token (IA)]
-endif::[]
-endif::[]
-
-// As outras sessoes: o menu por modulo.
-ifndef::foco_rhcl[]
-ifndef::foco_ossm,foco_rhsi[]
-.Connectivity Link — a API como produto
+.Módulo 1 — Connectivity Link: a API como produto
 * xref:m1-00-intro.adoc[Introdução]
 * xref:m1-01-fechada.adoc[1.1 Fechada por padrão]
 * xref:m1-02-planos.adoc[1.2 Nem todo cliente é igual]
 * xref:m1-03-precedencia.adoc[1.3 Precedência de policies]
 * xref:m1-04-papeis.adoc[1.4 Quem pode o quê]
 * xref:m1-05-negocio.adoc[1.5 Isso vira número]
-* xref:catalogo.adoc[O parceiro pede a chave (o catálogo)]
-* xref:m1-06-exposta.adoc[1.6 De aberta a governada]
-* xref:m1-07-identidade.adoc[1.7 Chave ou identidade]
-* xref:m1-08-certificado.adoc[1.8 O certificado tem dono?]
-* xref:leitura-ingresso.adoc[Leitura: Route, Ingress e Gateway API]
-* xref:leitura-multitenancy.adoc[Leitura: multi-tenancy]
-endif::[]
+* xref:catalogo.adoc[1.6 O parceiro pede a chave]
+* xref:m1-06-exposta.adoc[1.7 De aberta a governada]
+* xref:m1-07-identidade.adoc[1.8 Chave ou identidade]
+* xref:m1-08-certificado.adoc[1.9 O certificado tem dono?]
+* Aprofundamentos, opcionais
+** xref:versoes.adoc[Uma API, duas versões]
+** xref:extra-dns.adoc[O nome também é policy (DNS)]
+** xref:extra-contextos.adoc[Uma API, vários contextos]
+** xref:extra-listas.adoc[Listas de permissão e bloqueio]
 
-ifndef::foco_rhcl,foco_rhsi[]
-.Service Mesh — a fronteira de dentro
+.Módulo 2 — Service Mesh: a fronteira de dentro
 * xref:m2-00-intro.adoc[Introdução]
 * xref:m2-01-leste-oeste.adoc[2.1 A borda não é a única fronteira]
 * xref:m2-02-canario.adoc[2.2 A promoção ao vivo]
 * xref:m2-03-resiliencia.adoc[2.3 Circuit breaker]
-* xref:m2-04-canal.adoc[2.4 O salto que o mesh não cobria]
-endif::[]
+* xref:m2-04-canal.adoc[2.4 O salto que o Service Mesh não cobria]
 
-ifndef::foco_rhsi[]
-.Observar e diagnosticar
+.Módulo 3 — Observar e diagnosticar as duas fronteiras
 * xref:m3-00-intro.adoc[Introdução]
-endif::[]
-ifndef::foco_rhcl,foco_rhsi[]
 * xref:m3-01-rastreavel.adoc[3.1 O caminho é rastreável]
 * xref:m3-02-trace.adoc[3.2 O que um contador não responde]
-endif::[]
-ifndef::foco_ossm,foco_rhsi[]
 * xref:m3-03-negado.adoc[3.3 Onde a requisição morreu]
-* xref:m3-04-degrada.adoc[3.4 Quando a policy cai]
-* xref:m3-05-alerta.adoc[3.5 O alerta]
-* xref:m3-06-auditoria.adoc[3.6 Quatro perguntas, quatro fontes]
+* xref:m3-08-tempo.adoc[3.4 Onde a requisição gastou o tempo]
+* xref:m3-04-degrada.adoc[3.5 Quando a policy cai]
+* xref:m3-05-alerta.adoc[3.6 O alerta]
 * xref:m3-07-observar.adoc[3.7 Observar: simular e ver no painel]
-* xref:m3-08-tempo.adoc[3.8 Onde a requisição gastou o tempo]
-endif::[]
+* xref:m3-06-auditoria.adoc[3.8 Quatro perguntas, quatro fontes (opcional)]
 
-ifndef::foco_rhcl,foco_ossm[]
-.Service Interconnect — o que não mora aqui
+.Módulo 4 — Service Interconnect: o que não mora aqui
 * xref:m4-00-intro.adoc[Introdução]
 * xref:m4-01-fora.adoc[4.1 O banco não vai para o Kubernetes]
 * xref:m4-02-link.adoc[4.2 Dois sites, um link de saída]
 * xref:m4-03-saltos.adoc[4.3 Salto a salto, o que está cifrado]
 * xref:m4-04-decisao.adoc[4.4 Quando é a resposta certa]
-endif::[]
 
-ifndef::foco_ossm,foco_rhsi[]
-.O caminho pavimentado
+.Módulo 5 — Da mão para a esteira, e o caminho pavimentado
 * xref:m5-00-intro.adoc[Introdução]
-* xref:m5-01-colheita.adoc[5.1 Leitura: o caminho pavimentado]
-* xref:m5-02-produto.adoc[5.2 A API nasce pronta]
-* xref:m5-03-assinatura.adoc[5.3 Assinar é um merge request]
-* xref:m5-04-v2.adoc[5.4 A v2 ao lado da v1]
-* xref:m5-05-portal.adoc[5.5 O catálogo sabe o que existe]
-endif::[]
-
-ifndef::foco_ossm,foco_rhsi[]
-include::partial$nav-fase8.adoc[]
+* xref:esteira-fonte.adoc[5.1 O repositório é a fonte]
+* xref:esteira-mr.adoc[5.2 Mudança por merge request]
+* xref:esteira-confere.adoc[5.3 A esteira confere antes]
+* xref:esteira-desvio.adoc[5.4 Desvio e reversão]
+* xref:m5-01-colheita.adoc[5.5 Leitura: do repositório ao formulário]
+* xref:m5-02-produto.adoc[5.6 A API nasce pronta]
+* xref:m5-03-assinatura.adoc[5.7 Assinar é um merge request]
+* xref:m5-04-v2.adoc[5.8 A v2 ao lado da v1]
+* xref:m5-05-portal.adoc[5.9 O catálogo sabe o que existe]
 
 .Extras — opcionais, em qualquer ordem
 * xref:extras.adoc[Extras: qual escolher]
@@ -459,34 +72,28 @@ include::partial$nav-fase8.adoc[]
 * xref:extra-parceiro-certificado.adoc[Parceiro com certificado]
 * xref:extra-cors.adoc[CORS: a API chamada do navegador]
 * xref:extra-tokens-ia.adoc[Limite por token (IA)]
-* xref:extra-dns.adoc[O nome também é policy (DNS)]
-* xref:extra-contextos.adoc[Uma API, vários contextos]
-* xref:extra-listas.adoc[Listas de permissão e bloqueio]
-* xref:leitura-waf.adoc[Leitura: onde entra o WAF]
-* xref:leitura-previas.adoc[Leitura: prévias e o que vem na 1.5]
-* xref:leitura-websocket.adoc[Leitura: WebSocket]
-endif::[]
-ifndef::foco_rhcl,foco_ossm,foco_rhsi[]
-* xref:extra-bookinfo.adoc[Uma aplicação, duas fronteiras (em preparação)]
 * xref:extra-saida.adoc[A saída também é borda]
-endif::[]
+* xref:extra-bookinfo.adoc[Uma aplicação, duas fronteiras (em preparação)]
+
+.Planejamento — antes de decidir
+* xref:planejamento-intro.adoc[Introdução]
+* xref:planejamento-provas.adoc[O que esta edição provou, e o que ainda vai medir]
+* xref:planejamento-partida.adoc[O que precisa ser conhecido]
+* xref:planejamento-decisoes.adoc[As decisões que a adoção vai pedir]
+* xref:planejamento-papeis.adoc[Papéis e responsabilidades]
+* xref:planejamento-levar.adoc[Para levar]
 
 .Leituras de apoio
-ifdef::foco_ossm,foco_rhsi[]
-* xref:papel-rhcl.adoc[Leitura: o papel do Connectivity Link]
-endif::[]
-ifdef::foco_rhcl,foco_rhsi[]
-* xref:papel-ossm.adoc[Leitura: o papel do Service Mesh]
-endif::[]
-ifdef::foco_rhcl,foco_ossm[]
-* xref:papel-rhsi.adoc[Leitura: o papel do Service Interconnect]
-endif::[]
-* xref:papel-rhdh.adoc[Leitura: o papel do Developer Hub]
-ifndef::foco_rhsi[]
-* xref:leitura-instalacao.adoc[Leitura: instalação e configuração]
-* xref:arquitetura.adoc[Leitura: a arquitetura]
-endif::[]
-endif::[]
+* xref:leitura-instalacao.adoc[Como a plataforma foi instalada]
+* xref:arquitetura.adoc[A arquitetura: dois planos e um Gateway]
+* xref:leitura-ingresso.adoc[Route, Ingress e Gateway API]
+* xref:leitura-multitenancy.adoc[Multi-tenancy]
+* xref:leitura-parceiros.adoc[Muitos parceiros, muitas APIs]
+* xref:leitura-governanca.adoc[Duas camadas de governança]
+* xref:leitura-extensoes.adoc[Quando a policy não existe: o Extension SDK]
+* xref:leitura-waf.adoc[Onde entra o WAF]
+* xref:leitura-websocket.adoc[WebSocket e conexão longa]
+* xref:leitura-previas.adoc[Prévias e o que vem na 1.5]
 
 .Ambiente — conferir, consertar, recomeçar
 * xref:ambiente-seu-cluster.adoc[O seu cluster]

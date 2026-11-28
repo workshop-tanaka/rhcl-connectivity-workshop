@@ -25,7 +25,7 @@ tabela diz o que cada papel carrega em cada um.
 | papel | ao montar | ao publicar uma API | ao operar
 
 | **plataforma** (Gateway, teto, certificado, nome)
-| instala o operador e o CR `Kuadrant` (Fase 1); cria os Gateways com
+| instala o operador e o CR `Kuadrant` (xref:leitura-instalacao.adoc[como a plataforma foi instalada]); cria os Gateways com
   `deny-all` e o teto; `TLSPolicy` e `DNSPolicy`; o pool de nós; a esteira e a
   conferência
 | aprova o merge request do Gateway e do teto; emite a credencial do consumidor
@@ -34,7 +34,7 @@ tabela diz o que cada papel carrega em cada um.
   segundo cluster
 
 | **aplicação** (rota, policy da rota)
-| nada ainda -- lê a Fase 1 e a parte {p-exposta}
+| nada ainda -- lê como a plataforma foi instalada e a parte {p-exposta}
 | pendura a `HTTPRoute` e a `AuthPolicy` da API no Gateway do público, no mesmo
   commit (parte xref:esteira-confere.adoc[{p-confere}A esteira confere antes]);
   a `PlanPolicy` da API; a v2 ao lado da v1
@@ -110,7 +110,7 @@ com as próprias mãos.
 | plataforma, aplicação
 
 | **Com que cadência o operador sobe de versão?**
-| canal fixo na *minor* com aprovação manual (Fase 1); entre versões a
+| canal fixo na *minor* com aprovação manual (leitura sobre a instalação); entre versões a
   precedência de limite já mudou neste material. Ver: quem homologa cada
   *minor*, e qual teste de rajada por plano serve de regressão
 | plataforma, operação

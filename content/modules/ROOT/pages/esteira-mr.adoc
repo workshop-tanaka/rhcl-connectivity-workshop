@@ -1,11 +1,8 @@
 include::partial$numeros.adoc[]
 = {p-mr}Mudança por merge request
 :navtitle: {p-mr}Mudança por merge request
-:page-trilhas: Intermediário · Avançado · Desenvolvedor
 
 **Para quem:** Desenvolvedor e Engenheiro de Plataforma -- quem muda um limite e quem aprova. · **Prática · ~12 min · muda estado**
-
-include::partial$trilha.adoc[]
 
 [NOTE.antes]
 ====
@@ -189,7 +186,7 @@ Ninguém rodou `oc apply`: o limite mudou porque um merge request foi aceito.
 [IMPORTANT]
 ====
 **A espera varia.** O GitLab avisa o Argo CD a cada push no `main`, e a
-mudança costuma chegar em segundos -- 13 s e 4 s nos dois merges desta fase.
+mudança costuma chegar em segundos -- 13 s e 4 s nos dois merges desta esteira.
 Sem esse aviso, o Argo CD só consulta o repositório de tempos em tempos, a
 cada três minutos ou mais. O comando espera em vez de prometer um tempo.
 ====
@@ -219,7 +216,7 @@ do GitLab, o mesmo pedido volta `405 Method Not Allowed`; sem o papel certo,
 **O que isso prova:** a separação não é um combinado de equipe, é a regra do
 branch -- *Developer* propõe, *Maintainer* aceita. Feche esse merge request
 sem aceitar (botão **Close**, ou deixe-o aberto: ele não muda nada) e volte a
-`plat-eng` para o resto da fase.
+`plat-eng` para o resto da esteira.
 
 == O que isso prova
 

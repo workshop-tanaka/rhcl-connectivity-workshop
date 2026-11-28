@@ -1,9 +1,6 @@
 include::partial$numeros.adoc[]
 = Recomeçar uma parte
 :navtitle: Recomeçar uma parte
-:page-trilhas: Avançado · Operações
-
-include::partial$trilha.adoc[]
 
 Cada parte que muda estado termina devolvendo o que mudou. Quando uma parte foi
 interrompida no meio, ou você quer refazê-la do zero, o caminho de volta está
@@ -113,23 +110,18 @@ bash scripts/demo.sh pos --auto
 
 Leva pouco mais de um minuto.
 
-ifndef::foco_rhcl[]
 Procura o que os exercícios deixaram para trás (mTLS em PERMISSIVE, fault
 injection, canário fora de 90/10, cota baixa), ajusta, e revalida. Rode-o
-endif::[]
-ifdef::foco_rhcl[]
-Procura o que os exercícios deixaram para trás (cota baixa, um componente
-que não voltou), ajusta, e revalida. Rode-o
-endif::[]
 quando quiser recomeçar do zero. Para só repetir as partes no mesmo dia, basta
 o reset das cotas, acima.
 
 == A esteira
 
-A fase 5 não tem o que apagar: o caminho de volta dela é o próprio revert, por
-merge request, na parte xref:esteira-desvio.adoc[{p-desvio}Desvio e reversão].
-Para refazer a fase inteira, os comandos já recriam os branches a partir do
-`main` de agora -- ver xref:fase-esteira.adoc[a abertura da fase].
+A esteira do {m5} não tem o que apagar: o caminho de volta dela é o próprio
+revert, por merge request, na parte xref:esteira-desvio.adoc[{p-desvio}Desvio
+e reversão]. Para refazer as quatro partes, os comandos já recriam os branches
+a partir do `main` de agora -- ver xref:m5-00-intro.adoc#refazer[a introdução
+do módulo].
 
 Se uma edição feita à mão deixou a esteira `OutOfSync`, de dentro do clone da
 esteira:

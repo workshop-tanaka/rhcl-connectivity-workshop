@@ -1,13 +1,10 @@
 include::partial$numeros.adoc[]
 = {p-certificado} O certificado tem dono?
 :navtitle: {p-certificado} O certificado tem dono?
-:page-trilhas: Avançado · Infra
 
 **Prática · 10 min · cria e remove um namespace próprio**
 
 **Para quem:** Engenheiro de Plataforma, e quem fica de plantão no dia do vencimento.
-
-include::partial$trilha.adoc[]
 
 [NOTE.antes]
 ====
@@ -127,119 +124,18 @@ Três nomes que costumam se confundir, e não são a mesma coisa:
 A `TLSPolicy` não escolhe nenhum dos três: ela só **aponta o `Issuer`**
 (`issuerRef`). Trocar de autoridade é trocar essa linha.
 
-ifndef::foco_rhcl[]
-== A prova: uma TLSPolicy de ponta a ponta
-
-[source,bash,role="execute"]
-----
-bash scripts/certificado.sh prova
-----
-
-O script sobe um **Gateway isolado**, num namespace só dele, e remove tudo no
-fim. Leva cerca de um minuto.
-
-[IMPORTANT]
-====
-**Por que não no Gateway da API.** A `TLSPolicy` escreve no Secret que o
-listener declara. No `prod-web`, esse Secret é compartilhado por todas as APIs
--- aplicar a policy ali trocaria o certificado de todas de uma vez. O Gateway
-do exercício tem Secret próprio, Issuer próprio e endereço próprio.
-====
-
-=== Antes: um Gateway sem certificado
-
-[source,text]
-----
-Programmed=False Invalid
-ResolvedRefs=False InvalidCertificateRef
-curl ........ exit=35  (o handshake TLS nem completa)
-----
-
-O Gateway aceitou a configuração, mas não consegue servir: o listener aponta
-para um Secret que não existe. O status diz exatamente isso.
-
-=== Uma policy, e o que ela cria sozinha
-
-[source,text]
-----
-✓ certificado pronto em 4s
-  Accepted=True
-  Enforced=True
-
-voce aplicou UMA policy. Apareceu:
-  Certificate/lab-https  dono=TLSPolicy  secret=tls-lab-cert
-  renovacao agendada para ...
-
-e o Gateway:
-  Programmed=True Programmed
-  ResolvedRefs=True ResolvedRefs
-----
-
-Você não escreveu o `Certificate`, nem listou os nomes do certificado. A
-policy leu o listener do Gateway e pediu o que ele precisa. É o mesmo padrão
-da parte xref:m1-07-identidade.adoc[{p-identidade}]: a intenção declarada, o objeto
-derivado, com dono.
-
-=== O que o cliente vê
-
-[source,text]
-----
-com -k ....... http=404
-sem -k ....... exit=60
-----
-
-Os dois números dizem coisas diferentes:
-
-* **`404` com `-k`**: o TLS funciona. O `404` é porque não há rota neste
-  Gateway, e está certo -- não há aplicação.
-* **`exit=60` sem `-k`**: o cliente **não confia**. O Issuer do exercício é
-  self-signed.
-
-A policy entrega um certificado; **quem decide se alguém confia nele é o
-Issuer**. Troque o `issuerRef` por um Issuer de CA pública e a mesma policy,
-sem mudar mais nada, vira um certificado confiável.
-
-=== Quem é o dono: apague o certificado
-
-[source,text]
-----
-serial antes .......... 298D21EB123CB89AA1EF2F48D9A67B2D88CF2CFA
-serial  1s depois .... 65D9E6B35A7D4E50D87BC5E78BF067C5074A659D
-o Gateway entrega ..... 65D9E6B35A7D4E50D87BC5E78BF067C5074A659D
-----
-
-O script apaga o Secret. Um segundo depois ele existe de novo, com outro
-serial, e o Gateway já está entregando o novo. Ninguém precisou lembrar. É o
-mesmo mecanismo que renova o certificado antes do vencimento.
-
-=== E sem a policy?
-
-[source,text]
-----
-Certificate ........... 0 (sumiu junto com a policy)
-Secret ................ continua la
-o Gateway ainda serve . http=404
-----
-
-**Nada quebrou -- e esse é o problema.** O `Certificate` foi embora com a
-policy, mas o Secret ficou. O Gateway continua servindo, e ninguém vai
-renovar.
-
-É exatamente o estado do Secret da API que a primeira parte mostrou:
-certificado válido, sem dono.
-
-[TIP]
-====
-Se a prova for interrompida no meio, limpe com
-`bash scripts/certificado.sh limpa`.
-====
-
-endif::[]
-ifdef::foco_rhcl[]
 == A prova: uma TLSPolicy de ponta a ponta
 
 A prova acontece num **projeto só dela**, `tls-lab`, que você cria agora e
 apaga no fim. São cinco passos e dois arquivos, em `passos/certificado/`.
+
+[NOTE]
+====
+**Atalho:** `bash scripts/certificado.sh prova` faz os cinco passos de uma vez
+e limpa no fim (cerca de um minuto); `bash scripts/certificado.sh limpa`
+remove o que uma prova interrompida deixou. O que segue é o caminho à mão,
+para você ver cada objeto aparecer.
+====
 
 [IMPORTANT]
 ====
@@ -500,7 +396,6 @@ certificado válido, sem dono.
 oc delete project tls-lab
 ----
 
-endif::[]
 == Por que não emitimos um certificado público no exercício
 
 Seria o natural, e o ambiente tem o Issuer para isso. Não usamos por um motivo
@@ -528,39 +423,10 @@ o que não está declarado como policy funciona por acaso, até o dia em que par
 
 == Para ir além
 
-ifndef::foco_rhcl[]
 * xref:extra-dns.adoc[O nome também é policy (DNS)] -- o par desta parte: quem
   cria o nome da API, declarado junto com o Gateway.
-endif::[]
-ifdef::foco_rhcl[]
-* O par desta parte vem na fase 3: a xref:extra-dns.adoc[parte {p-dns}O nome
-  também é policy] trata
-  do nome da API, declarado junto com o Gateway, como aqui o certificado.
-endif::[]
-
-ifndef::foco_rhcl[]
-== Você concluiu o Módulo 1
-
-Você viu uma API fechada por padrão atender três planos no mesmo endereço,
-publicou outra do zero e a transformou de aberta em governada uma regra por
-vez, viu os dois jeitos de identificar quem está do outro lado -- e perguntou
-quem é o dono do certificado que protege tudo isso.
-
-Tudo isso aconteceu na **borda** -- a fronteira que o Connectivity Link
-governa. O xref:m2-00-intro.adoc[{m2}] trata da seguinte: o tráfego
-**entre** os serviços, que daqui não se enxerga.
-endif::[]
-ifdef::foco_rhcl[]
-== Fim da fase 2
-
-A borda existe: nasce fechada, a precedência entre as regras está escrita no
-status, e quem cuida do Gateway não é quem cuida da rota. E o certificado dela
-ficou com uma pergunta em aberto: a prova mostrou que dono é uma `TLSPolicy`
-declarada, e a do `prod-web` não tem.
-
-Falta o que ela vai proteger. A Fase 3 publica a primeira API, do zero:
-xref:m1-06-exposta.adoc[{p-exposta} De aberta a governada].
-endif::[]
-
-Se o tempo acabou, o xref:99-encerramento.adoc[Encerramento] diz como devolver
-o ambiente ao estado inicial.
+* Tudo até aqui aconteceu na **borda**, a fronteira que o Connectivity Link
+  governa. O xref:m2-00-intro.adoc[{m2}] trata da seguinte: o tráfego
+  **entre** os serviços, que daqui não se enxerga. Se o tempo acabou, o
+  xref:99-encerramento.adoc[Encerramento] diz como devolver o ambiente ao
+  estado inicial.

@@ -1,11 +1,8 @@
 include::partial$numeros.adoc[]
 = {p-fonte}O repositório é a fonte
 :navtitle: {p-fonte}O repositório é a fonte
-:page-trilhas: Intermediário · Avançado · Desenvolvedor
 
 **Para quem:** Engenheiro de Plataforma e Desenvolvedor. · **Prática · ~7 min · não muda estado**
-
-include::partial$trilha.adoc[]
 
 [NOTE.antes]
 ====
@@ -19,7 +16,7 @@ lê: o que ela aplica, de onde, e se o que está no cluster é o que está no Gi
 .Antes de ler: onde a configuração vive, até aqui
 [%collapsible]
 ====
-Tudo o que as fases anteriores citaram está **no cluster**, e cada página
+Tudo o que os módulos anteriores citaram está **no cluster**, e cada página
 trouxe o comando que o mostra -- `oc get planpolicy travels-plans -n
 travel-agency -o yaml` é o objeto em vigor, com o status que a plataforma
 escreveu nele. Os mesmos objetos existem como arquivo no terminal:
@@ -36,12 +33,12 @@ está em `platform-reference/` (os operators, o Gateway, o monitoramento, os
 portais) é a plataforma que o workshop *pressupõe*, não o que ele governa.
 
 Até aqui, arquivo e cluster eram duas cópias que ninguém conferia. É isso que
-esta fase muda: a partir de agora o arquivo, num repositório, é a fonte.
+esta parte muda: a partir de agora o arquivo, num repositório, é a fonte.
 ====
 
 == Passo 1 -- entre no repositório da esteira
 
-O terminal abre dentro do clone da demo (`rhcl-connectivity-demo`). A fase 5
+O terminal abre dentro do clone da demo (`rhcl-connectivity-demo`). A esteira
 acontece em **outro** repositório: o projeto {repo_esteira}[`rhcl/esteira/ambiente`^]
 do GitLab do cluster, que o terminal já tem clonado em `~/ambiente`. O comando
 entra nele (e o clona, se a pasta não existir), atualiza e mostra o último
@@ -61,7 +58,7 @@ app-dev
 
 **O que isso diz:** você está no clone, no `main`, e o Git deste clone assina
 como `app-dev` -- a persona que **propõe**. É com a credencial dela que o
-`git push` vai sair, sem pedir senha. **Todos os comandos da fase rodam daqui**:
+`git push` vai sair, sem pedir senha. **Todos os comandos da esteira rodam daqui**:
 o `scripts/esteira.sh` que você vai chamar é o deste repositório, e ele avisa
 se o diretório for outro.
 
@@ -129,7 +126,7 @@ image::capturas/5-1-argo-synced.png[A Application esteira no Argo CD com o statu
   de `esteira/` (como um que mexe só em `.tekton/`) passa a ser o que está
   valendo sem que haja o que aplicar.
 . A árvore mostra o que a pasta declara: a `PlanPolicy travels-plans`, e
-  depois da fase, o que você acrescentar.
+  depois da esteira, o que você acrescentar.
 . Sem passar por ela: no menu da esquerda, *Applications* lista todas as
   Applications do cluster -- as do golden path e a `esteira-local`, no
   projeto `esteira`.
@@ -206,7 +203,7 @@ bash scripts/esteira.sh historico
 
 **O que isso diz:** cada linha é uma vez em que a esteira levou um commit ao
 cluster. "O que estava valendo ontem?" deixa de ser memória de alguém: é uma
-linha desta lista, e o commit dela diz quem mudou e por quê. Ao fim da fase,
+linha desta lista, e o commit dela diz quem mudou e por quê. Ao fim da esteira,
 volte aqui: a lista terá uma linha por merge aceito.
 
 == O que isso prova
@@ -219,7 +216,7 @@ comando diz se as duas cópias batem.
 [%collapsible]
 ====
 Quem usa a esteira a **lê**, e não a edita: quem edita a esteira troca a
-cerca que a segura (ver xref:fase-esteira.adoc[a cerca da esteira]).
+cerca que a segura (ver xref:m5-00-intro.adoc#cerca[a cerca da esteira]).
 
 [source,bash,role="execute"]
 ----

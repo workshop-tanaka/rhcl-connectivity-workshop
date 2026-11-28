@@ -1,21 +1,8 @@
 include::partial$numeros.adoc[]
 = {p-parceiros}Leitura: muitos parceiros, muitas APIs
 :navtitle: {p-parceiros}Leitura: muitos parceiros, muitas APIs
-:page-trilhas: Avançado · Operações
 
 **Leitura · ~9 min · não muda estado**
-
-include::partial$trilha.adoc[]
-
-ifdef::foco_rhcl[]
-[TIP]
-====
-**Fase 7 -- Escala, e o que vem depois.** É o trimestre seguinte, e a conversa
-é de arquitetura: mais parceiros, mais APIs, mais times na mesma plataforma, as
-outras duas fronteiras -- o Service Mesh, que está no seu cluster, e o Service
-Interconnect, opcional --, e onde entra o WAF. Só leitura, cerca de 30 minutos.
-====
-endif::[]
 
 Tudo o que você fez até aqui foi com uma API e três parceiros. Funciona, e não
 diz nada sobre o que acontece com quarenta APIs e trezentos parceiros.
@@ -211,9 +198,10 @@ portal **sem limite nenhum**, e sem erro.
 |===
 
 **Recomendado: repositório, com uma conferência que recusa rota sem policy de
-acesso.** É a xref:fase-esteira.adoc[fase 5]. O formulário é o passo seguinte,
-na leitura xref:m5-01-colheita.adoc[{p-colheita}] -- e quem o serve é o
-Developer Hub (xref:papel-rhdh.adoc[{p-papel-rhdh}o papel dele]).
+acesso.** É a esteira do xref:m5-00-intro.adoc[{m5}], partes {p-fonte}a
+{p-desvio}. O formulário é o passo seguinte, na leitura
+xref:m5-01-colheita.adoc[{p-colheita}] -- e quem o serve é o Developer Hub,
+cujo papel a introdução do módulo descreve.
 
 == O que muda de natureza quando o número cresce
 

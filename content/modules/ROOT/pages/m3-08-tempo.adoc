@@ -1,11 +1,8 @@
 include::partial$numeros.adoc[]
 = {p-tempo-borda} Onde a requisição gastou o tempo
 :navtitle: {p-tempo-borda} Onde a requisição gastou o tempo
-:page-trilhas: Intermediário · Avançado · Infra · Operações
 
 **Para quem:** Operação/SRE e Arquitetura -- quem precisa responder "quanto essa plataforma acrescenta em cada chamada". · **10 min** · **não muda estado**
-
-include::partial$trilha.adoc[]
 
 [NOTE.antes]
 ====
@@ -233,9 +230,9 @@ ligados só pelo `x-request-id`.
   filtrada pelo span do filtro.
 * **O salto entre serviços**, do `travels` para o `discounts` e o `hotels`. Esse
   caminho é leste-oeste, e quem o rastreia é o Service Mesh, que está no seu
-  cluster: `bash scripts/demo.sh trace` mostra o trace do fan-out, e a leitura
-  xref:papel-ossm.adoc[{p-papel-ossm}o papel do Service Mesh] diz o que ele
-  acrescenta aqui.
+  cluster: `bash scripts/demo.sh trace` mostra o trace do fan-out, e as partes
+  xref:m3-01-rastreavel.adoc[{p-rastreavel}] e xref:m3-02-trace.adoc[{p-trace}]
+  o seguem salto a salto.
 ====
 
 .Outro caso de uso: quanto custa observar
@@ -246,5 +243,5 @@ por segundo numa réplica de cada componente, o nível `debug` que encadeia o
 trace levou o p99 de 24 ms para 88 ms, e o filtro passou a avisar que o
 buffer de spans encheu. O ambiente do workshop tem tráfego baixo, e o `debug`
 fica ligado para a parte existir; em produção a escolha é o nível padrão com
-amostragem -- uma das perguntas da xref:planejamento-partida.adoc[Fase 8].
+amostragem -- uma das perguntas da xref:planejamento-partida.adoc[Planejamento].
 ====

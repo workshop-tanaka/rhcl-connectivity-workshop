@@ -1,11 +1,8 @@
 include::partial$numeros.adoc[]
 = O Connectivity Link em uma página
 :navtitle: O Connectivity Link em uma página
-:page-trilhas: Degustação · Básico · Intermediário · Avançado · Infra · Desenvolvedor · Operações
 
 **Leitura · ~5 min · não muda estado**
-
-include::partial$trilha.adoc[]
 
 **Momento do projeto:** dia 0, com a plataforma recém-instalada · **Quem lê:** todos
 
@@ -50,7 +47,7 @@ quem cuida da aplicação.
 
 [cols="2,3,2,1",options="header"]
 |===
-| policy | a pergunta dela | costuma ser de | nesta sessão
+| policy | a pergunta dela | costuma ser de | neste workshop
 
 | `AuthPolicy`
 | quem entra?
@@ -85,12 +82,7 @@ quem cuida da aplicação.
 | `DNSPolicy`
 | quem cria o nome da API?
 | plataforma
-ifdef::foco_rhcl[]
-| xref:extra-dns.adoc[{p-dns}]
-endif::[]
-ifndef::foco_rhcl[]
 | xref:extra-dns.adoc[Extra de DNS]
-endif::[]
 
 | `TokenRateLimitPolicy`
 | e quando o que custa é o token de um modelo de IA, não a requisição?
@@ -145,19 +137,10 @@ estações 3 e 4 vêm dele.
 https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.4[Documentação do Connectivity Link^]
 · https://docs.kuadrant.io/[projeto upstream (Kuadrant)^]
 
-ifndef::foco_rhcl[]
 **Service Mesh** -- a camada que governa o tráfego leste-oeste, entre os
 serviços. Cada pod ganha um **sidecar**, um proxy Envoy que intercepta tudo
 que entra e sai e aplica `AuthorizationPolicy` com base na identidade mTLS de
 quem chama. Na parte {p-negado}, é a estação 5.
-endif::[]
-ifdef::foco_rhcl[]
-**Service Mesh** -- a camada que governa o tráfego leste-oeste, entre os
-serviços. Ao lado de cada pod roda um proxy do Service Mesh, um Envoy que
-intercepta tudo que entra e sai e aplica `AuthorizationPolicy` com base na
-identidade mTLS de quem chama. Na parte {p-negado}, é a estação 5 -- está no
-seu cluster, e esta sessão não o pratica.
-endif::[]
 https://docs.redhat.com/en/documentation/red_hat_openshift_service_mesh/[Documentação do Service Mesh^]
 · https://istio.io/latest/docs/ops/deployment/architecture/[como funciona, no upstream^]
 
@@ -168,13 +151,3 @@ nem alcança o que roda fora do cluster. Essas são as perguntas de outros dois
 produtos, e a xref:fronteiras.adoc[página das três fronteiras] mostra onde cada
 um entra.
 
-ifdef::foco_rhcl[]
-[NOTE]
-====
-**Nenhum dos dois é requisito do Connectivity Link.** Ele precisa de um provedor
-de Gateway API, e há dois: o do próprio OpenShift e o Service Mesh. Neste
-ambiente o provedor é o Service Mesh, e
-xref:leitura-instalacao.adoc[Como a plataforma foi instalada] mostra como isso
-foi montado -- e o que mudaria com o outro.
-====
-endif::[]
