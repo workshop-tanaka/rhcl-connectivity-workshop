@@ -411,6 +411,42 @@
     # (deploy_showroom: true, chaves openshift_cluster_admin_*). O role abaixo
     # substitui esse ConfigMap pelo nosso, entao a leitura vem ANTES. Na turma
     # a credencial do console continua vindo de fora (pagina do pedido).
+    # No Dedicated o RHDP ja publica UM Showroom (deploy_showroom: true), no
+    # namespace showroom-<guid>-1, e e a URL dele que a pagina do pedido mostra.
+    # Publicar outro (medido no 27zfm, 2026-11-28: showroom-rhcl com os
+    # atributos certos ao lado do do RHDP com placeholders) e desperdicio e
+    # deixa o participante no errado. Aqui o Job ADOTA o do RHDP: descobre o
+    # namespace pela ConfigMap que so o RHDP escreve, mescla os nossos
+    # atributos nela e reinicia o pod, que reconstroi o conteudo na subida.
+    - name: "instancia unica -- o Showroom que o RHDP publicou"
+      kubernetes.core.k8s_info:
+        api_version: v1
+        kind: ConfigMap
+        name: showroom-userdata
+      register: r_ud_todos
+      when: _unica | bool
+      no_log: true
+
+    - name: "instancia unica -- adotar o namespace do Showroom do RHDP"
+      ansible.builtin.set_fact:
+        _showroom_ns: "{{ (_rhdp_ud | from_json)[0] }}"
+        _showroom_rhdp: true
+      vars:
+        # laco Jinja, e nao selectattr: a chave 'user_data.yml' tem ponto e o
+        # selectattr a leria como caminho aninhado (testado: devolvia vazio)
+        _rhdp_ud: >-
+          {%- set ns = [] -%}
+          {%- for c in (r_ud_todos.resources | default([])) -%}
+          {%- if (c.metadata.namespace is match('^showroom-'))
+                 and ('openshift_cluster_admin_username' in ((c.data | default({}))['user_data.yml'] | default(''))) -%}
+          {%- set _ = ns.append(c.metadata.namespace) -%}
+          {%- endif -%}
+          {%- endfor -%}
+          {{ ns | to_json }}
+      when:
+        - _unica | bool
+        - (_rhdp_ud | from_json) | length > 0
+
     - name: "instancia unica -- o admin do cluster, do user_data do RHDP"
       kubernetes.core.k8s_info:
         api_version: v1
@@ -597,6 +633,54 @@
         showroom_user_data: "{{ _user_data }}"
       ansible.builtin.include_role:
         name: deploy-showroom
+      when: not (_showroom_rhdp | default(false))
+
+    # O caminho de ADOCAO (instancia unica): os atributos entram na ConfigMap
+    # do RHDP sem apagar o que ele escreveu (o guia usa os dois conjuntos), e o
+    # pod e reiniciado -- o container 'content' le a ConfigMap e roda o antora
+    # SO na subida. A anotacao no template forca o rollout mesmo quando a SCC
+    # abaixo ja esta fixada (segunda execucao do Job).
+    - name: "instancia unica -- mesclar os atributos na ConfigMap do RHDP"
+      kubernetes.core.k8s:
+        state: patched
+        api_version: v1
+        kind: ConfigMap
+        name: showroom-userdata
+        namespace: "{{ _showroom_ns }}"
+        definition:
+          data:
+            user_data.yml: "{{ (_admin_console | default({})) | combine(_user_data) | to_nice_yaml(indent=2, width=4096) }}"
+      when: _showroom_rhdp | default(false)
+      no_log: true
+
+    - name: "instancia unica -- reiniciar o Showroom para reconstruir o conteudo"
+      kubernetes.core.k8s:
+        state: patched
+        api_version: apps/v1
+        kind: Deployment
+        name: showroom
+        namespace: "{{ _showroom_ns }}"
+        definition:
+          spec:
+            template:
+              metadata:
+                annotations:
+                  rhcl.demo/atributos-em: "{{ now(utc=true, fmt='%Y-%m-%dT%H:%M:%SZ') }}"
+      when: _showroom_rhdp | default(false)
+
+    - name: "instancia unica -- a URL do Showroom do RHDP"
+      kubernetes.core.k8s_info:
+        api_version: route.openshift.io/v1
+        kind: Route
+        name: showroom
+        namespace: "{{ _showroom_ns }}"
+      register: r_rota_rhdp
+      when: _showroom_rhdp | default(false)
+
+    - name: "instancia unica -- showroom_url"
+      ansible.builtin.set_fact:
+        showroom_url: "https://{{ r_rota_rhdp.resources[0].spec.host }}/"
+      when: _showroom_rhdp | default(false)
 
     # Fixa a SCC: o pod e SEMPRE restricted-v2, com ou sem cluster-admin na SA.
     # uid estavel entre restarts e /home/lab-user gravavel pelo fsGroup. O
