@@ -30,7 +30,6 @@ asciidoc:
     # o portal e o grupo das APIs do golden path (Modulo 5); o Job preenche
     rhdh_url: https://backstage-developer-hub-rhdh-rhcl.apps.cluster-guid.dominio.exemplo
     repo_apis: https://gitlab.apps.cluster-guid.dominio.exemplo/rhcl/apis
-    roteiro_url: https://gitlab.apps.cluster-guid.dominio.exemplo/workshop/roteiro
     # A linha de credencial de cada tela sai daqui -- e SO do cluster, na
     # hora. Aqui elas nascem VAZIAS de proposito, e e a escolha segura: com o
     # atributo vazio, a pagina troca a linha de credencial por um ponteiro
@@ -42,11 +41,7 @@ asciidoc:
     # para a pagina do pedido no RHDP, que e de onde ela vem de verdade.
     usuario_console: ''
     senha_console: ''
-    # o login Plataforma (so leitura, um para a turma): so existe no modo de
-    # turma, e o guia so fala dele com o atributo preenchido
     argocd_url: ''
-    usuario_console_plataforma: ''
-    senha_console_plataforma: ''
     usuario_persona: plat-eng
     senha_persona: ''
     keycloak_admin_user: ''

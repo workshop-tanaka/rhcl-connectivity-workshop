@@ -38,7 +38,10 @@
       OPTIONAL: "{{ demo_optional }}"
       TIMEOUT: "{{ demo_timeout }}"
       CUSTOM_CONSOLE: "0"
-      FOCO: "{{ workshop_foco | default('') }}"
+      # FOCO so na turma: la a sessao 'rhcl' subia SEM Service Mesh (_sem_mesh
+      # do provision.sh). Na instancia unica o ambiente e a demo completa em
+      # qualquer sessao -- o foco escolhe o menu do guia, nao o que sobe.
+      FOCO: "{{ '' if (_unica | bool) else (workshop_foco | default('')) }}"
 
   tasks:
     # ------------------------------------------------------------------ 1
