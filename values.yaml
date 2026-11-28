@@ -85,9 +85,11 @@ workshop:
   cadeia: "0"
   # So em 'unica': "1" sobe o Service Interconnect sozinho (operador, os dois
   # sites, o banco no "outro site" e a console), sem as outras camadas pesadas.
-  # E o Modulo 4 do guia. Barato perto das pesadas; fica "0" ate a primeira
-  # onda com o modulo no ar dizer quanto custa e quanto tempo de Job leva.
-  interconnect: "0"
+  # E o Modulo 4 do guia. Ligado por padrao desde 2026-11-28: no 27zfm a camada
+  # inteira reserva 0,25 Gi e 50 m em 4 pods mais 2 do operador, e sobe em
+  # cerca de 8 min; o tunel carregou trafego real (in=27) no primeiro
+  # 'traffic.sh tiers'. Custo pequeno para um modulo inteiro.
+  interconnect: "1"
 
 ansible:
   repository:
