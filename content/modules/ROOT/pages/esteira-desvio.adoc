@@ -13,6 +13,19 @@ include::partial$trilha.adoc[]
 fez lá (a xref:esteira-confere.adoc[{p-confere}] pode vir antes ou depois).
 ====
 
+[WARNING]
+.Esta fase depende da esteira
+====
+Os comandos desta fase pressupõem a **esteira**: a pasta `esteira/` num
+projeto do GitLab do cluster, a Application `esteira-local` no Argo CD e a
+conferência no namespace `esteira-ci`. O cluster dedicado ainda não a
+provisiona -- `bash scripts/esteira.sh estado` responde que a Application não
+existe. Até isso existir, leia a fase como o desenho do caminho de uma mudança;
+o GitLab ({repo_policies}[o repositório de policies^]), o Argo CD e o OpenShift
+Pipelines (a pipeline `valida-policies`, em `travel-agency`) estão no seu
+cluster.
+====
+
 Duas perguntas de produção: **e se alguém mexer direto no cluster?** e **como
 eu volto atrás?**
 
@@ -21,7 +34,7 @@ eu volto atrás?**
 É madrugada, um parceiro reclama, e alguém "só ajusta" o limite à mão: 9 no
 lugar de 6.
 
-[source,bash,role="execute perfil-dev",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 oc patch planpolicy travels-plans -n travel-agency --type=json -p '[{"op":"replace","path":"/spec/plans/2/limits/custom/0/limit","value":9}]'
 sleep 11
@@ -42,20 +55,19 @@ planpolicy.extensions.kuadrant.io/travels-plans patched
 ----
 
 **O que isso diz:** nove passam -- a mudança à mão **vale**. E a esteira a
-acusa: `OutOfSync`, com o nome do objeto que desviou. Medido aqui: o desvio
-aparece em cerca de um segundo.
+acusa: `OutOfSync`, com o nome do objeto que desviou -- e o acusa em cerca de
+um segundo.
 
 ifeval::["{argocd_url}" != ""]
 **Ou pela console web, no lugar do terminal:** o mesmo desvio, no Argo CD --
-a sua Application {argocd_url}/applications/openshift-gitops/esteira-{user}[`esteira-{user}`^]
+a Application {argocd_url}/applications/openshift-gitops/esteira-local[`esteira-local`^]
 (abre em aba nova): a Application e a `PlanPolicy travels-plans` aparecem
 `OutOfSync`.
 
 .Navegando, passo a passo
 [%collapsible]
 ====
-. Abra o link e entre com *Log in via OpenShift* e o seu login da console,
-  Infra ou Dev.
+. Abra o link e entre com *Log in via OpenShift* e o seu login da console.
 . O selo de sincronização da Application está `OutOfSync`, e na árvore o
   objeto `travels-plans` aparece marcado como fora de sincronia.
 . Clique no `travels-plans` e abra a aba de diferença (*Diff*): de um lado o
@@ -80,7 +92,7 @@ O pedido comercial foi cancelado: o plano free volta a 3. Você não precisa
 lembrar o valor antigo, nem saber o que foi editado à mão: **desfaz o merge**
 da parte xref:esteira-mr.adoc[{p-mr}] -- o comando o acha pelo nome do branch.
 
-[source,bash,role="execute perfil-dev"]
+[source,bash,role="execute"]
 ----
 git checkout -q main && git pull -q
 git checkout -q -B volta-o-plano
@@ -96,18 +108,18 @@ remote:   https://.../workshop/participantes/.../ambiente/-/merge_requests/2
 ----
 
 [IMPORTANT]
-.Perfil Infra -- no GitLab, como `{usuario_console}`
+.Quem aprova -- no GitLab
 ====
-Quem aceita é o **perfil Infra**. No navegador você já está no GitLab como
-`{usuario_console}` (o login do console), que é *Maintainer* do projeto. Abra
-o endereço do merge request: na aba **Changes** está a linha voltando a `limit: 3`; espere a conferência
-**Pipelines as Code CI / confere** ficar verde e clique em **Merge**.
+Quem aceita é quem tem o papel *Maintainer* no projeto. No navegador, abra o
+endereço do merge request: na aba **Changes** está a linha voltando a
+`limit: 3`; espere a conferência **Pipelines as Code CI / confere** ficar verde
+e clique em **Merge**.
 ====
 
 
 == Passo 3 -- espere a esteira, e meça
 
-[source,bash,role="execute perfil-dev",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 git checkout -q main && git pull -q
 bash scripts/esteira.sh espera
@@ -135,7 +147,7 @@ a esteira aplica, vale o que está no Git.
 
 == E quando o commit está errado?
 
-Um commit que tenta sair do seu espaço é recusado **duas vezes**: antes do
+Um commit que tenta sair do espaço da esteira é recusado **duas vezes**: antes do
 merge, pela conferência da parte xref:esteira-confere.adoc[{p-confere}A esteira confere antes], e, se
 passasse por ela, na hora de aplicar -- pelo projeto do Argo CD e pelas regras
 de admissão do cluster (ver xref:fase-esteira.adoc[a cerca da esteira]). A
@@ -145,7 +157,7 @@ recusa da hora de aplicar aparece no mesmo lugar em que você leu `aplicado`:
 ----
     RECUSADO depois de 20s:
       one or more synchronization tasks are not valid: resource :ConfigMap is
-      not permitted in project turma-...
+      not permitted in project esteira-...
 ----
 
 == O que isso prova

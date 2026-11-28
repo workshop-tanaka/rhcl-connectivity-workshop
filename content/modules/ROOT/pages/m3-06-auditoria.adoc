@@ -9,14 +9,8 @@ include::partial$trilha.adoc[]
 
 [WARNING.antes]
 ====
-ifndef::perfis[]
 **Antes: as partes {p-papeis} e {p-planos}.** A {p-papeis} deixa o `Forbidden` que você levou como
 `app-dev`; a {p-planos} deixa as chamadas contadas por plano.
-endif::[]
-ifdef::perfis[]
-**Antes: as partes {p-papeis} e {p-planos}.** A {p-papeis} deixa o `Forbidden` que o perfil
-Dev levou; a {p-planos} deixa as chamadas contadas por plano.
-endif::[]
 Sem elas as fontes respondem "não há rastro" -- o que é verdade, mas não
 ensina nada.
 ====
@@ -94,12 +88,6 @@ oc patch authpolicy prod-web-deny-all -n ingress-gateway --as=app-dev \
 A resposta é `Forbidden`: o `app-dev` é dono da rota dele, não do teto do
 gateway. Agora procure a tentativa:
 
-ifdef::perfis[]
-NOTE: Com os dois perfis, o `app-dev` é a identidade `dev` do seu ambiente --
-a do perfil Dev. O comando acima usa o token dela, e o efeito é o mesmo de
-rodá-lo na aba *Terminal Dev*, como na parte {p-papeis}.
-
-endif::[]
 
 [source,bash,role="execute"]
 ----
@@ -228,13 +216,6 @@ Cada pergunta tem uma fonte diferente:
   graças à dimensão de parceiro da parte xref:m1-05-negocio.adoc[{p-negocio}]. Os
   `429` também aparecem: o rastro inclui o que a chave tentou e não pôde.
 
-ifdef::perfis[]
-NOTE: Nesta turma, a pergunta 1 responde só o *quando*. O audit log é lido
-nos nós do cluster, e isso é de quem administra o cluster: no lugar da tabela de `QUEM`, o
-script diz que o seu terminal não tem essa permissão. É o limite que a
-seção acima descreve -- quem lê o audit log é quem administra o cluster.
-
-endif::[]
 * **Que parou** não é alguém afirmando que revogou. É o contador da chave que
   não anda mais, enquanto a mesma chave recebe `401`.
 

@@ -15,15 +15,6 @@ Antes de qualquer API existir, a borda nasce fechada, com as regras de
 precedência à vista, com papéis separados -- e com a pergunta de quem é o dono
 do certificado.
 Quatro partes, cerca de 26 minutos.
-ifdef::area[]
-
-**Neste ambiente o Gateway é compartilhado.** A sua API está presa ao Gateway
-da área `{area}`, que a plataforma subiu antes da sessão e que atende outros
-participantes. O que é do Gateway -- o "nega tudo", o teto, o certificado --
-é da plataforma; o que é da sua rota é seu. As quatro partes desta fase leem
-essa fronteira; mexer num Gateway acontece nos laboratórios que criam o
-próprio (a parte {p-certificado} e o Extra de DNS).
-endif::[]
 ====
 endif::[]
 
@@ -39,7 +30,7 @@ Esta é a API de viagens que já rodava. Vamos chamá-la sem credencial nenhuma.
 O comando pede só os cabeçalhos da resposta, que é onde a borda explica o que
 decidiu.
 
-[source,bash,role="execute perfil-qualquer",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 curl -s -o /dev/null -D - https://{api_host}/travels | grep -iE '^HTTP|www-authenticate|x-ext-auth-reason'
 ----
@@ -58,7 +49,7 @@ nome da regra de identidade que recusou.
 
 == Passo 2 -- agora com uma chave que não existe
 
-[source,bash,role="execute perfil-qualquer",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 curl -s -o /dev/null -D - -H 'Authorization: APIKEY nao-existe' "https://{api_host}/travels" | grep -iE '^HTTP|www-authenticate|x-ext-auth-reason'
 ----
@@ -79,7 +70,7 @@ esqueceu a chave de quem tem a chave errada.
 A chave abaixo é a sua chave de teste do plano gold, a mesma da página
 xref:acessos.adoc[Seus acessos].
 
-[source,bash,role="execute perfil-qualquer",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 curl -s -o /dev/null -w '%{http_code}\n' -H 'Authorization: APIKEY {api_key_gold}' "https://{api_host}/travels"
 ----
@@ -101,7 +92,7 @@ trace: o que esses dois registram é o endereço, e o endereço não a carrega.
 No mesmo ambiente há uma segunda API, a `echo-api`. Mande a ela a chave que
 acabou de funcionar:
 
-[source,bash,role="execute perfil-qualquer",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 curl -s -o /dev/null -w '%{http_code}\n' -H 'Authorization: APIKEY {api_key_gold}' "https://echo-travels.{cluster_domain}/"
 ----
@@ -189,8 +180,8 @@ a mesma consulta em
 -- o link já abre com a consulta preenchida; se vier vazio, cole o bloco
 acima em *Custom query* e clique em **Run queries**.
 
-**O projeto certo é o do Gateway, não o da aplicação.** Medido neste
-ambiente: no projeto `ingress-gateway` a consulta devolve a linha
+**O projeto certo é o do Gateway, não o da aplicação.** Neste ambiente, no
+projeto `ingress-gateway` a consulta devolve a linha
 `response_code=401, destination_workload=unknown`; no projeto `travel-agency`
 ela volta **vazia**. A métrica é do proxy do Gateway, raspada no namespace
 dele, e a console filtra pelo projeto escolhido -- coerente com o que a página
@@ -215,27 +206,12 @@ linhas, e não há código de aplicação nenhum ali:
 oc get authpolicy travel-agency-authpolicy -n travel-agency -o yaml | head -40
 ----
 
-ifndef::area[]
 O par dela é a `prod-web-deny-all`, o teto do gateway que ela sobrepõe:
 
 [source,bash,role="execute"]
 ----
 oc get authpolicy prod-web-deny-all -n ingress-gateway -o yaml
 ----
-endif::[]
-ifdef::area[]
-O par dela é a `gw-area-deny-all`, o teto do Gateway da área que ela
-sobrepõe -- no projeto `area-{area}`, que é da plataforma e você só lê:
-
-[source,bash,role="execute",subs="attributes+"]
-----
-oc get authpolicy gw-area-deny-all -n area-{area} -o yaml
-----
-
-Repare em `targetRef: {kind: Gateway, name: gw-area}`: esta policy vale para
-**toda rota presa ao Gateway da área**, a sua e as dos colegas, e cede onde a
-rota declara a sua. Ninguém da turma a escreveu, e ninguém da turma a muda.
-endif::[]
 
 Não é um link para documentação: é a configuração que está no ar, lida do
 cluster.
@@ -244,27 +220,19 @@ ifeval::["{openshift_console_url}" != ""]
 **Ou pela console web, no lugar do terminal:** as mesmas duas policies, na console do OpenShift --
 a {openshift_console_url}/k8s/ns/travel-agency/kuadrant.io{tilde}v1{tilde}AuthPolicy/travel-agency-authpolicy/yaml[`travel-agency-authpolicy`^]
 e
-ifndef::area[]
 a {openshift_console_url}/k8s/ns/ingress-gateway/kuadrant.io{tilde}v1{tilde}AuthPolicy/prod-web-deny-all/yaml[`prod-web-deny-all`^]
-endif::[]
-ifdef::area[]
-a {openshift_console_url}/k8s/ns/area-{area}/kuadrant.io{tilde}v1{tilde}AuthPolicy/gw-area-deny-all/yaml[`gw-area-deny-all`^]
-endif::[]
 (abrem em aba nova), com o mesmo YAML que o terminal mostrou.
 
 .Navegando, passo a passo
 [%collapsible]
 ====
-. Abra um dos links e entre com o seu login da console. Os dois perfis, Infra
-  e Dev, leem as duas policies; só o Infra muda a do Gateway.
+. Abra um dos links e entre com o seu login da console.
 . A aba *YAML* mostra o objeto inteiro, como o `oc get ... -o yaml`; a aba
   *Details* mostra as condições de status, que a parte {p-precedencia} lê no
   terminal.
 . Sem o link: no menu da console, *Connectivity Link → Policies*, escolha o
-  projeto `travel-agency` (ou
-ifndef::area[`ingress-gateway`,]
-ifdef::area[`area-{area}`,]
-  para o teto) e clique na policy.
+  projeto `travel-agency` (ou `ingress-gateway`, para o teto) e clique na
+  policy.
 ====
 endif::[]
 
@@ -295,8 +263,7 @@ spec:
 
 <1> **O alvo decide o alcance.** `kind: HTTPRoute` faz a policy valer só para
     esta rota. Se fosse `kind: Gateway`, valeria para todas as rotas anexadas
-ifndef::area[    -- é assim que o `prod-web-deny-all` funciona.]
-ifdef::area[    -- é assim que o `gw-area-deny-all` da área funciona.]
+    -- é assim que o `prod-web-deny-all` funciona.
 <2> **`allNamespaces: false`** limita a busca de chaves ao namespace da
     policy. Em `true`, o Authorino procura no cluster inteiro -- útil quando
     as chaves são administradas por um time central, arriscado quando não.
@@ -304,13 +271,11 @@ ifdef::area[    -- é assim que o `gw-area-deny-all` da área funciona.]
     credencial válida. Criar um cliente novo é criar um Secret com esse label;
     revogar é apagá-lo. Não há banco de dados de chaves para sincronizar.
 
-Num ambiente de turma o comando acima mostra **`allNamespaces: true`** nas
-regras de identidade, e a `api-key-authn` traz um segundo rótulo no seletor,
-`devportal.kuadrant.io/apiproduct: travels-api`: as suas chaves moram no
-namespace da sua aplicação, e não no do Authorino. O `true` é seguro por causa
-do seletor -- só vira credencial o `Secret` que tem os rótulos pedidos, e uma
-regra de admissão do cluster impede que o rótulo de um participante sirva a
-outro.
+Por isso as chaves dos parceiros moram em `kuadrant-system`, o namespace do
+Authorino. A policy completa traz uma segunda regra de identidade ao lado
+desta, `api-key-catalogo`: ela reconhece a chave que o catálogo de APIs da
+console cunha quando um pedido é aprovado, pelos rótulos do produto
+(`devportal.kuadrant.io/apiproduct: travels-api`), e não pelo `app: partner`.
 <4> **Onde a credencial viaja.** `authorizationHeader` é a forma usada aqui:
     o cliente manda `Authorization: APIKEY <chave>`, e a chave fica fora do
     access log e da URL do trace. O mesmo bloco aceita `customHeader` (um
@@ -350,12 +315,6 @@ Nenhuma linha da aplicação trata autenticação -- o binário do `travels` é 
 mesmo de antes de existir policy. Quem recusou foi o gateway, e a regra vale
 para qualquer rota anexada a ele. É essa a diferença entre uma plataforma de
 API e uma biblioteca de autenticação dentro de cada serviço.
-ifdef::area[]
-
-E há duas mãos nisso: a policy da sua rota é sua, e a que nega tudo no
-Gateway é da plataforma, no projeto da área. Quando a sua rota não tiver a
-sua, é a dela que responde -- a parte {p-exposta} mostra esse momento.
-endif::[]
 
 == Para ir além
 

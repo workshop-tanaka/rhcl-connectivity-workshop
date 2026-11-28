@@ -61,8 +61,8 @@ linha**. O binário do `travels` é o mesmo do primeiro ao último exercício.
   descendo até um caminho ou uma lista.
 
 | **a esteira**
-| A configuração da borda vira código: o Dev propõe, o Infra aprova, a esteira
-  confere antes e o Argo CD aplica. O desvio aparece, e voltar atrás é um
+| A configuração da borda vira código: o Desenvolvedor propõe, o Engenheiro de
+  Plataforma aprova, a esteira confere antes e o Argo CD aplica. O desvio aparece, e voltar atrás é um
   revert.
 
 | **a operação**
@@ -139,30 +139,28 @@ ifndef::foco_rhcl[]
 | Quanto custa em latência? | Duas chamadas gRPC, visíveis no trace -- a parte {p-trace} mede isso.
 endif::[]
 ifdef::foco_rhcl[]
-| Quanto custa em latência? | Duas chamadas gRPC por requisição: uma ao Authorino, outra ao Limitador. Medir salto a salto é assunto de trace, que vem com o Service Mesh.
+| Quanto custa em latência? | Duas chamadas gRPC por requisição: uma ao Authorino, outra ao Limitador. Quanto cada salto custa é assunto de trace: a parte {p-tempo-borda} lê os da borda, e o Service Mesh acrescenta os saltos entre os serviços.
 endif::[]
 |===
 
 == Leve o seu trabalho
 
-Este ambiente é efêmero: ao ser devolvido, levam-se junto o seu repositório,
+Este ambiente é efêmero: ao ser devolvido, levam-se junto o cluster, o GitLab,
 os merge requests e as chaves. O que você fez pode sair antes disso.
 
 ifeval::["{repo_no_ambiente}" != ""]
-Abra {repo_no_ambiente}[o seu repositório^] e, no botão **Code**, baixe o
-projeto (zip ou tar.gz) -- é a pasta `esteira/` com o histórico que a fase 5
-construiu, mais os arquivos que você aplicou à mão. Os merge requests ficam
-só no GitLab: se quiser guardar a conversa de um, salve a página dele.
+No GitLab, abra o projeto em que você trabalhou -- {repo_policies}[as
+policies^] ou {repo_no_ambiente}[o espelho da demo^] -- e, no botão **Code**,
+baixe-o (zip ou tar.gz): é o histórico que a fase 5 construiu. Os merge
+requests ficam só no GitLab: se quiser guardar a conversa de um, salve a
+página dele.
 endif::[]
-ifeval::["{repo_no_ambiente}" == ""]
-Este ambiente não tem o repositório por participante; o que você aplicou está
-em `/home/lab-user/rhcl-connectivity-demo`, no terminal, e sai dali com um
-`git bundle` ou um `tar`.
-endif::[]
+O que você editou à mão está em `/home/lab-user/rhcl-connectivity-demo`, no
+terminal, e sai dali com um `git bundle` ou um `tar`.
 
 As chaves de API **não** vão: são credenciais deste ambiente, e morrem com
 ele. Num ambiente recriado a partir da mesma edição, o ponto de partida é o
-mesmo -- e o seu repositório baixado se importa no GitLab novo.
+mesmo -- e o repositório baixado se importa no GitLab novo.
 
 == Para levar
 

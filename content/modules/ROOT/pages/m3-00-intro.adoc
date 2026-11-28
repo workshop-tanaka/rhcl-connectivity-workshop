@@ -42,14 +42,10 @@ percorre seis lugares onde uma chamada pode morrer, e dois deles são do Service
 Mesh: sem o Módulo 2, `sidecar` e `AuthorizationPolicy` seriam palavras novas
 no meio de um exercício de diagnóstico.
 
-As partes {p-rastreavel} e {p-trace} precisam do Service Mesh, que este
-ambiente ainda não tem: ficam no guia para leitura e revisão.
-
 == Aviso sobre a parte {p-degrada}
 
-Ela corta, de propósito, o caminho do seu Gateway até um componente da
-plataforma, e o devolve no último passo -- os outros participantes não sentem
-nada. As outras três não alteram nada.
+Ela corta, de propósito, o caminho do Gateway até um componente da
+plataforma, e o devolve no último passo. As outras três não alteram nada.
 endif::[]
 ifdef::foco_rhcl[]
 
@@ -86,17 +82,17 @@ credencial, o plano.
 
 [NOTE]
 ====
-**Aqui entraria o Service Mesh.** Com ele, o diagnóstico ganha dois lugares a
-mais, do lado de dentro, e uma ferramenta nova: seguir a requisição salto a
-salto. Esta sessão não o pratica; a xref:papel-ossm.adoc[leitura sobre o papel
-dele] diz o que ele faria aqui.
+**O Service Mesh está no seu cluster, e esta sessão não o pratica.** Com
+ele, o diagnóstico ganha lugares a mais, do lado de dentro -- a estação 5 da
+{p-negado} é um deles -- e uma ferramenta nova: seguir a requisição salto a
+salto. A xref:papel-ossm.adoc[leitura sobre o papel dele] diz o que ele faz
+aqui.
 ====
 
 == Aviso sobre a parte {p-degrada}
 
-Ela corta, de propósito, o caminho do seu Gateway até um componente da
-plataforma, e o devolve no último passo -- os outros participantes não sentem
-nada. A parte {p-alerta} também muda estado: aplica as
+Ela corta, de propósito, o caminho do Gateway até um componente da
+plataforma, e o devolve no último passo. A parte {p-alerta} também muda estado: aplica as
 regras de alerta e as remove no fim. A {p-negado} e a {p-tempo-borda} não alteram nada, a {p-observar} só gera
 tráfego, e a {p-auditoria} cria uma chave descartável e a revoga.
 endif::[]

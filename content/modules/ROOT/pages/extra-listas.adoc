@@ -87,8 +87,8 @@ cada um.
   aparece é o do próprio router.
 * **Com `edge`**, o router termina o TLS e escreve o `X-Forwarded-For`. O
   primeiro endereço é o de quem chegou até o router -- e aqui esse alguém é o
-  **nó** onde o seu terminal roda, não o seu terminal. Os terminais da turma
-  que estão no mesmo nó chegam com o mesmo endereço.
+  **nó** onde o seu terminal roda, não o seu terminal. Qualquer outro pod do
+  mesmo nó chegaria com o mesmo endereço.
 * **De dentro, direto no Gateway**, sem passar pelo router, aparece o IP do
   pod que chamou.
 
@@ -96,7 +96,7 @@ De um notebook, pela internet, a linha `edge` muda de valor e não de natureza:
 neste tipo de ambiente, o primeiro endereço estava na faixa
 `100.64.0.0/10` (RFC 6598), a de NAT de operadora. O IP público real de quem
 chamou, conferido no mesmo instante, não apareceu em lugar nenhum. Os valores
-que você vê variam de turma para turma e de nó para nó; a natureza deles não.
+que você vê variam de cluster para cluster e de nó para nó; a natureza deles não.
 
 **Primeira conclusão:** neste tipo de borda, "liberar a faixa do parceiro"
 libera *todo mundo que chega pelo mesmo NAT* -- ou, daqui do terminal, todo

@@ -35,23 +35,25 @@ inteiro, passa a tratar aquele plano como "sem limite".
 A segunda camada não substitui a primeira. Ela decide **se a policy pode
 existir**; a primeira decide o que a policy faz.
 
-== O que esta plataforma já governa sobre você
+== O que uma plataforma compartilhada governa sobre cada time
 
-Quatro regras de admissão valem neste cluster, e você já esbarrou em três sem
-saber:
+O seu cluster é só seu, e nele a segunda camada ainda não existe: ninguém
+recusa o que você escreve, porque não há outro time para proteger. Numa
+plataforma dividida entre times ela aparece cedo, e costuma ter esta forma --
+quatro regras de admissão, três que negam e uma que avisa:
 
 [cols="1,2",options="header"]
 |===
 | regra | o que ela recusa
 
 | rotas com dono
-| uma `HTTPRoute` no seu namespace apontando para o Gateway, ou para o hostname, de outro participante
+| uma `HTTPRoute` no namespace de um time apontando para o Gateway, ou para o hostname, de outro
 
 | nomes de DNS com dono
-| um `DNSRecord` cujo nome leva o nome de outro participante
+| um `DNSRecord` cujo nome leva o nome de outro time
 
 | chaves com dono
-| um `Secret` de chave de API rotulado como parceiro de outro participante
+| um `Secret` de chave de API rotulado como parceiro de outro time
 
 | **teto da plataforma**
 | nada -- ela só **avisa**: taxa acima de 5000 por janela, cota diária acima de 1 milhão, ou uma janela fora da norma (10s, 30s, 60s, 1m, 1h)
@@ -62,10 +64,12 @@ registra na auditoria do cluster: a policy entra, e a plataforma fica sabendo.
 É a diferença entre uma regra de segurança e uma regra de governança -- a
 segunda existe para a conversa que vem depois, não para travar o time.
 
-== Veja a regra de teto reagir
+== Como a regra de teto reage
 
-O comando abaixo pede ao servidor que **avalie** um `PlanPolicy` fora do teto,
-sem gravá-lo. Repare nas linhas `Warning:` antes da última:
+Com a regra instalada, pedir ao servidor que **avalie** um `PlanPolicy` fora
+do teto, sem gravá-lo, devolve as linhas `Warning:` antes da última. No seu
+cluster o mesmo comando volta só com a última linha: a policy passa, sem
+aviso -- e é essa diferença que esta leitura pede que você leve.
 
 [source,bash,role="execute"]
 ----
@@ -90,7 +94,7 @@ spec:
 EOF
 ----
 
-Saída esperada:
+Saída com a regra de teto no cluster:
 
 ----
 Warning: Validation failed for ValidatingAdmissionPolicy 'rhcl-tenant-tetos' with binding 'rhcl-tenant-tetos': teto da plataforma: a janela de uma taxa e 10s, 30s, 60s, 1m ou 1h (a policy foi aceita; a plataforma registrou o desvio)
@@ -100,13 +104,13 @@ planpolicy.extensions.kuadrant.io/plano-sem-teto created (server dry run)
 ----
 
 Três avisos, um por regra, e a última linha diz que a policy **seria** criada.
-Troque os três números para 30, `10s` e 100000 e rode de novo: nenhum aviso.
+Com 30, `10s` e 100000 no lugar dos três números, nenhum aviso.
 
-**O que isso diz.** A regra olha o YAML, não o tráfego. Ela sabe que o
-namespace é seu (o rótulo de dono que o Gateway também usa), compara os
-números com o teto da plataforma e escreve a frase que você leu. Fora de
-namespace de participante -- nos namespaces da plataforma -- ela não se aplica:
-quem opera a plataforma pode ter o teto que quiser.
+**O que isso diz.** A regra olha o YAML, não o tráfego. Ela sabe de quem é o
+namespace (um rótulo de dono, o mesmo que o Gateway usa), compara os números
+com o teto da plataforma e escreve a frase que você leu. Nos namespaces da
+própria plataforma ela não se aplica: quem opera a plataforma pode ter o teto
+que quiser.
 
 == Por que a regra fala a sua língua
 
@@ -153,8 +157,8 @@ sem o namespace -- num cluster compartilhado, isso aceitaria uma policy que
 aponta para a rota homônima de outro time. A ideia vale; os detalhes pedem a
 versão de hoje.
 
-Nesta sessão a segunda camada fica na `ValidatingAdmissionPolicy`: é o que
-este cluster tem, e é suficiente para um cluster. A pergunta a levar é a de
+Para um cluster, a `ValidatingAdmissionPolicy` basta: é parte do Kubernetes
+que você já tem, e você é quem a escreveria. A pergunta a levar é a de
 sempre: **quantos clusters, e quem responde pela regra?**
 
 == Para ir além

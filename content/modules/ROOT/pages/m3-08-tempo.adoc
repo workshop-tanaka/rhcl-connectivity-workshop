@@ -134,17 +134,6 @@ image::capturas/6-2-console-traces-lista.png[A lista de traces da sua API na aba
 .Figura: o trace do `429` aberto, com ① o `should_rate_limit` do Limitador e ② o `send_reply` do filtro respondendo sozinho -- edição 1.0; clique para ampliar
 image::capturas/6-2-console-trace-429.png[O trace de uma recusa por limite na aba de Traces do console,360,link=self,window=_blank]
 
-ifdef::perfis[]
-[NOTE]
-====
-**A tela é da turma, como o Grafana.** O Authorino e o Limitador são um só
-para todos, e os traces ficam num tenant que qualquer login do cluster lê: o
-`trace.sh url` já abre a aba filtrada pelo hostname da sua API, mas quem
-apagar a consulta vê também as chamadas dos colegas. O que há num span é hostname, `x-request-id`, nomes de
-policy e a decisão -- nunca a chave.
-====
-endif::[]
-
 == O que isso prova
 
 **A plataforma de API explica o próprio custo, por etapa, sem instrumentar a
@@ -180,12 +169,13 @@ ligados só pelo `x-request-id`.
 [%collapsible]
 ====
 * **O tempo da aplicação**, separado. O span do filtro vai até a resposta,
-  então inclui a aplicação, mas não há um span só dela: isso pediria o span do
-  próprio Gateway, que o provedor nativo não exporta nesta configuração.
+  então inclui a aplicação, mas não há um span só dela nesta consulta, que é
+  filtrada pelo span do filtro.
 * **O salto entre serviços**, do `travels` para o `discounts` e o `hotels`. Esse
-  caminho é leste-oeste, e quem o rastreia é o Service Mesh -- a leitura
+  caminho é leste-oeste, e quem o rastreia é o Service Mesh, que está no seu
+  cluster: `bash scripts/demo.sh trace` mostra o trace do fan-out, e a leitura
   xref:papel-ossm.adoc[{p-papel-ossm}o papel do Service Mesh] diz o que ele
-  acrescentaria aqui.
+  acrescenta aqui.
 ====
 
 .Outro caso de uso: quanto custa observar

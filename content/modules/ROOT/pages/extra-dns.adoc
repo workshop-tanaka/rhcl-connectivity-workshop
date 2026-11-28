@@ -58,15 +58,19 @@ um Gateway próprio, e o cliente é um pod.
 endif::[]
 ifdef::foco_rhcl[]
 A parte acontece num **projeto só dela**, `dns-lab`, com uma zona de mentira
-(`dns-lab.rhcl.internal`) servida por um CoreDNS do próprio laboratório. Os três
-arquivos estão em `passos/dns/`.
+(`dns-lab.rhcl.internal`) servida por um CoreDNS do próprio laboratório. Os
+quatro arquivos estão em `passos/dns/`.
 
-Monte o laboratório. O arquivo sobe o CoreDNS da zona, uma aplicação, um pod
-cliente e o Gateway; os três comandos seguintes esperam cada peça ficar pronta.
+Monte o laboratório. O primeiro arquivo é uma permissão de cluster: o CoreDNS
+do laboratório lê os `DNSRecord` do cluster inteiro, e sem essa leitura ele
+sobe e serve a zona vazia, sem erro -- você é o administrador, então ela é sua
+para dar. O segundo sobe o CoreDNS da zona, uma aplicação, um pod cliente e o
+Gateway; os três comandos seguintes esperam cada peça ficar pronta.
 
 [source,bash,role="execute"]
 ----
 oc new-project dns-lab --skip-config-write
+oc apply -f passos/dns/00-permissao-de-cluster.yaml
 oc apply -f passos/dns/01-laboratorio.yaml
 oc rollout status deploy/coredns -n dns-lab --timeout=180s
 oc wait --for=condition=Programmed gateway/lab -n dns-lab --timeout=120s
@@ -75,6 +79,8 @@ oc wait --for=condition=Ready pod/cliente -n dns-lab --timeout=180s
 
 [source,text]
 ----
+clusterrole.rbac.authorization.k8s.io/coredns-kuadrant-dns-lab created
+clusterrolebinding.rbac.authorization.k8s.io/coredns-kuadrant-dns-lab created
 deployment "coredns" successfully rolled out
 gateway.gateway.networking.k8s.io/lab condition met
 pod/cliente condition met
@@ -84,17 +90,6 @@ Abra o arquivo e repare no que **não** está nele: nenhum registro de DNS. O
 Gateway declara que responde por `api.dns-lab.rhcl.internal`, e ninguém criou esse
 nome.
 
-.Se você é administrador do cluster, e não participante de uma turma
-[%collapsible]
-====
-O CoreDNS do laboratório precisa ler os registros no cluster inteiro. Numa
-turma essa permissão já vem pronta; fora dela, aplique antes:
-
-[source,bash]
-----
-oc apply -f passos/dns/00-permissao-de-cluster.yaml
-----
-====
 endif::[]
 
 [IMPORTANT]
@@ -400,15 +395,15 @@ endif::[]
   hospedada
 
 | a imagem do CoreDNS
-| vem do projeto upstream do Connectivity Link (Kuadrant), não do catálogo da
+| vem do projeto upstream do Connectivity Link, não do catálogo da
   Red Hat. O script a fixa por digest, para que o laboratório não mude quando a
   tag mudar. Num ambiente de cliente, vale também espelhá-la para o registro da
   casa
 
 | o endereço publicado
 | é o que está no `status` do `Gateway`. Aqui é um `Service` interno, porque o
-  cluster não tem LoadBalancer -- para DNS interno isso é o comportamento
-  certo, e não um remendo
+  Gateway do laboratório é `ClusterIP` -- para DNS interno isso é o
+  comportamento certo, e não um remendo
 
 | geografia de mentira
 | `GEO-NA` é só um rótulo. Quem resolve geografia de verdade é o provedor: os

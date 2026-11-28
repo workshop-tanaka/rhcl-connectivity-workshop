@@ -53,7 +53,7 @@ entre elas que a parte {p-planos} explora:
 
 Para chamar a API com uma delas, a chave vai no header `Authorization`:
 
-[source,bash,role="execute perfil-qualquer",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 curl -sk -H 'Authorization: APIKEY {api_key_gold}' "https://{api_host}/travels" | head -c 300
 ----
@@ -106,6 +106,10 @@ ifndef::foco_rhcl[]
 | {traces_url}[abrir^]
 endif::[]
 ifdef::foco_rhcl[]
+| Kiali
+| o grafo de quem fala com quem, dentro do Service Mesh
+| {kiali_url}[abrir^]
+
 ifeval::["{traces_url}" != ""]
 | Traces
 | os saltos da borda numa chamada: filtro, Authorino, Limitador (parte {p-tempo-borda})
@@ -113,13 +117,31 @@ ifeval::["{traces_url}" != ""]
 endif::[]
 endif::[]
 
-| O seu repositório
-| os arquivos do roteiro já com os nomes do seu ambiente; só você enxerga
+| GitLab -- o repositório do ambiente
+| o espelho deste repositório no GitLab do cluster: policies, scripts e docs
 | {repo_no_ambiente}[abrir^]
 
-| O roteiro
-| os mesmos arquivos, iguais para a turma, somente leitura
-| {roteiro_url}[abrir^]
+| GitLab -- as policies
+| a camada de policies que o cluster roda, como projeto próprio
+| {repo_policies}[abrir^]
+
+ifdef::repo_apis[]
+| GitLab -- as APIs
+| o grupo que o Argo CD observa: cada repositório aqui vira uma API publicada
+| {repo_apis}[abrir^]
+endif::[]
+
+ifdef::rhdh_url[]
+| Developer Hub
+| o catálogo de APIs e componentes, com a aba do Connectivity Link
+| {rhdh_url}[abrir^]
+endif::[]
+
+ifeval::["{argocd_url}" != ""]
+| Argo CD
+| o que a esteira aplica, e se o cluster bate com o Git
+| {argocd_url}[abrir^]
+endif::[]
 |===
 
 ifndef::foco_rhcl[]
@@ -132,25 +154,25 @@ endif::[]
 include::partial$entrar-ocp.adoc[]
 
 ifeval::["{repo_no_ambiente}" != ""]
-=== O seu repositório e o roteiro
+=== Os repositórios
 
-Os dois ficam no GitLab deste ambiente. Na tela de login, clique em **Entrar
-com o usuario do console** e use o mesmo usuário e a mesma senha do Console do
-OpenShift -- não há conta separada.
+Três lugares guardam os mesmos arquivos, com papéis diferentes:
 
-* **O seu repositório** é a cópia que está no terminal do guia, em
-  `/home/lab-user/rhcl-connectivity-demo`: policies, overlays e os scripts que
-  as partes mandam rodar, com os namespaces e hostnames do seu ambiente. Pode
-  editar e criar branch à vontade; nada dali é aplicado ao cluster sozinho.
-* **O roteiro** traz os mesmos arquivos com os nomes genéricos. Serve para
-  comparar com os seus, e ninguém da turma escreve nele.
-
-O diretório do terminal já é um clone do seu repositório. `git status`,
-`git commit` e `git push` funcionam dali, sem digitar credencial:
+* **O terminal** já abre dentro de um clone de `rhcl-connectivity-demo`, na
+  tag `{demo_ref}` do workshop, em `/home/lab-user/rhcl-connectivity-demo`:
+  policies, overlays e os scripts que as partes mandam rodar. É a cópia de
+  trabalho -- pode editar à vontade; nada dali é aplicado ao cluster sozinho.
+* **O GitLab do cluster** guarda o espelho desse repositório
+  (`rhcl/base/rhcl-connectivity-demo`), a camada de policies como projeto
+  próprio (`rhcl/policies/rhcl-policies`) e o grupo `rhcl/apis`, que o
+  Argo CD observa. É onde o merge request acontece.
+* **O Argo CD** aplica o que está no Git: os repositórios do grupo `rhcl/apis`
+  e o que a Fase 5 lhe entrega.
 
 [source,bash,role="execute"]
 ----
 git status -sb
+git remote -v
 ----
 endif::[]
 
@@ -164,13 +186,17 @@ ifndef::foco_rhcl[]
 include::partial$entrar-kiali.adoc[]
 endif::[]
 ifdef::foco_rhcl[]
+=== Kiali
+
+include::partial$entrar-kiali.adoc[]
+
 [NOTE]
 ====
-Esta sessão não tem Kiali: ele vem do Service Mesh, que fica fora dela. Os
-traces que ela tem são os da borda -- o filtro do Gateway, o Authorino e o
-Limitador (parte {p-tempo-borda}); o salto entre serviços, que o Service Mesh
-rastrearia, não aparece. A xref:papel-ossm.adoc[leitura sobre o Service Mesh]
-diz o que ele acrescentaria.
+Esta sessão não pratica o Service Mesh, mas ele está no cluster: a aplicação
+roda com sidecars, e o Kiali mostra o grafo de quem fala com quem. Os traces
+que a sessão lê são os da borda -- o filtro do Gateway, o Authorino e o
+Limitador (parte {p-tempo-borda}); o salto entre serviços é assunto da
+xref:papel-ossm.adoc[leitura sobre o Service Mesh].
 ====
 endif::[]
 
@@ -207,7 +233,7 @@ endif::[]
 
 O painel à direita já está autenticado no cluster: não há login a fazer nem
 senha a digitar. A xref:00-preparacao.adoc[Preparação] mostra com qual
-identidade ele trabalha, e, no modo de turma, as duas abas e os dois perfis.
+identidade ele trabalha -- uma só, `cluster-admin` do seu cluster.
 Conferir, consertar e recomeçar ficam numa área à parte, no fim do menu:
 xref:ambiente-conferir.adoc[Conferir o ambiente],
 xref:se-algo-nao-responder.adoc[Se algo não responder] e

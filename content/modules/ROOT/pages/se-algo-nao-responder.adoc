@@ -83,7 +83,7 @@ merge requests vazios de uma rodada saíram *Draft*, e nenhum dos que tinham
 commit. Acontece quando o commit da mudança não foi para o branch. Na parte
 xref:esteira-mr.adoc[{p-mr}Mudança por merge request], confira:
 
-[source,bash,role="execute perfil-dev"]
+[source,bash,role="execute"]
 ----
 git log --oneline origin/main..plano-free-6
 ----
@@ -94,7 +94,7 @@ substitui o branch antigo, e o mesmo merge request passa a mostrar a mudança.
 [[reportar]]
 == Encontrou uma divergência
 
-Avise o instrutor ou o time Red Hat que acompanha a sua sessão, com o que
+Avise o time Red Hat que acompanha a sua sessão, com o que
 torna o caso reproduzível:
 
 . a página e o passo (o título da parte e o número do passo);

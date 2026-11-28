@@ -26,7 +26,7 @@ resposta vier com os cabeçalhos `Access-Control-*` e um código `2xx`.
 
 Hoje a borda responde a esse `OPTIONS` como a qualquer chamada sem chave:
 
-[source,bash,role="execute perfil-qualquer",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 curl -sk -o /dev/null -D - -X OPTIONS "https://{api_host}/travels" \
   -H 'Origin: https://app.rotaviagens.exemplo' -H 'Access-Control-Request-Method: GET' \
@@ -43,7 +43,7 @@ Gateway API tem um filtro `CORS` para isso, mas ele está no canal
 *experimental* e não neste cluster; a receita abaixo usa só o que o produto
 tem hoje, e são três peças.
 
-== Passo 1 -- a plataforma autoriza o atalho (Infra)
+== Passo 1 -- a plataforma autoriza o atalho
 
 O `OPTIONS` precisa de uma resposta `2xx`, e a aplicação de viagens responde
 `405` a ele. A rota vai mandar o *preflight* para um serviço que responde
@@ -79,13 +79,13 @@ me usar como destino". Sem isso, a regra do passo 3 ficaria com
 donos da parte {p-papeis}: o time da aplicação não escreve no projeto do
 outro.
 
-== Passo 2 -- a policy deixa o `OPTIONS` passar sem chave (Dev)
+== Passo 2 -- a policy deixa o `OPTIONS` passar sem chave
 
 A `AuthPolicy` exige chave em tudo. O *preflight* não carrega credencial por
 definição, então ele ganha um método de autenticação próprio -- anônimo, só
 para `OPTIONS` -- e a chave continua obrigatória para o resto:
 
-[source,bash,role="execute perfil-dev"]
+[source,bash,role="execute"]
 ----
 AP=$(oc get authpolicy -n travel-agency -o jsonpath='{.items[?(@.spec.targetRef.kind=="HTTPRoute")].metadata.name}')
 oc patch authpolicy "$AP" -n travel-agency --type=json -p '[
@@ -106,14 +106,14 @@ Enforced=True
 `APIKEY`. A policy decide **por requisição**, e o predicado é CEL, o mesmo das
 partes {p-contextos}e {p-listas}.
 
-== Passo 3 -- a rota responde o preflight e carimba a origem (Dev)
+== Passo 3 -- a rota responde o preflight e carimba a origem
 
 Duas mudanças na rota, num patch só: a regra que já existe ganha um filtro
 que acrescenta `Access-Control-Allow-Origin` a toda resposta; e uma regra
 nova, só para `OPTIONS`, manda o *preflight* ao `echo-api` com os cabeçalhos
 completos.
 
-[source,bash,role="execute perfil-dev"]
+[source,bash,role="execute"]
 ----
 R=$(oc get httproute -n travel-agency -o jsonpath='{.items[0].metadata.name}')
 oc patch httproute "$R" -n travel-agency --type=json -p '[
@@ -147,7 +147,7 @@ a de sempre continua levando o tráfego à aplicação.
 O mesmo *preflight* do começo, e depois a chamada de verdade, com a chave e
 a origem:
 
-[source,bash,role="execute perfil-qualquer",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 curl -sk -o /dev/null -D - -X OPTIONS "https://{api_host}/travels" \
   -H 'Origin: https://app.rotaviagens.exemplo' -H 'Access-Control-Request-Method: GET' \
@@ -181,10 +181,10 @@ nada.
 
 == Passo 5 -- desfazer
 
-Na ordem inversa: a rota e a policy voltam ao que eram (Dev), e a
-autorização do outro projeto sai (Infra).
+Na ordem inversa: a rota e a policy voltam ao que eram, e a autorização do
+outro projeto sai.
 
-[source,bash,role="execute perfil-dev"]
+[source,bash,role="execute"]
 ----
 R=$(oc get httproute -n travel-agency -o jsonpath='{.items[0].metadata.name}')
 AP=$(oc get authpolicy -n travel-agency -o jsonpath='{.items[?(@.spec.targetRef.kind=="HTTPRoute")].metadata.name}')

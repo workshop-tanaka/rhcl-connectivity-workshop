@@ -34,12 +34,12 @@ em produção.
 deste ambiente, e servem para ensinar o método de medir. Não são benchmark nem
 SLA do produto.
 
-**Dados.** O ambiente é compartilhado e será destruído ao fim. Não use dados,
+**Dados.** O ambiente é de laboratório e será destruído ao fim. Não use dados,
 nomes nem credenciais reais da sua empresa: o que você digita pode aparecer em
 logs, métricas e traces.
 
 **Divergências.** Este é um material de apoio, não a documentação do produto,
 e pode conter divergências. Se encontrar algo que não bata com o
-que você vê, informe o instrutor ou o time Red Hat que acompanha a sua sessão
+que você vê, informe o time Red Hat que acompanha a sua sessão
 -- xref:se-algo-nao-responder.adoc#reportar[o que mandar junto].
 ====

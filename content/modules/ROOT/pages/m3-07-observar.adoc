@@ -103,8 +103,8 @@ erro da API `travels`, e nada diz que foram do `free`.
   `istio_requests_total` e `istio_request_duration_milliseconds`, exportadas
   pelo proxy do Gateway, e **cruzadas** com a rota pelo rótulo `service` da
   `HTTPRoute`: é assim que o painel sabe que `travels` é a sua API.
-* Medido neste ambiente: o filtro por namespace e por rota é o que isola o seu
-  ambiente do da turma; sem ele, os painéis somam todo mundo.
+* O filtro por namespace e por rota é o que isola a sua API; sem ele, os
+  painéis somam todas as rotas do Gateway.
 ====
 
 == Passo 3 -- os painéis do workshop

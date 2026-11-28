@@ -48,18 +48,6 @@ Esta primeira parte só **lê**. Não muda nada.
      Certificate openshift-ingress/cert-manager-ingress-cert
 ----
 
-ifdef::perfis[]
-[NOTE]
-====
-**Numa turma, o item 2 sai mais curto.** O seu terminal não lista os
-`Certificate` do cluster inteiro nem lê o Secret do ingress do OpenShift, que
-são da plataforma, e o script diz o que não conseguiu procurar em vez de
-concluir que não existe. A saída acima é a de um ambiente com essa leitura; o
-achado é o mesmo -- nenhuma `TLSPolicy` no namespace do seu Gateway --, e a
-prova logo abaixo roda inteira no seu ambiente.
-====
-endif::[]
-
 Leia de baixo para cima:
 
 * O certificado **existe** e é gerido pelo cert-manager -- mas para o
@@ -284,7 +272,7 @@ ResolvedRefs=False InvalidCertificateRef
 aponta para um Secret que não existe, e o status diz exatamente isso:
 `InvalidCertificateRef`. Do lado do cliente, a conexão nem começa:
 
-[source,bash,role="execute perfil-qualquer",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 curl -sk -o /dev/null https://tls-lab.{cluster_domain}/ ; echo "exit=$?"
 ----
@@ -386,9 +374,6 @@ o `Certificate` {openshift_console_url}/k8s/ns/tls-lab/cert-manager.io{tilde}v1{
 [%collapsible]
 ====
 . Abra o link e entre com o login `{usuario_console}`.
-ifdef::perfis[]
-  O perfil Dev não lê `Certificate`: para `{usuario_console_dev}` a tela nega.
-endif::[]
 . Na aba *YAML*, `metadata.ownerReferences` aponta para a `TLSPolicy` `lab`
   -- o `dono=TLSPolicy` do terminal --, `spec.secretName` é `tls-lab-cert`, e
   `status.renewalTime` é a renovação.
@@ -433,7 +418,7 @@ O esquema tem ainda `commonName`, `usages`, `privateKey` e
 
 === Passo 3 -- o que o cliente vê
 
-[source,bash,role="execute perfil-qualquer",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 curl -sk -o /dev/null -w 'com -k: %{http_code}\n' https://tls-lab.{cluster_domain}/
 curl -s -o /dev/null https://tls-lab.{cluster_domain}/ ; echo "sem -k: exit=$?"

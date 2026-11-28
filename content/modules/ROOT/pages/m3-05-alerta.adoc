@@ -167,53 +167,25 @@ O caminho é pelo próprio recurso, e é o que o script da prova faz por você:
 oc patch limitador limitador -n kuadrant-system --type=merge -p '{"spec":{"replicas":0}}'
 ----
 
-Este comando é para ler, não para rodar. O Limitador é da plataforma: derrubá-lo
-à mão tira o limite de todas as APIs que ele serve, e ninguém o traz de volta
-por você.
+É o que o `alerta.sh prova` roda, e desfaz no fim. Se rodá-lo à mão, devolva
+`replicas: 1` em seguida: enquanto o Limitador estiver em zero, nenhuma API que
+ele serve tem limite.
 
 == No console
 
-ifndef::perfis[]
 {openshift_console_url}/monitoring/alertrules[Observe → Alerting → Alerting rules^]
--- as regras aparecem ali junto com as do cluster, e o alerta aceso aparece em
-*Alerts*.
-endif::[]
-ifdef::perfis[]
-{openshift_console_url}/dev-monitoring/ns/ingress-gateway/alertrules?alert-source=user[Observe → Alerting rules, no projeto do Gateway^]
--- como `{usuario_console}` (perfil Infra). Ali está a **sua** regra,
-`rhcl-parceiros` -- no projeto do Gateway, porque é lá que o `401` e o `429`
-acontecem: eles não chegam à aplicação --, com os dois alertas dela
-(`ParceiroBatendoNoLimite` e `ParceiroSendoRecusado`). A aba abre com o filtro
-*Source: Platform*, que esconde a sua; o link acima já o troca por *User*.
-Enquanto a condição não acontece, as duas ficam sem estado. Na aba **Alerts**,
-o que estiver aceso -- ela abre filtrando por *Firing*.
+-- as três regras aparecem ali junto com as do cluster (o filtro *Source: User*
+deixa só as suas), e o alerta aceso aparece em *Alerts*, que abre filtrando por
+*Firing*. A regra do Gateway, `rhcl-parceiros`, também aparece pelo projeto:
+{openshift_console_url}/dev-monitoring/ns/ingress-gateway/alertrules?alert-source=user[Observe → Alerting rules, no projeto `ingress-gateway`^],
+com os dois alertas dela (`ParceiroBatendoNoLimite` e `ParceiroSendoRecusado`).
+Enquanto a condição não acontece, ficam sem estado.
 
 .Figura: a aba Alerting rules do projeto do Gateway, com ① `ParceiroBatendoNoLimite` acesa -- aqui depois de uma rajada acima da cota do plano gratuito -- e ② `ParceiroSendoRecusado` quieta -- edição 1.1; clique para ampliar
-image::capturas/6-4-console-alertrules.png[A aba Alerting rules com as duas regras do participante marcadas,360,link=self,window=_blank]
+image::capturas/6-4-console-alertrules.png[A aba Alerting rules com as duas regras do Gateway marcadas,360,link=self,window=_blank]
 
 .Figura: a aba Alerts, com ① o alerta e ② o estado Firing -- edição 1.1; clique para ampliar
 image::capturas/6-4-console-alerts.png[A aba Alerts com o alerta aceso e o estado Firing marcados,360,link=self,window=_blank]
-
-[NOTE]
-====
-**A tela do cluster inteiro não é sua.** *Observe → Alerting* da
-administração responde *"You don't have access to this section due to cluster
-policy"*: ela mostra os alertas de todos e da plataforma. As duas regras da
-plataforma (`monitoring/rhcl-protecao` e `kuadrant-system/rhcl-limitador`)
-valem para a turma inteira e já estão no ar desde o provisionamento -- o
-`bash scripts/alerta.sh status` lê a sua pelo projeto, e diz quando não tem
-acesso às da plataforma. É a mesma divisão da Policy Topology: o projeto é seu, a
-plataforma é de quem a opera.
-ifeval::["{usuario_console_plataforma}" != ""]
-
-Para ver essa tela, entre como **`{usuario_console_plataforma}`** (só leitura,
-a parte {p-papeis} explica esse login) e abra
-{openshift_console_url}/monitoring/alertrules[Observe → Alerting → Alerting rules^]:
-as regras da plataforma e as de todos os participantes, a sua entre elas.
-Ver, ela vê; silenciar ou editar, não.
-endif::[]
-====
-endif::[]
 
 include::partial$entrar-ocp.adoc[]
 
@@ -269,7 +241,7 @@ proteção cai sem ninguém sentir.
 
 A borda está em operação. A xref:leitura-parceiros.adoc[fase 7] trata do
 que vem quando o projeto cresce: mais parceiros, mais APIs, mais times na
-mesma plataforma, e as duas fronteiras que esta sessão não pratica.
+mesma plataforma, e as duas fronteiras que esta sessão deixa para as leituras.
 endif::[]
 
 Se quiser parar por aqui, o xref:99-encerramento.adoc[Encerramento] fecha o

@@ -183,8 +183,7 @@ continua aberta: a policy é presa à rota, não ao caminho.
 [NOTE]
 ====
 **A matriz pode demorar e começar com uma linha a mais:** `(o Gateway voltou a
-responder depois de 13s)`. Medido neste ambiente, seis vezes em seis: uns cinco
-segundos depois da **primeira** policy num Gateway novo, o Envoy dele baixa o
+responder depois de 13s)`. Uns cinco segundos depois da **primeira** policy num Gateway novo, o Envoy dele baixa o
 módulo Wasm do Connectivity Link e reinicia -- o próprio log avisa "Wasm remote
 code fetch is unstable and may cause a crash". Por uns trinta segundos, **toda**
 rota desse Gateway recusa conexão, inclusive a `api2`, que nenhuma policy toca.
@@ -1128,7 +1127,7 @@ quem opera, ela merece objeto próprio.
 
 == A parte honesta
 
-* **`TelemetryPolicy` não aceita rota.** Medido: `The only supported value is
+* **`TelemetryPolicy` não aceita rota.** A recusa é literal: `The only supported value is
   'Gateway'`. Então "métrica por contexto" não sai dela -- sai do cabeçalho
   que a `AuthPolicy` injeta, ou, com Service Mesh, das dimensões dele.
 * **A policy de regra substitui, não soma.** A `api1-admin` precisou declarar a

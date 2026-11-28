@@ -102,13 +102,13 @@ endif::[]
 ifdef::foco_rhcl[]
 [cols="2,3,2,1,1",options="header"]
 |===
-| Extra | escolha este se a sua conversa é sobre | o que prova | perfil | antes
+| Extra | escolha este se a sua conversa é sobre | o que prova | papel | antes
 
 | xref:extra-grpc.adoc[gRPC: a mesma policy, outro protocolo]
 | serviços internos em gRPC, e se a governança da borda vale para eles
 | a autenticação funciona igual; o limite aparece como `Enforced` e não corta
   -- status verde não é efeito
-| Infra
+| Plataforma
 | {p-fechada}
 
 | xref:leitura-websocket.adoc[Leitura: WebSocket e conexão longa]
@@ -122,6 +122,8 @@ ifdef::foco_rhcl[]
 | entregar a API a quem vai consumi-la, com coleção e ambiente prontos
 | os três planos e as recusas da borda aparecem iguais numa ferramenta de
   cliente, sem script
+| qualquer, e o seu computador
+| {p-planos}
 
 | xref:esteira-bateria.adoc[A bateria da borda]
 | a coleção como teste: o contrato, a borda fechada e os planos em vinte
@@ -135,14 +137,14 @@ ifdef::foco_rhcl[]
   chave
 | o caminho da documentação não funciona nesta versão; o contorno por
   cabeçalho funciona
-| Infra
+| Plataforma
 | {p-identidade}
 
 | xref:extra-tokens-ia.adoc[Limite por token (IA)]
 | expor modelos de IA, onde o que custa é o **token** e não a requisição. O
   backend do exercício é um mock, e a página diz isso na primeira tela
 | a policy conta o que o modelo relata -- e acredita quando ele mente
-| Infra
+| Plataforma
 | {p-planos}
 |===
 

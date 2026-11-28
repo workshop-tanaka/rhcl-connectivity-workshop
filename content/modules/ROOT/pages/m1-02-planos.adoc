@@ -12,11 +12,9 @@ ifdef::foco_rhcl[]
 ====
 **Fase 4 -- A API vira produto.** São as semanas seguintes do projeto, e quem
 puxa é o negócio: clientes que pagam diferente,
-ifdef::catalogo[o parceiro que pede a chave e o dono que aprova,]
 o consumo em número, e regras
 que descem até uma versão, um caminho ou uma lista.
-ifndef::catalogo[Cinco partes, cerca de 75 minutos.]
-ifdef::catalogo[Seis partes, cerca de 90 minutos.]
+Cinco partes, cerca de 75 minutos.
 ====
 endif::[]
 
@@ -115,8 +113,7 @@ secret/apikey-free-acme labeled
 [WARNING]
 ====
 **O rótulo mudou, e o limite não.** O Secret já diz `gold`, e a chave continua
-sendo tratada como free. Medido neste ambiente: dois minutos depois ainda era
-assim. Quem confere a identidade guarda a chave como a leu da primeira vez, e
+sendo tratada como free -- e dois minutos depois ainda é assim. Quem confere a identidade guarda a chave como a leu da primeira vez, e
 uma mudança só de rótulo não a faz ler de novo.
 
 Vale guardar, porque tem dois sentidos: um parceiro promovido que continua
@@ -184,16 +181,9 @@ include::partial$entrar-ocp.adoc[]
 .Figura: o produto `travels-api` na console, com a rota, o `PlanPolicy` e o status *Published* -- edição 1.0; clique para ampliar
 image::capturas/4-1-console-apiproducts.png[API Products na console com o produto travels-api publicado,360,link=self,window=_blank]
 
-ifndef::catalogo[]
 WARNING: **Não aprove nada em API Key Approvals.** Aprovar cunha um Secret com
 o plano em *annotation* em vez de *label*; o predicado aguenta, mas a parte
 perde o fio.
-endif::[]
-ifdef::catalogo[]
-NOTE: A fila de *API Key Approvals* é a próxima parte: na
-xref:catalogo.adoc[{p-catalogo}O vizinho pede a chave] é outro participante
-quem pede a sua API, e você quem aprova.
-endif::[]
 
 == Navegador: os três planos, lado a lado
 
@@ -350,12 +340,6 @@ num Secret. Criar um tier novo é acrescentar um bloco de trinta linhas; mover
 um cliente de plano é trocar esse label **e recriar a chave** -- só o label,
 nesta versão, não muda o limite (dois minutos depois o plano antigo
 ainda valia). Nenhum dos dois passa por build, deploy ou mudança de código.
-ifdef::catalogo[]
-
-Esse rótulo é o jeito de a **plataforma** dar plano a uma chave que ela mesma
-criou. Quando é o parceiro quem pede, o plano vem do pedido, e não há rótulo a
-trocar: é a próxima parte.
-endif::[]
 
 == Para ir além
 

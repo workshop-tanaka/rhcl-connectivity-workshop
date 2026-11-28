@@ -4,12 +4,6 @@ include::partial$numeros.adoc[]
 
 **Para quem:** Operação/SRE e Desenvolvedor -- a mesma tela serve a incidente e a debug. · **3 min**
 
-[NOTE]
-====
-Esta parte precisa do Service Mesh, que este ambiente ainda não tem; fica no
-guia para leitura e revisão.
-====
-
 [NOTE.antes]
 ====
 **Antes:** nada -- gera o próprio tráfego de fan-out, e não precisa da parte {p-planos}.
@@ -65,7 +59,7 @@ em 2026-08-31 -- o `mysqldb` mora em `travel-agency` -- e o Kiali responde
 
 `platform-reference/mesh-control-plane/telemetry-tracing.yaml` -- a ordem de
 emitir span. Este é da camada de **plataforma**, não da camada de policies:
-abra no terminal, em `/home/lab-user/rhcl-connectivity-demo`.
+abra no terminal, na raiz do repositório.
 
 [source,bash,role="execute"]
 ----

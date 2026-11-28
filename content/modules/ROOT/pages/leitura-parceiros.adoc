@@ -12,8 +12,8 @@ ifdef::foco_rhcl[]
 ====
 **Fase 7 -- Escala, e o que vem depois.** É o trimestre seguinte, e a conversa
 é de arquitetura: mais parceiros, mais APIs, mais times na mesma plataforma, as
-duas fronteiras que esta sessão não pratica, e onde entra o WAF. Só leitura,
-cerca de 30 minutos.
+outras duas fronteiras -- o Service Mesh, que está no seu cluster, e o Service
+Interconnect, opcional --, e onde entra o WAF. Só leitura, cerca de 30 minutos.
 ====
 endif::[]
 
@@ -262,6 +262,7 @@ A linha *entrada: pedido e aprovação pelo portal* vira produto na 1.5
 (https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/html/release_notes[notas de lançamento da 1.5^]): o consumidor com o papel `api-consumer` cria um `APIKey` no próprio
 namespace, o dono da API vê um `APIKeyRequest` sem o valor da chave e aprova
 com um `APIKeyApproval`, pela console ou pelo plugin do Red Hat Developer Hub,
-que passa a GA. É o exercício que a seção 3 deixa em aberto; este ambiente
-está na 1.4.
+que passa a GA. Os objetos do catálogo (`APIProduct`, `APIKey`,
+`APIKeyApproval`) já existem neste cluster, nas abas *API Catalog* da console;
+o papel `api-consumer` e o plugin GA são da 1.5.
 ====

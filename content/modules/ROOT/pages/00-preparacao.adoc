@@ -8,7 +8,7 @@ include::partial$trilha.adoc[]
 Cinco minutos, uma vez. O terminal ao lado já está autenticado no cluster e já
 tem tudo o que as partes executam.
 
-NOTE: O ambiente é compartilhado e será destruído ao fim. Não use dados, nomes nem credenciais reais da sua empresa: o que você digita pode aparecer em logs, métricas e traces.
+NOTE: O ambiente é de laboratório e será destruído ao fim. Não use dados, nomes nem credenciais reais da sua empresa: o que você digita pode aparecer em logs, métricas e traces.
 
 == 1. Onde você vai trabalhar
 
@@ -17,116 +17,36 @@ NOTE: O ambiente é compartilhado e será destruído ao fim. Não use dados, nom
 ls scripts/
 ----
 
-ifndef::perfis[]
-O terminal **já abre dentro do repositório** -- e as duas abas, `Terminal` e
-`Terminal 2`, abrem no mesmo lugar. Tudo daqui em diante roda daí. Os scripts descobrem
-hostname, chaves e rotas do cluster na hora -- não há nada para configurar e
-nada para baixar.
+O terminal **já abre dentro do repositório** -- o clone de
+`rhcl-connectivity-demo` na tag `{demo_ref}`, em
+`/home/lab-user/rhcl-connectivity-demo` -- e as duas abas, `Terminal` e
+`Terminal 2`, abrem no mesmo lugar. Tudo daqui em diante roda daí. Os scripts
+descobrem hostname, chaves e rotas do cluster na hora -- não há nada para
+configurar e nada para baixar.
 
 [source,bash,role="execute"]
 ----
 oc whoami
 ----
 
-A resposta é uma identidade de serviço (`system:serviceaccount:...`), e não o
-seu usuário. É de propósito: o terminal trabalha *por* você sem guardar a sua
-senha, e é essa identidade que tem as permissões que os comandos do workshop
-usam. Não a troque.
-endif::[]
-ifdef::perfis[]
-O terminal **já abre dentro do repositório**. Os scripts descobrem hostname,
-chaves e rotas do cluster na hora -- não há nada para configurar e nada para
-baixar.
+A resposta é uma identidade de serviço (`system:serviceaccount:showroom-...`),
+e não o seu usuário. É de propósito: o terminal trabalha *por* você sem guardar
+a sua senha, e essa identidade é `cluster-admin` -- o cluster é seu, e tudo o
+que o guia manda rodar cabe nela. Não a troque com `oc login`: o comando
+substituiria a sessão do terminal.
 
-=== Dois terminais, dois perfis
+=== Uma identidade, vários papéis
 
-Você trabalha com **duas identidades**, como numa empresa em que a borda e a
-aplicação têm donos diferentes. Cada uma tem a sua aba, e as duas abrem no
-mesmo diretório:
+Numa empresa a borda e a aplicação têm donos diferentes: quem opera o Gateway
+não é quem publica a rota, e quem pede uma chave não é quem a aprova. Neste
+ambiente você é todos eles -- e o guia diz, em cada parte, **qual papel está
+agindo**: o Engenheiro de Plataforma no Gateway e nas policies dele, o
+Desenvolvedor nas rotas e nas policies da aplicação, o parceiro do lado de
+fora, só com a chave. A parte {p-papeis} mostra como o produto separa esses
+papéis quando eles são pessoas diferentes.
 
-[cols="1,2,3",options="header"]
-|===
-| aba | perfil | o que pode
-
-| `Terminal Infra`
-| **Infra** -- Engenheiro de Plataforma
-| o Gateway e as policies dele (o teto), certificados, DNS, os projetos de
-  laboratório, as chaves de API e a leitura da plataforma -- e também a
-  aplicação
-
-| `Terminal Dev`
-| **Dev** -- desenvolvedor da aplicação
-| as rotas e as policies **da aplicação** (`HTTPRoute`, `AuthPolicy` e
-  `PlanPolicy` dela) e a esteira; **lê** o Gateway e não o muda; não lê chave
-  de API
-|===
-
-ifeval::["{usuario_console_dev}" != ""]
-Na **console do OpenShift** os dois perfis também são dois logins:
-`{usuario_console}` é o Infra e `{usuario_console_dev}` é o Dev, com as mesmas
-permissões das abas. As senhas estão em xref:acessos.adoc[Seus acessos]. Para
-trocar de perfil, **saia** (*Log out*, no canto superior direito) e entre com o
-outro: a sessão é uma por navegador.
-endif::[]
-
-ifeval::["{usuario_console_plataforma}" != ""]
-Há ainda um terceiro login, que não é um perfil seu: `{usuario_console_plataforma}`,
-**só leitura** e o mesmo para a turma inteira. É a visão de quem opera o
-Connectivity Link do cluster, e existe porque algumas telas não têm como ser
-recortadas por participante -- a parte {p-papeis} explica qual é o limite e
-por que ele é assim. O guia avisa quando uma tela pede esse login.
-endif::[]
-
-Todo bloco clicável diz de quem é, no título logo acima dele:
-
-[source,text]
-----
-Perfil Infra -- aba Terminal Infra
-Perfil Dev -- aba Terminal Dev
-Consumidor da API -- qualquer aba
-----
-
-**Abra a aba indicada antes de clicar.** O botão do bloco manda o comando
-para a aba que estiver aberta, seja qual for. Por isso todo bloco começa com
-uma linha que diz de quem ele é -- `perfil infra && {` ou `perfil dev && {`
---, e o resto vem entre chaves: o terminal confere a aba antes de rodar
-qualquer linha do bloco.
-
-* **na aba certa**, ela responde `perfil Dev -- aba Terminal Dev` (ou Infra) e
-  o bloco segue;
-* **na aba errada**, nada roda: o terminal avisa em qual aba você está e
-  pergunta `Executar mesmo assim como Infra? [s/N]`. `Enter` responde não.
-  Responda `s` só se quiser ver, de propósito, o que a outra identidade
-  consegue fazer -- o resultado pode não ser o que a página mostra.
-
-O terceiro título é o de quem **consome** a API: o bloco é só uma chamada
-HTTP com a chave de um plano, sem identidade nenhuma do cluster. Ele roda em
-qualquer aba e não pergunta nada -- do lado de fora, nenhum dos dois perfis
-existe.
-
-Experimente com os dois blocos abaixo. Clique no primeiro com a aba `Terminal
-Infra` aberta; troque para a `Terminal Dev` e clique no segundo:
-
-[source,bash,role="execute"]
-----
-oc whoami
-----
-
-[source,bash,role="execute perfil-dev"]
-----
-oc whoami
-----
-
-Na aba `Terminal Infra`, `system:serviceaccount:showroom-...:showroom` é o
-Infra. Na `Terminal Dev`, `system:serviceaccount:travel-agency-...:dev` é o
-Dev. Agora clique no segundo bloco com a aba `Terminal Infra` aberta: é a
-pergunta acima que aparece.
-
-As duas são identidades de serviço, e não o seu usuário: o terminal trabalha
-*por* você sem guardar a sua senha, e são elas que têm as permissões que os
-comandos do workshop usam. Não as troque com `oc login` -- o seu usuário da
-console enxerga só o seu ambiente, e os scripts precisam ler também a
-plataforma.
+Na **console do OpenShift** o login é um só, `{usuario_console}`, com as
+mesmas permissões do terminal. A senha está em xref:acessos.adoc[Seus acessos].
 
 ifeval::["{senha_console}" != ""]
 .Quer ver a sua identidade pessoal no terminal?
@@ -144,17 +64,6 @@ KUBECONFIG=/tmp/eu.kubeconfig oc whoami
 
 O segundo comando responde com o seu usuário. Repare no `KUBECONFIG=` na
 frente dos dois: sem ele, o `oc login` substituiria a sessão do terminal.
-====
-endif::[]
-
-Quando uma página pede ao perfil errado uma ação que não é dele, de
-propósito, o erro vem anunciado assim:
-
-[WARNING]
-.Erro esperado -- o perfil Dev não tem essa permissão
-====
-A recusa é o resultado. Leia a mensagem: ela diz **quem** tentou e **o que**
-foi negado.
 ====
 endif::[]
 

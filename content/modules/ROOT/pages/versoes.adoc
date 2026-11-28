@@ -22,9 +22,8 @@ costuma ser código, e-mail e planilha.
 
 Nesta parte, nenhum deles toca a aplicação. A imagem da `travels` é a mesma
 nas duas versões: **a versão é uma decisão da borda**. São nove passos -- doze
-arquivos em `passos/versoes/` e um script de medição --, e quase todos são do
-perfil Dev -- é ele quem
-publica a API.
+arquivos em `passos/versoes/` e um script de medição -- e quem os aplica é
+quem publica a API: você.
 
 == 1. A v2 nasce ao lado, e nasce fechada
 
@@ -98,7 +97,7 @@ spec:
     houver); o esquema tem também `add` e `remove`.
 ====
 
-[source,bash,role="execute perfil-dev",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 oc apply -f passos/versoes/01-v2-ao-lado.yaml
 sleep 8
@@ -130,14 +129,14 @@ O segundo arquivo dá à rota nova o que a `/travels` já tem: a `AuthPolicy` da
 chave e o `PlanPolicy` dos planos, copiados e apontados para `travels-versoes`.
 A policy é presa à rota, não à aplicação -- a rota nova precisa das dela.
 
-[source,bash,role="execute perfil-dev"]
+[source,bash,role="execute"]
 ----
 oc apply -f passos/versoes/02-chave-e-planos.yaml
 oc wait --for=condition=Enforced authpolicy/versoes-chave planpolicy/versoes-planos -n travel-agency --timeout=90s
 sleep 11
 ----
 
-[source,bash,role="execute perfil-qualquer",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 for v in v1 v2; do printf "free na $v: "; for i in $(seq 8); do curl -s -o /dev/null -w '%{http_code} ' -H 'Authorization: APIKEY {api_key_free}' "https://{api_host}/$v/travels"; done; echo; sleep 11; done
 curl -s -D - -o /dev/null -H 'Authorization: APIKEY {api_key_gold}' "https://{api_host}/v2/travels" | grep -i x-api-version
@@ -154,7 +153,7 @@ O plano vale nas duas versões, e só a v2 carrega o cabeçalho.
 
 [NOTE]
 ====
-**Por que o plano vem junto.** Medido: só com a `AuthPolicy`, sem o
+**Por que o plano vem junto.** Só com a `AuthPolicy`, sem o
 `PlanPolicy`, a chave **free** passou 8 de 8 na rota nova, onde o plano dela
 corta na quarta -- **a versão nova nasce sem limite** se ninguém lembrar do
 plano. O deny-all garante que ela não
@@ -177,14 +176,14 @@ terceiro arquivo aponta para a **regra** `v2`, e não para a rota:
             - predicate: 'auth.identity.metadata.labels["kuadrant.io/plan-id"] in ["gold", "silver"]'
 ----
 
-[source,bash,role="execute perfil-dev"]
+[source,bash,role="execute"]
 ----
 oc apply -f passos/versoes/03-v2-acesso-antecipado.yaml
 oc wait --for=condition=Enforced authpolicy/v2-acesso-antecipado -n travel-agency --timeout=90s
 sleep 11
 ----
 
-[source,bash,role="execute perfil-qualquer",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 for k in gold:{api_key_gold} silver:{api_key_silver} free:{api_key_free}; do
   printf '%-7s v1=%s v2=%s\n' ${k%%:*} "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: APIKEY ${k#*:}" "https://{api_host}/v1/travels")" "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: APIKEY ${k#*:}" "https://{api_host}/v2/travels")"
@@ -255,7 +254,7 @@ Connectivity Link → Policies, no projeto {openshift_console_url}/kuadrant/poli
 .Navegando, passo a passo
 [%collapsible]
 ====
-. Abra o link e entre com o seu login da console, Infra ou Dev.
+. Abra o link e entre com o seu login da console.
 . Na lista estão a `AuthPolicy` da rota nova e a `v2-acesso-antecipado`, com
   o estado de cada uma -- o mesmo `Enforced` que o `oc wait` esperou.
 . Clique na `v2-acesso-antecipado` e abra a aba *YAML*: o `targetRef` com
@@ -277,7 +276,7 @@ Eles são padrão da web, e um cliente bem escrito os registra:
 | `Link` | para onde ir: `rel="successor-version"`
 |===
 
-[source,bash,role="execute perfil-dev",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 oc apply -f passos/versoes/04-aviso-na-v1.yaml
 sleep 8
@@ -327,9 +326,8 @@ Service `travels` e a v2 para o `travels-v2`, e a métrica do Gateway separa as
 duas -- por destino e por parceiro, pelo cabeçalho `x-partner` que a
 `AuthPolicy` injeta.
 
-Este passo é do perfil **Infra**: ele faz três parceiros chamarem as versões
-(acme só na v1, globex na v2, initech nas duas), e para isso lê as chaves --
-coisa que o Dev não faz.
+Este passo faz três parceiros chamarem as versões (acme só na v1, globex na
+v2, initech nas duas), e para isso lê as chaves deles.
 
 O bloco leva **pouco mais de um minuto**: o `sleep 60` espera a métrica do
 Gateway chegar ao Prometheus.
@@ -383,7 +381,7 @@ código que diz "o caminho existiu e não existe mais": `410 Gone`.
           value: '{"error": "Gone", "message": "a v1 foi desligada em 30/06/2027. Use /v2."}'
 ----
 
-[source,bash,role="execute perfil-dev",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 oc apply -f passos/versoes/06-desliga-a-v1.yaml
 oc wait --for=condition=Enforced authpolicy/v1-desligada -n travel-agency --timeout=90s
@@ -406,7 +404,7 @@ A policy não autentica ninguém: o desligamento vale para quem tem chave e para
 quem não tem. E desfazer é apagar a policy -- **a v1 volta em cerca de um
 segundo**, sem deploy nem rollback de código:
 
-[source,bash,role="execute perfil-dev",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 oc delete -f passos/versoes/06-desliga-a-v1.yaml
 sleep 2
@@ -448,7 +446,7 @@ vigente. O sétimo arquivo acrescenta à rota uma regra `atual`: o caminho
 `/atual` é reescrito e entregue na versão da vez -- hoje, a v1. O cliente
 chama sempre `/atual/travels`; quem decide para onde vai é a borda.
 
-[source,bash,role="execute perfil-dev",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 oc apply -f passos/versoes/07-atual-na-v1.yaml
 sleep 11
@@ -482,7 +480,7 @@ efeito no resto do guia. Em produção, a regra `atual` seria a própria regra d
 regra `atual` entrega na v2. Numa esteira como a da fase 5, essa troca é um
 merge request -- com autor, aprovação e data -- e voltar é o revert.
 
-[source,bash,role="execute perfil-dev",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 oc apply -f passos/versoes/08-atual-na-v2.yaml
 sleep 11
@@ -515,7 +513,7 @@ decisão de quem pode usá-lo.
 redirect: o Gateway responde `302` com `Location: /v2/...`, e o cliente faz a
 segunda chamada -- agora na regra `v2`, com as policies dela.
 
-[source,bash,role="execute perfil-dev",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 oc apply -f passos/versoes/09-atual-redireciona.yaml
 sleep 11
@@ -601,7 +599,7 @@ funcionalidade nova, ou o que vai testá-la primeiro. O mesmo endereço
 O décimo arquivo acrescenta à rota a regra `atual-v2`: o mesmo caminho, **com**
 o cabeçalho, entregando na v2. Antes de pôr a policy, veja o que acontece:
 
-[source,bash,role="execute perfil-dev",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 oc apply -f passos/versoes/10-atual-com-escolha.yaml
 sleep 11
@@ -640,7 +638,7 @@ uma diferença: o predicado não olha o plano, olha **a chave** -- o nome do
             - predicate: 'auth.identity.metadata.name == "apikey-teste-gold"'
 ----
 
-[source,bash,role="execute perfil-dev",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 oc apply -f passos/versoes/11-escolha-so-um-parceiro.yaml
 oc wait --for=condition=Enforced authpolicy/v2-so-um-parceiro -n travel-agency --timeout=90s
@@ -699,8 +697,8 @@ spec:
     cabeçalho; vence a mais específica -- a que tem a condição a mais. Foi o
     que o bloco do arquivo 10 mostrou: com o cabeçalho, a v2.
 <3> **A chave, não o plano.** O nome do `Secret` da chave, como a
-    autenticação o resolveu. Numa turma o nome carrega o seu sufixo, e o
-    arquivo já vem com ele.
+    autenticação o resolveu: a chave de teste gold, `apikey-teste-gold`, em
+    `kuadrant-system`.
 ====
 
 .Para ir além: a borda escolhe a versão pela identidade
@@ -708,12 +706,12 @@ spec:
 ====
 Dá para o parceiro escolhido cair na v2 **sem mandar cabeçalho nenhum**: a
 `AuthPolicy` da regra `atual` acrescenta à requisição um cabeçalho com a
-versão daquela chave, e o Gateway reavalia a rota com ele. Medido neste
-ambiente: a chave escolhida, sem cabeçalho, recebeu a v2; as outras, a v1.
+versão daquela chave, e o Gateway reavalia a rota com ele: a chave escolhida,
+sem cabeçalho, recebe a v2; as outras, a v1.
 
 O cuidado: o cabeçalho que a policy acrescenta é um cabeçalho como outro
-qualquer, e **um cliente pode mandá-lo por conta própria**. Medido: outra
-chave, forjando o cabeçalho, recebeu a v2 com `200`. Fecha com uma policy na
+qualquer, e **um cliente pode mandá-lo por conta própria**: outra chave,
+forjando o cabeçalho, recebe a v2 com `200`. Fecha com uma policy na
 regra da v2 que só aceite a chave escolhida -- a do passo acima: com ela, o
 forjado recebe `403`.
 
@@ -729,7 +727,7 @@ versões, com **peso**, e o Gateway divide as chamadas. Em produção o primeiro
 degrau costuma ser pequeno (10%); aqui ele é de 50%, para a divisão aparecer
 em vinte chamadas.
 
-[source,bash,role="execute perfil-dev",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 conta() { for i in $(seq 20); do curl -s -D - -o /dev/null -H 'Authorization: APIKEY {api_key_gold}' "https://{api_host}/atual/travels" | awk 'tolower($1)=="x-api-version:"{print "v"$2}' | tr -d '\r'; done | sort | uniq -c | tr '\n' ' '; echo; }
 oc apply -f passos/versoes/12-promove-50-50.yaml
@@ -748,7 +746,7 @@ marca a resposta com a versão que atendeu.
 Com a v2 respondendo bem, o último degrau põe todo o tráfego nela. A v1
 continua declarada, com peso zero: voltar atrás é trocar dois números.
 
-[source,bash,role="execute perfil-dev",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 oc apply -f passos/versoes/13-promove-100.yaml
 sleep 11; printf '100:    '; conta
@@ -816,7 +814,7 @@ recebe o aviso do passo 4 e, na data, o `410` do passo 6.
 
 == Limpando
 
-[source,bash,role="execute perfil-dev"]
+[source,bash,role="execute"]
 ----
 oc delete -f passos/versoes/ --ignore-not-found
 ----

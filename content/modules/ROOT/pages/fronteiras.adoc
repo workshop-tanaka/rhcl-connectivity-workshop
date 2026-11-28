@@ -92,18 +92,18 @@ endif::[]
 ifdef::foco_rhsi[]
 [IMPORTANT]
 ====
-**Esta é a sessão de Red Hat Service Interconnect.** O módulo prático ainda
-não existe neste ambiente; o que há aqui é a proposta dele e as leituras que o
-situam.
+**Esta é a sessão de Red Hat Service Interconnect.** O percurso é o do
+xref:m4-00-intro.adoc[{m4}]: a dependência que não roda neste cluster, alcançada
+por uma camada opcional do ambiente, que o pedido liga.
 ====
 endif::[]
 ifndef::foco_rhcl,foco_ossm,foco_rhsi[]
 [IMPORTANT]
 ====
 **Esta é a sessão completa.** Os módulos dos três produtos estão no menu, na
-ordem em que uma requisição os atravessa. Neste ambiente o banco roda dentro
-do cluster: a terceira fronteira é o assunto do xref:m4-00-intro.adoc[{m4}],
-em preparação.
+ordem em que uma requisição os atravessa. A terceira fronteira é o assunto do
+xref:m4-00-intro.adoc[{m4}], que depende da camada do Service Interconnect,
+opcional no pedido do ambiente; sem ela, o banco roda dentro do cluster.
 ====
 endif::[]
 
@@ -143,17 +143,19 @@ fecha sozinha.
 | **Service Mesh**
 | depois que a chamada entrou, quem pode falar com quem lá dentro?
 | o tráfego entre os serviços, e o rastreio de uma requisição salto a salto
-  (em preparação)
 
 | **Service Interconnect**
 | e o que a aplicação precisa e que não roda neste cluster?
-| em preparação
+| o {m4}: a dependência fora do cluster, alcançada sem VPN, com a camada
+  opcional do Service Interconnect ligada no pedido
 
 | **Completa**
 | como as três respostas se encaixam numa requisição só?
 | tudo acima, mais as partes que só fazem sentido com dois produtos lado a
-  lado (em preparação)
+  lado
 |===
 
-A que está pronta para turma é a de Connectivity Link.
+As sessões de Connectivity Link, de Service Mesh e a completa estão prontas
+para ser praticadas; a de Service Interconnect existe com o {m4}, e pede a
+camada opcional dele no pedido do ambiente.
 ====

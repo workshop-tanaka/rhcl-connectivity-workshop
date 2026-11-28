@@ -7,6 +7,19 @@ include::partial$numeros.adoc[]
 
 include::partial$trilha.adoc[]
 
+[WARNING]
+.Esta fase depende da esteira
+====
+Os comandos desta fase pressupõem a **esteira**: a pasta `esteira/` num
+projeto do GitLab do cluster, a Application `esteira-local` no Argo CD e a
+conferência no namespace `esteira-ci`. O cluster dedicado ainda não a
+provisiona -- `bash scripts/esteira.sh estado` responde que a Application não
+existe. Até isso existir, leia a fase como o desenho do caminho de uma mudança;
+o GitLab ({repo_policies}[o repositório de policies^]), o Argo CD e o OpenShift
+Pipelines (a pipeline `valida-policies`, em `travel-agency`) estão no seu
+cluster.
+====
+
 == Por que neste ponto
 
 Até aqui, tudo foi feito com `oc apply`, por uma pessoa, num terminal. É assim
@@ -30,11 +43,11 @@ repositório continua como antes: quem aplica é você.
 | antes | nesta fase
 
 | você edita o arquivo e roda `oc apply`
-| o perfil Dev edita o arquivo num branch e abre um merge request
+| você edita o arquivo num branch e abre um merge request
 
 | a mudança vale quando o comando volta
-| a mudança vale quando a conferência passa, o perfil **Infra** aceita o
-  merge e a esteira a aplica
+| a mudança vale quando a conferência passa, quem aprova aceita o merge e a
+  esteira a aplica
 
 | quem mudou está no histórico do seu terminal
 | quem mudou, quando e por quê estão no repositório
@@ -50,7 +63,7 @@ include::partial$diagrama.adoc[]
 [mermaid]
 ....
 flowchart TB
-  subgraph S1["1. propor -- GitLab, perfil Dev"]
+  subgraph S1["1. propor -- GitLab, quem propõe"]
     direction LR
     DEV["edita esteira/<br/>num branch"] --> MR["abre o<br/><b>merge request</b>"]
   end
@@ -60,11 +73,11 @@ flowchart TB
     R1 -->|"não"| X["<b>merge bloqueado</b><br/>conserte no mesmo MR"]
     R2 -->|"não"| X
   end
-  subgraph S3["3. aprovar -- GitLab, perfil Infra"]
+  subgraph S3["3. aprovar -- GitLab, quem aprova"]
     direction LR
-    INFRA["aceita o merge<br/><i>quem propõe não aprova</i>"] --> MAIN["<b>main</b><br/>pasta esteira/"]
+    APROVA["aceita o merge<br/><i>quem propõe não aprova</i>"] --> MAIN["<b>main</b><br/>pasta esteira/"]
   end
-  subgraph S4["4. aplicar -- Argo CD, projeto só seu"]
+  subgraph S4["4. aplicar -- Argo CD, projeto só da esteira"]
     direction LR
     APP["<b>Application</b><br/>seu repositório, seu namespace,<br/>só 4 tipos"] -->|"aplica"| POL["PlanPolicy, AuthPolicy<br/>RateLimitPolicy, HTTPRoute"] --> GW["<b>Gateway</b><br/>o limite vale"]
     MAO["edição à mão<br/>oc patch"] -.->|"vale, e aparece<br/>como OutOfSync"| POL
@@ -75,7 +88,8 @@ flowchart TB
 ....
 
 Duas coisas o desenho não deixa fazer: **aprovar a própria mudança** (quem
-propõe é o Dev, quem aceita é o Infra) e **mudar a regra que confere** (o
+propõe abre o merge request como *Developer*; quem aceita é *Maintainer* -- numa
+empresa, duas pessoas) e **mudar a regra que confere** (o
 pipeline vem do `main`, e um merge request que mexe fora de `esteira/` é
 recusado pela própria conferência). A edição à mão continua possível -- e
 aparece.
@@ -91,8 +105,8 @@ aparece.
 | a configuração da borda cabe em arquivos com dono e histórico
 
 | xref:esteira-mr.adoc[{p-mr}Mudança por merge request]
-| o Dev muda o limite de um plano num branch e abre o merge request; o Infra
-  aceita. A mudança chega ao cluster sem ninguém rodar `oc apply`
+| você muda o limite de um plano num branch e abre o merge request; quem
+  aprova aceita. A mudança chega ao cluster sem ninguém rodar `oc apply`
 | a mudança tem autor, aprovador, revisão e data -- e quem propõe não aprova
 
 | xref:esteira-confere.adoc[{p-confere}A esteira confere antes]
@@ -112,32 +126,32 @@ aparece.
 
 == A cerca da esteira
 
-A esteira age no cluster com mais poder do que você. O que a segura é um
-projeto do Argo CD, um por participante:
+A esteira age no cluster sem passar pelo seu terminal. O que a segura é um
+projeto do Argo CD só dela:
 
 [cols="2,3",options="header"]
 |===
 | a esteira só | o que a segura na prática
 
-| lê o **seu** repositório
-| a credencial dela é só de leitura e só vale no seu projeto
+| lê **um** repositório
+| a credencial dela é só de leitura e só vale nesse projeto
 
-| aplica no namespace da **sua** aplicação
-| um manifesto apontando para o namespace de outro participante foi recusado:
+| aplica no namespace da aplicação, `travel-agency`
+| um manifesto apontando para outro namespace é recusado:
   `namespace ... is not permitted in project`
 
 | aplica quatro tipos: `PlanPolicy`, `AuthPolicy`, `RateLimitPolicy`, `HTTPRoute`
-| um `ConfigMap` na pasta foi recusado: `resource :ConfigMap is not permitted
+| um `ConfigMap` na pasta é recusado: `resource :ConfigMap is not permitted
   in project`
 
 | respeita as regras de admissão do cluster
-| uma rota apontando para o Gateway de outro participante foi recusada pela
+| uma rota apontando para um Gateway que não é deste ambiente é recusada pela
   mesma regra que recusaria você
 |===
 
 E quem confere o merge request antes do merge também não é seu: o
 OpenShift Pipelines roda um pipeline que vem do `main`, com uma regra da
-plataforma, e o seu projeto não aceita merge sem ele verde.
+plataforma, e o projeto não aceita merge sem ele verde.
 
 == Se você refizer a fase
 

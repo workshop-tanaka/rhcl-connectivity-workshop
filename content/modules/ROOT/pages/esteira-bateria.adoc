@@ -51,17 +51,6 @@ esteira.
 
 == Passo 1 -- rode a bateria
 
-ifdef::perfis[]
-[NOTE]
-====
-**Esta parte roda no perfil Infra** (aba *Terminal*), ao contrário do resto
-da fase: a bateria lê as chaves de teste da plataforma para montar os dados
-por plano, e o perfil Dev não enxerga esses `Secret` -- é a mesma fronteira
-da parte {p-papeis}. Quem opera a borda roda a bateria; quem propõe a mudança
-lê o resultado dela no merge request.
-====
-endif::[]
-
 Ela gera os dados deste cluster, sobe um pod descartável com o runner oficial
 da coleção no seu namespace, e imprime o resultado. Leva cerca de um minuto;
 a maior parte é o pod subindo.
@@ -75,7 +64,7 @@ bash scripts/testa-borda.sh
 ----
 == 1. environment e dados por plano (deste cluster) ==
     escrito: postman/rhcl-demo.local.postman_environment.json
-    escrito: postman/rhcl-demo-planos.local.csv (plano, chave, limite -- limites de esteira/planos.yaml)
+    escrito: postman/rhcl-demo-planos.local.csv (plano, chave, limite -- limites de base/policies-plans/travels-plans.yaml)
 == 2. Secret testa-borda em travel-agency (apagado no fim) ==
 == 3. newman num pod descartavel ==
   ✓  contrato: lista de {city, lat, lng}
@@ -174,7 +163,9 @@ fala em homologar cada versão.
   Postman, e abre no aplicativo.
 * **O environment e os dados por plano** saem de `scripts/postman-env.sh`, na
   hora: os hosts das `HTTPRoute`, as chaves de teste dos `Secret`, e os
-  limites do `esteira/planos.yaml` do seu repositório. Os dois arquivos
+  limites do `PlanPolicy` como está no repositório (`esteira/planos.yaml`
+  quando a esteira existe; senão `base/policies-plans/travels-plans.yaml`).
+  Os dois arquivos
   carregam chave viva e nunca vão para o Git.
 * **O runner** é o `newman`, a linha de comando oficial da coleção. O terminal
   não tem Node, então ele roda num pod descartável no seu namespace, com os

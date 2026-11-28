@@ -27,7 +27,6 @@ include::partial$diagrama.adoc[]
 
 == As três gerações, todas no ar aqui
 
-ifndef::foco_rhcl[]
 [source,bash,role="execute"]
 ----
 oc get ingress -A
@@ -36,18 +35,6 @@ oc get route -n ingress-gateway
 oc get gateway -A
 oc get gatewayclass
 ----
-endif::[]
-ifdef::foco_rhcl[]
-[source,bash,role="execute"]
-----
-oc get route -n ingress-gateway
-oc get gateway -n ingress-gateway
-oc get gatewayclass
-----
-
-O `Ingress` não aparece no seu terminal: os dois deste cluster são do GitLab,
-num projeto que não é seu. A tabela conta o que eles são.
-endif::[]
 
 [cols="1,2",options="header"]
 |===
@@ -66,16 +53,10 @@ endif::[]
 | **Route** é o objeto do OpenShift, anterior ao `Ingress`. Aqui ela não
   publica uma aplicação: publica o **Gateway**
 
-ifndef::foco_rhcl[]
-| três `Gateway` de classe `istio`
+| `Gateway` de classe `istio`: `prod-web` e `echo-web` em `ingress-gateway`,
+  e o `bookinfo-gateway` da amostra do Istio, no namespace dela
 | **Gateway API** é a geração seguinte. A classe diz quem materializa o
   gateway -- aqui, o Service Mesh
-endif::[]
-ifdef::foco_rhcl[]
-| dois `Gateway` de classe `istio`, `prod-web` e `echo-web`
-| **Gateway API** é a geração seguinte. A classe diz quem materializa o
-  gateway -- aqui, o Gateway API do OpenShift
-endif::[]
 |===
 
 == O caminho real de uma chamada, neste cluster

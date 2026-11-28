@@ -180,7 +180,7 @@ response:
 ----
 <1> **Dados para as outras policies.** `filters` é o que a `AuthPolicy`
     entrega aos outros filtros do Connectivity Link no Gateway -- o de
-    limite, no caso (é assim que o schema o descreve). O vizinho
+    limite, no caso (é assim que o schema o descreve). O campo irmão
     `headers` faz o mesmo para a aplicação, como o `x-partner` da parte
     {p-negocio}.
 <2> **O nome vira a chave.** Sem `key`, o objeto é exposto com o nome da

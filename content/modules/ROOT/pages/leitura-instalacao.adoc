@@ -326,12 +326,11 @@ ifdef::foco_rhcl[]
 [IMPORTANT]
 ====
 **Este ambiente usa o provedor nativo, com duas escolhas de laboratório.** O
-ifndef::area[Gateway de cada participante mora no namespace dele, e não em]
-ifdef::area[Gateway da sua área mora no namespace `area-{area}`, da plataforma, e não em]
-`openshift-ingress`; e é publicado por `ClusterIP` com uma `Route` na frente,
-porque o cluster da turma não tem balanceador. As duas funcionam -- é o que
-você usa nesta sessão -- e as duas estão **fora** do desenho que a tabela acima
-descreve como suportado. Num projeto real, siga o da documentação.
+Gateway `prod-web` mora em `ingress-gateway`, e não em `openshift-ingress`; e é
+publicado por `ClusterIP` com uma `Route` na frente, porque o cluster não tem
+balanceador de nuvem. As duas funcionam -- é o que você usa nesta sessão -- e
+as duas estão **fora** do desenho que a tabela acima descreve como suportado.
+Num projeto real, siga o da documentação.
 ====
 
 endif::[]
@@ -742,8 +741,8 @@ rules:
 ----
 
 É assim que a parte xref:versoes.adoc[{p-versoes}] promove a v2: o peso vai de
-`80/20` a `0/100`, e o Grafana mostra o rollout. Medido aqui: `80/20`
-declarado deu `76/24` em 200 chamadas; é distribuição, não cota.
+`80/20` a `0/100`, e o Grafana mostra o rollout. Não espere a conta exata:
+`80/20` declarado sai como `76/24` em 200 chamadas; é distribuição, não cota.
 ====
 
 Confira a sua, e o status que o Gateway lhe deu:
@@ -761,7 +760,8 @@ o `Service` existe. Os dois juntos são a rota no ar.
 
 A primeira policy do Connectivity Link neste ambiente não é a da sua API: é
 uma `RateLimitPolicy` sobre o Gateway, que vale para **toda** rota pendurada
-nele. É o teto que protege a plataforma que a turma divide:
+nele. É o teto que protege a plataforma: vale para qualquer rota que alguém
+pendure no Gateway antes de ela ter limite próprio:
 
 [source,yaml]
 ----
@@ -810,7 +810,7 @@ spec:
 <3> **Quanto, em quanto tempo.** 50 requisições por janela de 10 segundos,
     contadas para o Gateway inteiro -- sem `counters`, não há separação por
     chave ou por rota. É o teto de 5 requisições por segundo que o
-    dimensionamento desta plataforma assume por participante.
+    dimensionamento desta plataforma assume para o Gateway inteiro.
 ====
 
 .Outro caso de uso: e se o teto do Gateway tivesse de ganhar das rotas?

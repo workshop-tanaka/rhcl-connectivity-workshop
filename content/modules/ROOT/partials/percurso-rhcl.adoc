@@ -53,9 +53,9 @@ troca de mãos várias vezes.
 | xref:fase-esteira.adoc[**5 -- Da mão para a esteira**]
 | quando a segunda API chega
 | plataforma e aplicação
-| tratar a configuração da borda como código, com revisão e histórico: o
-  Dev propõe, o Infra aprova, a esteira confere e o Argo CD aplica -- e ler
-  como a mesma configuração nasce de um formulário
+| tratar a configuração da borda como código, com revisão e histórico: quem
+  propõe não aprova, a esteira confere e o Argo CD aplica -- e ler como a
+  mesma configuração nasce de um formulário
 | ~55 min, parte esperando a esteira
 
 | xref:m3-00-intro.adoc[**6 -- Operação**]

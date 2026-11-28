@@ -6,7 +6,6 @@ include::partial$numeros.adoc[]
 
 A sua trilha não passa por esta fase; ela fica no menu para a sequência do
 projeto continuar inteira. O que há nela: A mesma API em três planos,
-ifdef::catalogo[o parceiro pedindo a chave e o dono aprovando,]
 o consumo virando número no Grafana, duas versões convivendo, contextos e listas de permissão e bloqueio.
 
 [cols="3,1,2",options="header"]
@@ -16,11 +15,6 @@ o consumo virando número no Grafana, duas versões convivendo, contextos e list
 | xref:m1-02-planos.adoc[{p-planos} Nem todo cliente é igual]
 | --
 | Degustação · Básico · Intermediário · Avançado · Desenvolvedor · Operações
-ifdef::catalogo[]
-| xref:catalogo.adoc[{p-catalogo}O vizinho pede a chave]
-| ~12 min
-| Básico · Intermediário · Avançado · Desenvolvedor · Operações
-endif::[]
 | xref:m1-05-negocio.adoc[{p-negocio} Isso vira número]
 | --
 | Degustação · Básico · Intermediário · Avançado · Desenvolvedor · Operações

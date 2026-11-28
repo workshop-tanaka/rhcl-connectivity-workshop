@@ -7,7 +7,7 @@ include::partial$trilha.adoc[]
 
 Cada parte que muda estado termina devolvendo o que mudou. Quando uma parte foi
 interrompida no meio, ou você quer refazê-la do zero, o caminho de volta está
-aqui -- um bloco por parte, todos no terminal Infra, e todos seguros de rodar
+aqui -- um bloco por parte, todos no terminal, e todos seguros de rodar
 de novo: o que não existe é ignorado.
 
 Os laboratórios que sobem projeto próprio são apagados só se existirem: para
@@ -32,8 +32,8 @@ com as cotas cheias:
 bash scripts/traffic.sh reset
 ----
 
-Ele recria o `PlanPolicy` do seu ambiente com o mesmo conteúdo, e com ele os
-contadores. Os outros participantes não são afetados.
+Ele zera os contadores do Limitador, e com eles a cota do dia e a janela de
+10 segundos dos três planos.
 
 == Desfazer uma parte
 

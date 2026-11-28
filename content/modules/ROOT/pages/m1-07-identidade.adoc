@@ -85,9 +85,6 @@ endif::[]
     sub                  af24aa17-377c-447a-83ac-f33450037f0e
 ----
 
-Num ambiente de turma o usuário de teste é seu, e o nome sai com o seu usuário
-no fim (`teste-user1`, por exemplo) no lugar de `sistema-teste`.
-
 O token **carrega** a identidade. A chave de API não carrega nada -- ela é um
 identificador opaco, e quem é o dono está num `Secret` no cluster, não na
 credencial.

@@ -17,11 +17,9 @@ nada no caminho. Cada página mostra, logo abaixo do cabeçalho, em quais
 trilhas ela está. Esta página fica no menu, como *As outras trilhas*, para
 você ver o que a sua deixou de fora.
 
-A trilha é ligada por quem publica o seu guia, um comando por participante:
-numa sessão de meia hora todos recebem a Degustação; numa turma mista, cada
-um a sua. Para trocar, peça a quem conduz a sessão -- o guia é republicado
-em um minuto, com o seu ambiente intacto. Sem trilha ligada, o menu é o da
-sessão inteira, e as listas abaixo valem como roteiro.
+A trilha é ligada na publicação do guia. Neste ambiente o menu é o da sessão
+inteira, e as listas abaixo valem como roteiro: siga a ordem da sua trilha
+pelo menu, pulando o que ela deixa de fora.
 
 [NOTE]
 ====
@@ -40,11 +38,6 @@ um asterisco (*).
 ====
 
 ifdef::trilhas_links[]
-ifdef::catalogo[]
-NOTE: Neste ambiente a Fase 4 tem a parte xref:catalogo.adoc[{p-catalogo}O
-vizinho pede a chave] (~12 min, parte esperando o vizinho) nas trilhas que
-passam por ela -- todas menos a Degustação. As somas abaixo não a incluem.
-endif::[]
 
 == Abrir uma trilha
 
@@ -154,9 +147,6 @@ fundamentos com as mãos no terminal -- sem o percurso completo de um projeto.
 . xref:m1-03-precedencia.adoc[{p-precedencia} Precedência de policies] · 4 min
 . xref:m1-06-exposta.adoc[{p-exposta} De aberta a governada] · 10 min
 . xref:m1-02-planos.adoc[{p-planos} Nem todo cliente é igual] · 7 min
-ifdef::catalogo[]
-. xref:catalogo.adoc[{p-catalogo}O vizinho pede a chave] · ~12 min, parte esperando
-endif::[]
 . xref:m1-05-negocio.adoc[{p-negocio} Isso vira número] · 4 min
 . xref:m3-03-negado.adoc[{p-negado} Onde a requisição morreu] · 12 min
 . xref:99-encerramento.adoc[Encerramento] · ~5 min*
@@ -166,7 +156,7 @@ endif::[]
 **O que fica de fora, e por quê:** a Fase 1 inteira, os papéis e o
 certificado ({p-papeis} e {p-certificado}), a identidade ({p-identidade}), as
 versões, a esteira e a Fase 7. A {p-exposta} cita a {p-papeis} no seu "Antes"
-como leitura recomendada, não como estado: ela roda inteira no terminal Infra.
+como leitura recomendada, não como estado: ela roda inteira no seu terminal.
 Quem quiser a Fase 2 completa segue para a trilha Infra.
 
 [[intermediario]]
@@ -184,9 +174,6 @@ projeto: da borda à esteira, com a degradação e o alerta no fim.
 . xref:m1-06-exposta.adoc[{p-exposta} De aberta a governada] · 10 min
 . xref:m1-07-identidade.adoc[{p-identidade} Chave ou identidade] · 8 min
 . xref:m1-02-planos.adoc[{p-planos} Nem todo cliente é igual] · 7 min
-ifdef::catalogo[]
-. xref:catalogo.adoc[{p-catalogo}O vizinho pede a chave] · ~12 min, parte esperando
-endif::[]
 . xref:m1-05-negocio.adoc[{p-negocio} Isso vira número] · 4 min
 . xref:versoes.adoc[{p-versoes}Uma API, duas versões] · ~30 min
 . xref:esteira-fonte.adoc[{p-fonte}O repositório é a fonte] · 5 min
@@ -234,9 +221,6 @@ Siga o menu do início ao fim. A lista abaixo é o menu com os tempos:
 . xref:extra-dns.adoc[{p-dns}O nome também é policy (DNS)] · ~8 min
 . xref:m1-07-identidade.adoc[{p-identidade} Chave ou identidade] · 8 min
 . xref:m1-02-planos.adoc[{p-planos} Nem todo cliente é igual] · 7 min
-ifdef::catalogo[]
-. xref:catalogo.adoc[{p-catalogo}O vizinho pede a chave] · ~12 min, parte esperando
-endif::[]
 . xref:m1-05-negocio.adoc[{p-negocio} Isso vira número] · 4 min
 . xref:versoes.adoc[{p-versoes}Uma API, duas versões] · ~30 min
 . xref:extra-contextos.adoc[{p-contextos}Uma API, vários contextos] · ~25 min
@@ -317,8 +301,8 @@ certificado e do nome, e quem responde quando um componente cai.
 
 **O que fica de fora, e por quê:** a publicação da API, a identidade e a Fase 4
 inteira -- são do time da aplicação e do produto, e a plataforma já as deixa
-prontas no ambiente; a esteira (a trilha Desenvolvedor a percorre; o perfil
-Infra aparece lá como quem aprova); a {p-negado} e a {p-auditoria} (trilha
+prontas no ambiente; a esteira (a trilha Desenvolvedor a percorre; o
+Engenheiro de Plataforma aparece lá como quem aprova); a {p-negado} e a {p-auditoria} (trilha
 Operações). O "Antes" da {p-dns} cita a {p-exposta} pelo conceito -- o
 laboratório de DNS sobe o próprio projeto e a própria rota --, e o da
 {p-degrada} cita a {p-planos} pelo `429` que vai sumir -- o exercício gera as
@@ -341,9 +325,6 @@ esteira.
 . xref:m1-06-exposta.adoc[{p-exposta} De aberta a governada] · 10 min
 . xref:m1-07-identidade.adoc[{p-identidade} Chave ou identidade] · 8 min
 . xref:m1-02-planos.adoc[{p-planos} Nem todo cliente é igual] · 7 min
-ifdef::catalogo[]
-. xref:catalogo.adoc[{p-catalogo}O vizinho pede a chave] · ~12 min, parte esperando
-endif::[]
 . xref:m1-05-negocio.adoc[{p-negocio} Isso vira número] · 4 min
 . xref:versoes.adoc[{p-versoes}Uma API, duas versões] · ~30 min
 . xref:extra-contextos.adoc[{p-contextos}Uma API, vários contextos] · ~25 min
@@ -381,9 +362,6 @@ avisa, e o que responder à auditoria.
 . xref:mapa-policies.adoc[O Connectivity Link em uma página] · ~5 min
 . xref:m1-04-papeis.adoc[{p-papeis} Quem pode o quê] · 7 min
 . xref:m1-02-planos.adoc[{p-planos} Nem todo cliente é igual] · 7 min
-ifdef::catalogo[]
-. xref:catalogo.adoc[{p-catalogo}O vizinho pede a chave] · ~12 min, parte esperando
-endif::[]
 . xref:m1-05-negocio.adoc[{p-negocio} Isso vira número] · 4 min
 . xref:m3-03-negado.adoc[{p-negado} Onde a requisição morreu] · 12 min
 . xref:m3-08-tempo.adoc[{p-tempo-borda} Onde a requisição gastou o tempo] · 10 min

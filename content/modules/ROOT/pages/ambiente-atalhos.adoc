@@ -5,8 +5,8 @@ include::partial$numeros.adoc[]
 
 include::partial$trilha.adoc[]
 
-Este ambiente foi montado para ensinar em poucas horas, com uma turma
-dividindo o mesmo cluster. Para validar as funcionalidades e a solução, o
+Este ambiente foi montado para ensinar em poucas horas, num cluster que é
+só seu e que será devolvido ao fim. Para validar as funcionalidades e a solução, o
 laboratório tomou a liberdade de simplificar e de usar recursos técnicos
 próprios de laboratório, e por isso **não representa recomendações integrais
 para ambientes produtivos**. Várias escolhas daqui são **atalhos**: servem ao
@@ -23,7 +23,7 @@ TIP: Usuário, senha e endereço de cada tela ficam em xref:acessos.adoc[Seus ac
 
 | Gateway, Authorino e Limitador com uma réplica cada, sem `PodDisruptionBudget`
   e, no Authorino, sem *requests* nem *limits*
-| cabem no cluster de uma turma
+| cabem num cluster de laboratório de três nós
 | réplicas, `PodDisruptionBudget` e recursos tirados de uma medição de carga
   no seu ambiente; um dreno de nó não pode levar a única réplica
 
@@ -41,15 +41,15 @@ TIP: Usuário, senha e endereço de cada tela ficam em xref:acessos.adoc[Seus ac
 | mostrar a árvore inteira de uma requisição
 | amostragem e nível padrão: o rastreio tem custo sob carga
 
-| um cluster, uma plataforma e um Authorino e um Limitador para a turma
-  inteira
-| o laboratório é o mesmo para todos
+| um cluster, uma plataforma e um Authorino e um Limitador, e você é
+  `cluster-admin` de tudo -- o Gateway, as policies dele e as da aplicação
+| o laboratório percorre todos os papéis com uma pessoa só
 | o desenho de times e ambientes da leitura de multi-tenancy, com isolamento
-  por namespace, RBAC e, quando for o caso, clusters separados
+  por namespace, RBAC por papel (a parte {p-papeis} mostra o recorte) e,
+  quando for o caso, clusters separados
 
-| traces e painéis legíveis por quem entra na console, com filtro por
-  participante
-| sala de aula cooperativa
+| traces e painéis legíveis por quem entra na console, sem recorte
+| uma pessoa, um cluster
 | RBAC por time e isolamento de leitura
 
 | senhas no guia, chaves descartáveis, entrada pelo router do OpenShift em

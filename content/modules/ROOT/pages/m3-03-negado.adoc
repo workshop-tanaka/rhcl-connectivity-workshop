@@ -87,13 +87,11 @@ endif::[]
 ifdef::foco_rhcl[]
 [NOTE]
 ====
-**Aqui entraria o Service Mesh.** A estação 5 é dele: o proxy do Service Mesh
-ao lado de um serviço recusando a chamada de outro. Neste ambiente esse proxy
-não existe, e o script mostra
-o que isso significa -- os dois serviços são atendidos, sem ninguém perguntar
-quem chama. As outras cinco estações são da borda, e valem aqui inteiras. A
-xref:papel-ossm.adoc[leitura sobre o papel do Service Mesh] diz o que ele
-acrescentaria.
+**A estação 5 é do Service Mesh.** É o proxy ao lado de um serviço recusando
+a chamada de outro -- e ele está no seu cluster: os serviços do `travel-agency`
+rodam com sidecar, e o script percorre a estação como as outras cinco. As
+demais são da borda. A xref:papel-ossm.adoc[leitura sobre o papel do Service
+Mesh] diz o que mais ele faz, além dessa recusa.
 ====
 endif::[]
 
@@ -242,8 +240,7 @@ ifdef::foco_rhcl[]
 bash scripts/negado.sh 5
 ----
 
-Nesta sessão não há Service Mesh, e a saída diz isso: os dois serviços são
-atendidos. O texto abaixo descreve a estação como ela é **com** o Service Mesh.
+A mesma chamada sai de dois serviços diferentes, e só um deles é atendido.
 
 endif::[]
 
@@ -295,19 +292,11 @@ Traduzindo: a regra **está escrita corretamente** e foi aceita -- e **não
 está valendo**, porque outra, mais específica, a substitui. O próprio status
 diz o nome de quem a substituiu.
 
-ifndef::area[]
 Se a lista trouxer também `ingress-gateway/pega-tudo-421`, é uma rota da
 plataforma: ela responde `421` aos nomes que chegam ao Gateway sem serem da
 API -- o navegador reaproveita a conexão de um endereço para outro -- e, como
 toda rota do `prod-web`, tem `AuthPolicy` própria. Por isso ela também sobrepõe
 o nega-tudo.
-endif::[]
-ifdef::area[]
-A lista traz também as rotas dos colegas da área `{area}`, cada uma com o
-namespace de quem a escreveu: o nega-tudo é o do Gateway da área,
-`gw-area-deny-all`, e toda rota presa a ele que tem `AuthPolicy` própria o
-sobrepõe na própria rota. A sua é uma delas; a estação continua sendo a mesma.
-endif::[]
 
 É o mesmo princípio de qualquer sistema de permissões: a regra específica
 vence a regra ampla. O que engana é que o arquivo que você abre está certo;

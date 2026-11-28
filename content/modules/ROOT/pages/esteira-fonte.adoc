@@ -13,6 +13,19 @@ include::partial$trilha.adoc[]
 funcionando. É a `PlanPolicy` dela que a esteira passa a aplicar.
 ====
 
+[WARNING]
+.Esta fase depende da esteira
+====
+Os comandos desta fase pressupõem a **esteira**: a pasta `esteira/` num
+projeto do GitLab do cluster, a Application `esteira-local` no Argo CD e a
+conferência no namespace `esteira-ci`. O cluster dedicado ainda não a
+provisiona -- `bash scripts/esteira.sh estado` responde que a Application não
+existe. Até isso existir, leia a fase como o desenho do caminho de uma mudança;
+o GitLab ({repo_policies}[o repositório de policies^]), o Argo CD e o OpenShift
+Pipelines (a pipeline `valida-policies`, em `travel-agency`) estão no seu
+cluster.
+====
+
 Nesta parte você não muda nada. Só lê: o que a esteira aplica, de onde, e se o
 que está no cluster é o que está no Git.
 
@@ -41,7 +54,7 @@ esta fase muda: a partir de agora o arquivo, num repositório, é a fonte.
 
 == Passo 1 -- o que a esteira está aplicando
 
-[source,bash,role="execute perfil-dev"]
+[source,bash,role="execute"]
 ----
 bash scripts/esteira.sh estado
 ----
@@ -56,16 +69,15 @@ bash scripts/esteira.sh estado
       PlanPolicy/travels-plans  Synced
 ----
 
-**O que isso diz:** o Argo CD lê **uma pasta** do **seu** repositório, num
+**O que isso diz:** o Argo CD lê **uma pasta** de **um** repositório, num
 branch. As duas linhas de commit são iguais e a seguinte diz `Synced`: o que
 está no cluster é o que está no Git. Os seus identificadores de commit são
 outros.
 
 ifeval::["{argocd_url}" != ""]
 **Ou pela console web, no lugar do terminal:** a mesma resposta, na tela do Argo CD --
-a sua Application {argocd_url}/applications/openshift-gitops/esteira-{user}[`esteira-{user}`^]
-(abre em aba nova). A tela mostra só a sua esteira, e só para ler:
-sincronizar continua sendo pelo Git.
+a Application {argocd_url}/applications/openshift-gitops/esteira-local[`esteira-local`^]
+(abre em aba nova). A tela é para ler: sincronizar continua sendo pelo Git.
 
 .Figura: a sua Application no Argo CD, com ① *Synced*: o cluster bate com o Git, e as duas policies da esteira penduradas nela -- edição 1.0; clique para ampliar
 image::capturas/5-1-argo-synced.png[A Application esteira no Argo CD com o status Synced marcado,360,link=self,window=_blank]
@@ -74,9 +86,8 @@ image::capturas/5-1-argo-synced.png[A Application esteira no Argo CD com o statu
 [%collapsible]
 ====
 . Abra o link acima e clique em *Log in via OpenShift*.
-. Entre com o seu login da console, Infra ou Dev (os dois estão em
-  xref:acessos.adoc[Seus acessos]).
-. A Application `esteira-{user}` abre com três quadros no alto. *Sync
+. Entre com o seu login da console (está em xref:acessos.adoc[Seus acessos]).
+. A Application `esteira-local` abre com três quadros no alto. *Sync
   status* diz `Synced to main (...)`: o identificador entre parênteses é o
   mesmo da linha `commit aplicado` do terminal, e `Synced` é o mesmo
   "cluster x Git".
@@ -86,20 +97,15 @@ image::capturas/5-1-argo-synced.png[A Application esteira no Argo CD com o statu
   que está valendo sem que haja o que aplicar.
 . A árvore mostra o que a pasta declara: a `PlanPolicy travels-plans`, e
   depois da fase, o que você acrescentar.
-. Sem passar por ela: no menu da esquerda, *Applications* lista as
-  Applications que você pode ler -- só a sua.
-. *User Info*, no menu da esquerda, diz com qual perfil você entrou.
-. Para trocar de perfil, o *Log out* do Argo CD não basta: ele encerra só a
-  sessão do Argo CD, e o *Log in via OpenShift* reaproveita a da console --
-  você volta com o mesmo usuário, sem senha. Saia também da console do
-  OpenShift (o seu nome, no canto superior direito, *Log out*) e entre de
-  novo pelo link.
+. Sem passar por ela: no menu da esquerda, *Applications* lista todas as
+  Applications do cluster -- as do golden path (`rhcl-golden-path`,
+  `rhcl-travel`, `rhcl-samples`) e a da esteira.
 ====
 endif::[]
 
 == Passo 2 -- o que há na pasta
 
-[source,bash,role="execute perfil-dev"]
+[source,bash,role="execute"]
 ----
 grep -v '^#' esteira/kustomization.yaml
 git log --oneline -3 -- esteira
@@ -131,8 +137,8 @@ image::capturas/5-1-gitlab-commits-esteira.png[A lista de commits da pasta estei
 .Navegando, passo a passo
 [%collapsible]
 ====
-. Abra o link acima. Na tela de login do GitLab, clique em *Entrar com o
-  usuario do console* e use o seu login da console, Infra ou Dev.
+. Abra o link acima. Na tela de login do GitLab, clique em **Keycloak** e use
+  a persona `{usuario_persona}` (está em xref:acessos.adoc[Seus acessos]).
 . A lista é a mesma do `git log --oneline -3 -- esteira`, do commit mais
   recente para o mais antigo: o identificador curto, a mensagem, o autor e a
   data.
@@ -146,7 +152,7 @@ endif::[]
 
 == Passo 3 -- o que a esteira já aplicou
 
-[source,bash,role="execute perfil-dev"]
+[source,bash,role="execute"]
 ----
 bash scripts/esteira.sh historico
 ----
@@ -163,19 +169,21 @@ linha desta lista, e o commit dela diz quem mudou e por quê.
 .O que você pode fazer com a esteira, e o que não pode
 [%collapsible]
 ====
-Você **lê** a sua esteira, e só a sua. Não a edita: quem edita a esteira troca
-a cerca que a segura (ver xref:fase-esteira.adoc[a cerca da esteira]).
+Quem usa a esteira a **lê**, e não a edita: quem edita a esteira troca a
+cerca que a segura (ver xref:fase-esteira.adoc[a cerca da esteira]).
 
-[source,bash,role="execute perfil-dev",subs="attributes+"]
+[source,bash,role="execute",subs="attributes+"]
 ----
-oc auth can-i get applications.argoproj.io/esteira-{user} -n openshift-gitops
-oc auth can-i patch applications.argoproj.io/esteira-{user} -n openshift-gitops
+oc auth can-i get applications.argoproj.io/esteira-local -n openshift-gitops
+oc auth can-i patch applications.argoproj.io/esteira-local -n openshift-gitops
 oc auth can-i list applications.argoproj.io -n openshift-gitops
 ----
 
-`yes`, `no`, `no`.
+No seu cluster as três respostas são `yes`: você é `cluster-admin`. Numa
+plataforma com vários times, quem usa a esteira responde `yes`, `no`, `no` --
+lê a Application dele, não a edita, e não lista as dos outros.
 
-O `oc auth can-i` mede a permissão do Kubernetes, que é a que o `esteira.sh`
-usa. A tela do Argo CD segue a RBAC do próprio Argo CD, que o `can-i` não
-enxerga -- e lá, também, você só lê a sua esteira.
+O `oc auth can-i` responde pela permissão do Kubernetes, que é a que o
+`esteira.sh` usa. A tela do Argo CD segue a RBAC do próprio Argo CD, que o
+`can-i` não enxerga.
 ====

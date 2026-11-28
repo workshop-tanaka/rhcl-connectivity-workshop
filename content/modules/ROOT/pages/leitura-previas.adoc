@@ -58,8 +58,8 @@ O plugin de console do Connectivity Link (*Policy Topology*, *API Products*,
 
 | **Autenticação por certificado X.509** na `AuthPolicy`
 | o Extra xref:extra-parceiro-certificado.adoc[Parceiro com certificado] -- com
-  a ressalva: no Gateway nativo desta sessão, o `x509` puro não enxerga
-  o certificado, e o caminho é o cabeçalho que o Gateway escreve
+  a ressalva: na 1.4 o `x509` puro não enxerga o certificado, e o caminho é
+  o cabeçalho que o Gateway escreve
 
 | **Plugin de console** do Connectivity Link: catálogo de APIs, chaves e
   *Policy Topology* na console do OpenShift (GA)
@@ -116,8 +116,9 @@ O plugin de console do Connectivity Link (*Policy Topology*, *API Products*,
 |===
 
 A 1.5 também muda o provedor do Gateway recomendado: as notas citam o
-OpenShift Service Mesh 3.4. Esta sessão roda sobre o Gateway API nativo do
-OpenShift, e a xref:leitura-instalacao.adoc[Fase 1] diz como. O que uma
+OpenShift Service Mesh 3.4. Esta sessão roda sobre o OpenShift Service Mesh 3,
+com o Gateway de classe `istio`, e a xref:leitura-instalacao.adoc[Fase 1] diz
+como. O que uma
 mudança de versão faria com este material está na
 xref:planejamento-provas.adoc[Fase 8] e no aviso de versões da
 xref:index.adoc[abertura].

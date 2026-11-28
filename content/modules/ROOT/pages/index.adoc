@@ -36,10 +36,9 @@ endif::[]
 ifndef::foco_rhcl[]
 == Como o workshop está organizado
 
-Dois módulos para percorrer, o 1 e o 3, cada um com uma introdução própria e
-partes numeradas. O 2 está em preparação: as páginas dele ficam no guia para
-leitura, mas este ambiente não tem o Service Mesh para executá-las. O 4 e o 5
-estão anunciados como "em breve".
+Cinco módulos para percorrer, do 1 ao 5, cada um com uma introdução própria e
+partes numeradas. O 4 depende da camada do Service Interconnect, uma camada
+opcional do ambiente que o pedido liga.
 Cada um tem um produto protagonista -- a
 xref:fronteiras.adoc[página das fronteiras] explica a divisão. Dá para
 fazer na ordem, ou escolher pelo que interessa ao seu dia.
@@ -57,26 +56,25 @@ fazer na ordem, ou escolher pelo que interessa ao seu dia.
 | xref:m2-00-intro.adoc[**2** — Service Mesh: a fronteira de dentro]
 | proteger o tráfego **entre** os serviços, promover uma versão nova ao vivo,
   distinguir os dois `503` de uma falha no outro lado, e saber onde o mTLS termina
-| em preparação
+| ~26 min
 
 | xref:m3-00-intro.adoc[**3** — Observar e diagnosticar as duas fronteiras]
 | seguir uma requisição salto a salto, dizer em qual de seis lugares uma recusa
   morreu, prever o que o tráfego faz quando a plataforma falha, e auditar o
-  próprio rastro. As partes {p-rastreavel} e {p-trace} dependem do Service
-  Mesh e ficam para leitura enquanto ele está em preparação
+  próprio rastro
 | ~33 min
 
 | xref:m4-00-intro.adoc[**4** — Service Interconnect: o que não mora aqui]
 | alcançar uma dependência que não roda no cluster, sem VPN e sem expor nada,
   e saber o que o túnel protege
-| em breve
+| ~30 min, com a camada do Service Interconnect
 
 | xref:m5-00-intro.adoc[**5** — O caminho pavimentado]
 | publicar, assinar e evoluir uma API por formulário e pull request, com o
   Developer Hub e o GitOps
-| em breve
+| com o Developer Hub e o GitLab do cluster
 
-| xref:extras.adoc[**Extras**] — xref:extra-grpc.adoc[gRPC], xref:extra-postman.adoc[Postman], xref:extra-parceiro-certificado.adoc[Parceiro com certificado], xref:extra-tokens-ia.adoc[Limite por token (IA)], xref:extra-bookinfo.adoc[Uma aplicação, duas fronteiras] (em preparação), xref:extra-dns.adoc[O nome também é policy (DNS)], xref:extra-contextos.adoc[Uma API, vários contextos], xref:extra-listas.adoc[Listas de permissão e bloqueio], xref:extra-saida.adoc[A saída também é borda], e as leituras sobre xref:leitura-waf.adoc[WAF] e xref:leitura-websocket.adoc[WebSocket]
+| xref:extras.adoc[**Extras**] — xref:extra-grpc.adoc[gRPC], xref:extra-postman.adoc[Postman], xref:extra-parceiro-certificado.adoc[Parceiro com certificado], xref:extra-tokens-ia.adoc[Limite por token (IA)], xref:extra-bookinfo.adoc[Uma aplicação, duas fronteiras], xref:extra-dns.adoc[O nome também é policy (DNS)], xref:extra-contextos.adoc[Uma API, vários contextos], xref:extra-listas.adoc[Listas de permissão e bloqueio], xref:extra-saida.adoc[A saída também é borda], e as leituras sobre xref:leitura-waf.adoc[WAF] e xref:leitura-websocket.adoc[WebSocket]
 | opcionais, em qualquer ordem e a qualquer momento
 | ~75 min
 |===
@@ -124,7 +122,7 @@ por onde começar:
 | se o seu dia é | comece por
 
 | segurança, ou plataforma
-| Módulo 1, e depois a leitura da parte {p-leste} (em preparação) -- a chave de API abre a porta da rua, não o cofre
+| Módulo 1, e depois a parte {p-leste} -- a chave de API abre a porta da rua, não o cofre
 
 | operação, suporte ou SRE
 | Módulo 3 inteiro, em especial a parte {p-negado}, que é diagnóstico de chamado

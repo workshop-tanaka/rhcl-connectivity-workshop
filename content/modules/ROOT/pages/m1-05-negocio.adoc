@@ -87,9 +87,9 @@ teste aparece isolado: {grafana_url}/d/rhcl-negocio-parceiros[Consumo por parcei
 image::capturas/4-2-grafana-parceiros.png[A tabela de consumo por parceiro com a linha do trafego de teste marcada,360,link=self,window=_blank]
 
 Cada linha é um parceiro, e o nome vem da chave que ele usou: o que sai do
-terminal entra como `sistema-teste`, e cada portal entra com a chave dele. Se
-houver outros ambientes no mesmo cluster, os parceiros deles aparecem na mesma
-tabela, com zero -- a tabela é da plataforma, não do seu projeto.
+terminal entra como `sistema-teste`, e cada parceiro entra com a chave dele.
+Um parceiro que ainda não chamou aparece com zero: a tabela é da plataforma, e
+lista toda chave que ela conhece.
 
 .E quanto essa camada custa?
 [%collapsible]
@@ -116,9 +116,10 @@ O número que costuma surpreender: **os sidecars reservam mais CPU que todo o
 resto somado**. O custo da plataforma é o Service Mesh, não o gateway.
 endif::[]
 ifdef::foco_rhcl[]
-Nesta sessão não há Service Mesh, e os painéis dele ficam vazios. O que pesa
-aqui são os pods de `Gateway`: um por `Gateway`, entre 300 e 370 MiB cada, com as
-policies carregadas.
+O número que costuma surpreender: **os proxies do Service Mesh, um ao lado
+de cada serviço do `travel-agency`, reservam mais CPU que todo o resto
+somado**. O custo da plataforma é o Service Mesh, não o gateway. Os pods de
+`Gateway` ficam entre 300 e 370 MiB cada, com as policies carregadas.
 endif::[]
 
 Duas leituras cuidadosas, que estão na tela: reserva e uso são coisas
