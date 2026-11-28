@@ -123,8 +123,8 @@ bash scripts/trace.sh url
 
 Na tela, ① a instância é `tracing-system / tempo` e o tenant é `dev`; a
 consulta (② *Run query*) é TraceQL, `{ span.hostname = "{api_host}" }`, e traz
-só as suas chamadas. Cada linha da lista é um trace; ③ abra um de `13 spans`
-(passou, ou levou `429`) e um de `7 spans` (levou `401`): a diferença é o
+só as suas chamadas. Cada linha da lista é um trace; ③ abra um de `8 spans`
+(passou) ou de `9 spans` (levou `429`) e um de `6 spans` (levou `401`): a diferença é o
 Limitador. A linha `tela:` que o `trace.sh` imprime abre o trace daquela
 chamada direto.
 
