@@ -121,7 +121,10 @@ saiu; o que era conteúdo ficou.
   `repo_esteira`. **Armadilha achada no cluster dedicado:** o
   application-controller do Argo do RHDP vem com 2Gi e ficou 40 min sem Ready;
   o Job agora aplica o patch da turma (CSV fora do cache + 4Gi). As cinco
-  páginas estão sendo reescritas com os nomes novos (em curso).
+  páginas da Fase 5 foram reescritas com os nomes novos e em formato workshop
+  (`45b8544`): clone em `~/ambiente`, editar o silver, push direto recusado,
+  MR, aprovar como plat-eng, `espera` em 13 s, desvio e revert em 4 s,
+  desafios com o 405 do Developer e o MR fora de `esteira/` recusado.
 - [ ] **2.7 leitura-governanca reescrita em parte**: a seção das regras de
   admissão (VAP `rhcl-tenant-tetos`) era a camada da turma e a demo não tem
   nenhuma VAP; virou "o que uma plataforma compartilhada governa sobre cada
