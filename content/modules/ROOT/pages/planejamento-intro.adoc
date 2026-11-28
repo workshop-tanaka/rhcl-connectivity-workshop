@@ -1,6 +1,12 @@
 include::partial$numeros.adoc[]
+ifdef::foco_rhcl[]
 = Fase 8 — Antes de decidir
 :navtitle: O que muda nesta fase
+endif::[]
+ifndef::foco_rhcl[]
+= Planejamento — antes de decidir
+:navtitle: O que muda neste bloco
+endif::[]
 
 **Leitura · ~5 min · nada roda no terminal**
 
