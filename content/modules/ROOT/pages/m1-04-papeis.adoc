@@ -174,6 +174,17 @@ que o status mostrou na parte xref:m1-03-precedencia.adoc[{p-precedencia}].
 Precedência sem privilégio: o desenvolvedor governa o que é dele e não alcança
 o que não é, e quem recusa é o cluster.
 
+== Na console
+
+A mesma matriz, na tela. Abra {openshift_console_url}/kuadrant/policies/ns/travel-agency[as policies do projeto^]
+com o seu login de admin: a `AuthPolicy` da rota, a `RateLimitPolicy` e o
+`PlanPolicy`, as três *Enforced*. Um login de desenvolvedor veria a mesma
+lista e, ao tentar editar a policy do Gateway, a recusa explicada, em vez de
+um botão escondido: a regra do terminal, aplicada à tela.
+
+.Figura: as policies do projeto na console, com ① a `AuthPolicy` da rota; as três *Enforced* -- captura da edição 1.0; clique para ampliar
+image::capturas/2-3-console-policies.png[A lista de policies do projeto na console com a AuthPolicy marcada,360,link=self,window=_blank]
+
 == Evidência
 
 [source,bash,role="execute"]
