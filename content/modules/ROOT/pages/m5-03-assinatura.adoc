@@ -1,11 +1,8 @@
 include::partial$numeros.adoc[]
 = {p-assinatura} Assinar é um merge request
 :navtitle: {p-assinatura} Assinar é um merge request
-:page-trilhas: Avançado · Desenvolvedor
 
 **Prática · ~15 min · muda estado**
-
-include::partial$trilha.adoc[]
 
 [WARNING.antes]
 ====
@@ -89,6 +86,9 @@ request**.
 Clique em **Review** e **Create**. O template não cria repositório nenhum:
 ele abre um **merge request** no repositório da API, e devolve o link.
 
+.Figura: a seção *Quem esta pedindo* do template 2, com ① o consumidor `globex-travel` e ② o plano `free`, um dos que o passo 1 listou -- captura da edição 1.3; clique para ampliar
+image::capturas/m5-3-rhdh-template-form.png[A secao Quem esta pedindo do template de assinatura, preenchida,360,link=self,window=_blank]
+
 .Opcional: pedir com a identidade do consumidor
 [%collapsible]
 ====
@@ -169,6 +169,17 @@ Leia o corpo do merge request também: o caso de uso e o contato que o
 formulário pediu estão lá. É o que quem aprova lê antes de decidir -- e é
 isso que o botão **Merge** aceita. Clique nele.
 
+[NOTE]
+====
+O corpo do merge request e o cabeçalho do arquivo ainda dizem *"crie o
+Secret antes do merge"* e *"o Secret não está neste arquivo"*. É texto de uma
+versão anterior do template: role o arquivo e o `Secret` está lá, logo abaixo
+do `APIKey`. Não crie nada à mão.
+====
+
+.Figura: a aba *Changes* do merge request, com ① o branch `subscription-globex-travel-free` e ② o único arquivo novo, `consumers/globex-travel-free.yaml` -- captura da edição 1.3; clique para ampliar
+image::capturas/m5-3-gitlab-mr-changes.png[A aba Changes do merge request de assinatura no GitLab com o arquivo consumers/globex-travel-free.yaml,360,link=self,window=_blank]
+
 **O que isso diz:** o acesso a uma API passou a ter pedido, aprovador e
 histórico. Quem quiser saber, daqui a um ano, por que `globex-travel` tem uma
 chave `free` em `reservas`, abre este merge request.
@@ -240,8 +251,13 @@ endif::[]
 ifeval::["{openshift_console_url}" == ""]
 No menu da console do OpenShift, **Connectivity Link → API Key Approvals**:
 endif::[]
-o pedido de `globex-travel` está na fila, com o caso de uso que você escreveu.
-Aprove-o.
+o pedido de `globex-travel` está na fila, com o caso de uso que você escreveu
+e o plano com a cota diária que a `PlanPolicy` declara. No menu **⋮** da
+linha, **Approve**, e confirme no diálogo: o status passa a *Active* e o aviso
+*API key approved successfully* aparece no alto.
+
+.Figura: *API Key Approvals* com ① o projeto `reservas` no seletor e ② o menu de ações do pedido de `globex-travel`, ainda *Pending* -- captura da edição 1.3; clique para ampliar
+image::capturas/m5-3-console-approvals.png[A fila API Key Approvals do projeto reservas com o pedido de globex-travel pendente,360,link=self,window=_blank]
 
 Ao aprovar, o controlador do Connectivity Link cunha um **segundo** `Secret`
 para este pedido, com o plano gravado em **anotação**
@@ -257,9 +273,9 @@ oc get secret -n kuadrant-system -l devportal.kuadrant.io/apiproduct=reservas -o
 
 [source,text]
 ----
-NAME                                    PLAN-LABEL   PLAN-ANNOTATION
-apikey-globex-travel-reservas           free         <none>
-devportal-...                           <none>       free
+NAME                                                             PLAN-LABEL   PLAN-ANNOTATION
+apikey-globex-travel-reservas                                    free         <none>
+devportal-kuadrant-system-globex-travel-reservas-free-...        <none>       free
 ----
 
 **O que isso diz:** dois emissores, dois lugares para o plano. A `PlanPolicy`

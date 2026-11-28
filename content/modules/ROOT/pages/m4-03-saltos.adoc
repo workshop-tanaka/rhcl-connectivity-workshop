@@ -1,13 +1,10 @@
 include::partial$numeros.adoc[]
 = {p-saltos} Salto a salto, o que está cifrado
 :navtitle: {p-saltos} Salto a salto, o que está cifrado
-:page-trilhas: Avançado · Infra
 
 **Prática · ~8 min · não muda estado**
 
 **Para quem:** Segurança e Engenheiro de Plataforma -- onde "temos mTLS" é verdade, e onde deixa de ser.
-
-include::partial$trilha.adoc[]
 
 [WARNING.antes]
 ====

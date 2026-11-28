@@ -1,13 +1,10 @@
 include::partial$numeros.adoc[]
 = {p-link} Dois sites, um link de saída
 :navtitle: {p-link} Dois sites, um link de saída
-:page-trilhas: Avançado · Infra
 
 **Prática · ~8 min · não muda estado**
 
 **Para quem:** Arquitetura, Segurança e quem cuida de rede -- a conversa sobre firewall.
-
-include::partial$trilha.adoc[]
 
 [WARNING.antes]
 ====

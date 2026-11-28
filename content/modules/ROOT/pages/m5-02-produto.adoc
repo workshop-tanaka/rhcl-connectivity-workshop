@@ -1,11 +1,8 @@
 include::partial$numeros.adoc[]
 = {p-produto} A API nasce pronta
 :navtitle: {p-produto} A API nasce pronta
-:page-trilhas: Avançado · Desenvolvedor
 
 **Prática · ~20 min, parte deles esperando · muda estado**
-
-include::partial$trilha.adoc[]
 
 [WARNING.antes]
 ====
@@ -89,7 +86,10 @@ campo vira; aqui, o que preencher:
 | `reservas`
 
 | *Descricao*
-| o que vier -- aparece no catálogo e no produto
+| o que vier, **sem dois-pontos** -- aparece no catálogo e no produto. O texto
+  entra sem aspas no `catalog-info.yaml`; um `:` no meio quebra o YAML, e o
+  último passo do template (registrar no catálogo) falha com *400 Bad
+  Request*, embora o projeto e a `Application` nasçam normalmente
 
 | *Dono*
 | deixe o padrão (`platform-team`)
@@ -137,10 +137,11 @@ campo vira; aqui, o que preencher:
 | marcado -- é o que a parte {p-v2} vai usar
 
 .3+| **Repositorio e GitOps**
-| *Destino* (host, owner, repositório)
-| o rótulo da seção diz *Destino no GitHub*, mas o host é o GitLab deste
-  ambiente e o owner já vem travado em `rhcl/apis`; no repositório, **o mesmo
-  nome do serviço**: `reservas`
+| *Destino no GitLab* (host, owner, repositório)
+| o host é o GitLab deste ambiente e o owner já vem travado em `rhcl/apis`;
+  no repositório, **o mesmo nome do serviço**: `reservas`. (Em ambientes
+  publicados antes da edição 1.3 o rótulo diz *Destino no GitHub*; o host
+  continua sendo o GitLab)
 
 | diálogo *Login Required*
 | ao entrar nesta seção, o Developer Hub abre o diálogo **Login Required →
@@ -150,9 +151,9 @@ campo vira; aqui, o que preencher:
   rhcl-portal**. É com o seu token que o projeto vai nascer
 
 | *Como o cluster recebe estes manifestos*
-| **ApplicationSet descobre pelo topic (nada a aplicar)** -- o rótulo ainda
-  fala em *topic*; o que adota é estar no grupo `rhcl/apis`, como o passo 4
-  mostra
+| **ApplicationSet descobre pelo grupo rhcl/apis (nada a aplicar)** -- em
+  ambientes anteriores à edição 1.3 a opção se chama *descobre pelo topic*; é
+  a mesma, e o que adota é estar no grupo, como o passo 4 mostra
 |===
 
 .Figura: a seção *O produto (Connectivity Link)* do formulário, com ① a emissão de chave manual e ② a leitura defensiva do plano -- captura da edição 1.3; clique para ampliar
@@ -217,8 +218,9 @@ git clone -q {gitlab_url}/rhcl/apis/$API.git /tmp/$API && ls /tmp/$API /tmp/$API
 README.md  catalog-info.yaml  consumers  docs  gitops  manifests  mkdocs.yml  openapi.yaml  verify.sh
 
 /tmp/reservas/manifests:
-00-namespace.yaml  11-deployment.yaml  20-httproute.yaml  30-authpolicy.yaml  40-apiproduct.yaml  51-authorizationpolicy.yaml  53-virtualservice.yaml
-01-podmonitor.yaml  12-service.yaml  21-route.yaml  31-planpolicy.yaml  50-peerauthentication.yaml  52-destinationrule.yaml  kustomization.yaml
+00-namespace.yaml      11-deployment.yaml  21-route.yaml       40-apiproduct.yaml          52-destinationrule.yaml
+01-podmonitor.yaml     12-service.yaml     30-authpolicy.yaml  50-peerauthentication.yaml  53-virtualservice.yaml
+10-serviceaccount.yaml 20-httproute.yaml   31-planpolicy.yaml  51-authorizationpolicy.yaml kustomization.yaml
 ----
 
 **O que isso diz:** é a árvore da leitura {p-colheita}, agora com o seu nome e
@@ -269,6 +271,9 @@ ifeval::["{argocd_url}" != ""]
 repositório declarou, cada um com o estado do sync.
 endif::[]
 
+.Figura: a `Application` `reservas` no Argo CD, com ① *Healthy*, ② *Synced* ao commit do repositório e ③ a árvore de recursos (namespace, Service, Deployment, APIProduct, PlanPolicy, HTTPRoute...) -- captura da edição 1.3; clique para ampliar
+image::capturas/m5-2-argo-synced.png[A Application reservas no Argo CD, Healthy e Synced, com a arvore de recursos,360,link=self,window=_blank]
+
 **O que isso diz:** a `Application` tem o nome do repositório, e a condição de
 adoção foi **estar no grupo** `rhcl/apis` -- que o formulário já travava. Não
 havia nada a lembrar.
@@ -314,6 +319,9 @@ ifeval::["{openshift_console_url}" != ""]
 aba nova): a `AuthPolicy`, a `PlanPolicy` e a `RateLimitPolicy` que o
 operador gerou dela, as três *Enforced*.
 endif::[]
+
+.Figura: Connectivity Link → Policies com ① o projeto `reservas` e ② as três policies *Enforced* -- a `RateLimitPolicy` `reservas-plans` não está no repositório: o operador a gerou da `PlanPolicy` -- captura da edição 1.3; clique para ampliar
+image::capturas/m5-2-console-policies.png[A pagina Policies da console com AuthPolicy, RateLimitPolicy e PlanPolicy de reservas Enforced,360,link=self,window=_blank]
 
 == Passo 6 -- a API responde, e responde fechada
 

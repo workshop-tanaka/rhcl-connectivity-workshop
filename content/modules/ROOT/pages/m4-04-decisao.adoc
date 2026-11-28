@@ -1,13 +1,10 @@
 include::partial$numeros.adoc[]
 = {p-decisao} Quando é a resposta certa, e quando não é
 :navtitle: {p-decisao} Quando é a resposta certa
-:page-trilhas: Avançado · Infra
 
 **Prática · ~8 min · muda estado e desfaz no fim**
 
 **Para quem:** Arquitetura e quem decide -- a conversa de antes do desenho.
-
-include::partial$trilha.adoc[]
 
 [WARNING.antes]
 ====
@@ -155,12 +152,10 @@ três pede mudança na aplicação. A troca de desenho que você acabou de fazer
 duas direções foi uma variável de ambiente e uma réplica -- e a prova de que
 o tráfego mudou de caminho veio de um contador, não de um `Ready`.
 
-== Você concluiu o {m4}
+== Para ir além
 
 Os três produtos do workshop, numa requisição só, estão na
-xref:fronteiras.adoc[página das três fronteiras]; a leitura
-xref:papel-rhsi.adoc[sobre o papel do Service Interconnect] resume esta
-sessão em quatro minutos, para quem veio só por ela. O
+xref:fronteiras.adoc[página das três fronteiras]. O
 xref:m5-00-intro.adoc[{m5}] mostra a mesma API nascendo pelo caminho que a
 plataforma oferece, e o xref:99-encerramento.adoc[Encerramento] fecha o
 workshop.

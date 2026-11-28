@@ -1,11 +1,8 @@
 include::partial$numeros.adoc[]
 = {p-portal} O catálogo sabe o que existe
 :navtitle: {p-portal} O catálogo sabe o que existe
-:page-trilhas: Avançado · Desenvolvedor
 
 **Prática, na console · ~8 min · não muda estado; a seção final, opcional, limpa o que o trecho criou**
-
-include::partial$trilha.adoc[]
 
 [WARNING.antes]
 ====
@@ -35,11 +32,21 @@ No Developer Hub, **Catalog**, procure por `reservas`. Abra o *Component*
 `reservas` (tipo *service*).
 
 * No card **About**: o dono (`platform-team`), o ciclo de vida
-  (`experimental`) e os links -- *Endpoint* (a API no `prod-web`) e *Planos
-  (PlanPolicy)*, que abre o `31-planpolicy.yaml` no GitLab.
-* Em **Relations**: `providesApis` → `reservas-api`, e `dependsOn` →
-  `prod-web`, o Gateway compartilhado. Não é enfeite de grafo: é o que faz a
-  pergunta *"o que mais está atrás do `prod-web`?"* ter resposta na tela.
+  (`experimental`) e, acima, os **Links** -- *Endpoint* (a API no `prod-web`)
+  e *Planos (PlanPolicy)*, que abre o `31-planpolicy.yaml` no GitLab. Ao lado,
+  o card **Conectividade** lista as policies do Connectivity Link que
+  alcançam esta API: autenticação e limite de uso (*rota vence · +1*: a da
+  rota prevalece sobre a do Gateway), TLS e DNS.
+* Na aba **Dependencies**: `dependsOn` → *Gateway prod-web*, o Gateway
+  compartilhado, e `providesApi` → `reservas-api`. Não é enfeite de grafo: é
+  o que faz a pergunta *"o que mais está atrás do `prod-web`?"* ter resposta
+  na tela.
+
+.Figura: o *Component* `reservas`, com ① os links *Endpoint* e *Planos (PlanPolicy)*, ② dono e ciclo de vida no card *About* e ③ o card *Conectividade*, com as policies que alcançam a API -- captura da edição 1.3; clique para ampliar
+image::capturas/m5-5-rhdh-component.png[A pagina do Component reservas no Developer Hub com os links, o About e o card Conectividade,360,link=self,window=_blank]
+
+.Figura: a aba *Dependencies* do mesmo Component: *Gateway prod-web* em *Depends on resources* e `reservas-api` em *Provided APIs* -- captura da edição 1.3; clique para ampliar
+image::capturas/m5-5-rhdh-dependencies.png[A aba Dependencies do Component reservas, com o Gateway prod-web e a API reservas-api,360,link=self,window=_blank]
 * A aba **Kubernetes** mostra a cadeia inteira -- pods, `Service`,
   `Deployment` e os objetos de policy (`HTTPRoute`, `AuthPolicy`,
   `PlanPolicy`) --, porque todos nasceram com o mesmo rótulo `app: reservas`.
@@ -54,32 +61,51 @@ está lendo. Nada aqui foi digitado no portal.
 
 == Tela 2 -- a mesma API, duas vezes
 
-Ainda na busca por `reservas`, há **duas** entidades do tipo *API*:
+A mesma API existe em dois lugares, e são duas perguntas diferentes:
 
 [cols="1,2,2",options="header"]
 |===
-| entidade | de onde nasce | o que traz
+| onde | de onde nasce | o que traz
 
-| `reservas-api`
+| **Catalog → APIs**: a entidade `reservas-api`
 | do repositório (`catalog-info.yaml` + `openapi.yaml`)
-| a API como **código**: o contrato versionado, com a aba *Definition*. Existe
-  mesmo com o cluster desligado
+| a API como **código**: o contrato versionado, com a aba *Definition*, e em
+  *Providers* o Component `reservas`. Existe mesmo com o cluster desligado
 
-| `reservas`
-| do cluster: o plugin do Connectivity Link ingere o `APIProduct`
-| a API como **produto**: as abas *API Keys* e *API Product Info*, os planos
-  descobertos da `PlanPolicy` e o fluxo de aprovação de chave
+| **console do OpenShift → Connectivity Link API Catalog**: o produto
+  `reservas`
+| do cluster: o `APIProduct` que o template gerou
+| a API como **produto**: os planos descobertos da `PlanPolicy`, a fila *API
+  Key Approvals* e, em *My API Keys*, as chaves de cada consumidor
 |===
 
-Não é erro nem conflito: são duas perguntas diferentes. *"O que esta API
-promete?"* é o contrato. *"Quem a consome, em qual plano, e o que ela
-cobra?"* é o produto. Abra o `reservas` (produto): em **API Keys** está o
-pedido de `globex-travel`, no plano `free`, com o estado em que você o deixou
-na parte {p-assinatura}.
+Não é erro nem conflito. *"O que esta API promete?"* é o contrato, e está no
+portal. *"Quem a consome, em qual plano, e o que ela cobra?"* é o produto, e
+está na console: em
+ifeval::["{openshift_console_url}" != ""]
+{openshift_console_url}/kuadrant/apikey-approvals/ns/reservas[API Key Approvals do projeto `reservas`^]
+endif::[]
+ifeval::["{openshift_console_url}" == ""]
+*API Key Approvals*, projeto `reservas`,
+endif::[]
+está o pedido de `globex-travel`, no plano `free`, com o estado em que você o
+deixou na parte {p-assinatura}.
 
-**O que isso diz:** o consumidor é uma entidade do catálogo, não uma linha num
-`Secret`. A pergunta da parte {p-papeis} -- *de quem é esta API, e quem a
-consome* -- tem uma tela.
+.Figura: *Catalog* filtrado por *Kind* → `API`: `reservas-api`, a API como código, com dono `platform-team` e tipo `openapi`; a busca do alto encontra também as policies e o Component do mesmo nome -- captura da edição 1.3; clique para ampliar
+image::capturas/m5-5-rhdh-apis.png[O catalogo do Developer Hub filtrado por API, com reservas-api,360,link=self,window=_blank]
+
+[NOTE]
+====
+Na edição 1.3 o portal **não** ingere o `APIProduct` como uma segunda
+entidade *API*; a busca por `reservas` devolve uma API, `reservas-api`. O
+lado "produto" fica na console do OpenShift, e a entrada **Connectivity
+Link** do menu do portal (Tela 4) é o inventário operacional -- Gateways,
+rotas, policies --, não o catálogo de produtos.
+====
+
+**O que isso diz:** o consumidor tem um pedido, um aprovador e um plano, não
+é uma linha num `Secret`. A pergunta da parte {p-papeis} -- *de quem é esta
+API, e quem a consome* -- tem uma tela em cada lado.
 
 == Tela 3 -- o que ninguém cadastrou
 
@@ -155,9 +181,15 @@ o projeto no GitLab sai **primeiro**, senão o `ApplicationSet` recria a
 `Application` na próxima passada.
 
 . No GitLab, em `rhcl/apis/reservas`: *Settings → General → Advanced → Delete
-  project*.
+  project*. O botão só existe para quem tem o papel **Owner** no grupo
+  `rhcl/apis`; a persona `plat-eng` é *Maintainer* e não o vê. Sem o Owner,
+  tire o projeto do alcance do `ApplicationSet`, que só adota projetos com o
+  diretório `manifests/`: apague os arquivos desse diretório (no GitLab, em
+  cada arquivo, **Edit ▾ → Delete**; ou um commit no clone) e, na passada
+  seguinte -- até três minutos --, a `Application` some sozinha. O projeto
+  fica, sem efeito no cluster, até o Owner apagá-lo.
 . No Developer Hub, na entidade `reservas` (*Component*): menu ⋮ →
-  *Unregister entity*.
+  *Unregister entity* → **Unregister Location**.
 . No terminal:
 
 [source,bash,role="execute"]
@@ -172,11 +204,5 @@ rm -rf /tmp/reservas
 A `Application` do golden path não apaga recursos ao ser removida (`prune`
 desligado), por isso o namespace e a `Route` saem à mão.
 
-ifndef::foco_rhcl[]
 Fim do Módulo 5. O xref:99-encerramento.adoc[encerramento] junta o que os
 cinco módulos provaram.
-endif::[]
-ifdef::foco_rhcl[]
-Fim do caminho pavimentado. A xref:m3-00-intro.adoc[fase 6] opera o que as
-fases anteriores construíram.
-endif::[]

@@ -1,13 +1,10 @@
 include::partial$numeros.adoc[]
 = {p-catalogo}O parceiro pede a chave
 :navtitle: {p-catalogo}O parceiro pede a chave
-:page-trilhas: Básico · Intermediário · Avançado · Desenvolvedor · Operações
 
 **Prática · ~12 min · cria e revoga uma chave**
 
 **Para quem:** o Desenvolvedor (dono da API, quem aprova) e o Parceiro (quem pede).
-
-include::partial$trilha.adoc[]
 
 [NOTE.antes]
 ====

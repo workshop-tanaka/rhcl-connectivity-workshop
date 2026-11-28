@@ -3,7 +3,7 @@
 ifeval::["{senha_persona}" != ""]
 [NOTE.credencial]
 ====
-**Para entrar:** botão **Keycloak** na tela de login, e então usuário
+**Para entrar:** botão **Red Hat SSO** na tela de login, e então usuário
 `{usuario_persona}` · senha `{senha_persona}`
 ifeval::["{gitlab_root_senha}" != ""]
 Se o SSO não responder, há a conta local: usuário `root` · senha
