@@ -220,6 +220,57 @@ tráfego que o contador do `status` conta. Gere mais algumas chamadas com o
 eles e o que cada um publica. São duas perguntas diferentes, e cada tela
 responde à sua.
 
+== Desafio -- desfaça o par, e veja o que para e o que não para
+
+Só lê o que acontece; a mudança é revertida no fim. O `Connector` do site
+remoto e o `Listener` do site do cluster só se encontram pela `routingKey`.
+Troque a do `Connector` por uma que não existe:
+
+[source,bash,role="execute"]
+----
+oc patch connector mysqldb -n travel-db-remoto --type merge -p '{"spec":{"routingKey":"appconn-errada"}}'
+sleep 8
+bash scripts/interconnect.sh status
+----
+
+Antes de olhar, preveja: a API vai cair?
+
+[source,text]
+----
+  servico publicado
+    travel-db-remoto   mysqldb   appconn-errada   False
+    travel-db          mysqldb   appconn          False
+
+  trafego no tunel (o que Ready NAO conta)
+      mobile  appconn          balanced   -    0      0       55     0      55
+      mobile  appconn-errada   balanced   -    0      1       0      0      0
+----
+
+Os dois lados passam a `False`: cada um publica uma chave que o outro não
+ouve. Agora chame a API com a chave gold:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+curl -sk -o /dev/null -w '%{http_code}\n' -H 'Authorization: APIKEY {api_key_gold}' "https://{api_host}/travels"
+----
+
+Ela responde `200`. O que isso diz: a aplicação mantém conexões abertas com o
+banco, e um túnel que perdeu o par não derruba o que já estava aberto; só
+uma conexão **nova** encontraria o endereço sem destino. É uma propriedade
+boa em produção e uma armadilha em diagnóstico: o sintoma de um link mal
+configurado pode levar minutos para aparecer, e o `status` o mostra antes.
+
+Volte:
+
+[source,bash,role="execute"]
+----
+oc patch connector mysqldb -n travel-db-remoto --type merge -p '{"spec":{"routingKey":"appconn"}}'
+sleep 8
+bash scripts/interconnect.sh status | grep -A3 'servico publicado'
+----
+
+Os dois `True` de novo.
+
 == O que isso prova
 
 Quatro objetos declarados -- dois `Site`, um `Connector`, um `Listener` -- e
