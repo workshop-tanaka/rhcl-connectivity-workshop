@@ -70,10 +70,11 @@ flowchart LR
 ifdef::foco_rhcl[]
 [IMPORTANT]
 ====
-**Esta é a sessão de Red Hat Connectivity Link**, e aqui ele roda sozinho, sem
-Service Mesh por baixo -- a xref:leitura-instalacao.adoc[Fase 1] mostra como.
-O percurso é o da borda, da plataforma instalada à operação. Os outros dois
-produtos não são praticados; a Fase 7 traz uma leitura curta sobre cada um
+**Esta é a sessão de Red Hat Connectivity Link.** O Service Mesh está no
+cluster, por baixo do Gateway -- a xref:leitura-instalacao.adoc[Fase 1] mostra
+como --, mas esta sessão não o pratica. O percurso é o da borda, da plataforma
+instalada à operação. Os outros dois produtos não são praticados; a Fase 7 traz
+uma leitura curta sobre cada um
 (xref:papel-ossm.adoc[{p-papel-ossm}o Service Mesh],
 xref:papel-rhsi.adoc[{p-papel-rhsi}o Service Interconnect]) dizendo o que ele
 resolve e em que ponto desta mesma aplicação entraria. Neste ambiente o banco
@@ -94,7 +95,7 @@ ifdef::foco_rhsi[]
 ====
 **Esta é a sessão de Red Hat Service Interconnect.** O percurso é o do
 xref:m4-00-intro.adoc[{m4}]: a dependência que não roda neste cluster, alcançada
-por uma camada opcional do ambiente, que o pedido liga.
+por uma camada que o pedido traz ligada por padrão e que pode ser desligada.
 ====
 endif::[]
 ifndef::foco_rhcl,foco_ossm,foco_rhsi[]

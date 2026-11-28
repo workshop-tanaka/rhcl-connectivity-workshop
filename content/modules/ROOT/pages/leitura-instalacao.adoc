@@ -35,12 +35,7 @@ include::partial$diagrama.adoc[]
 [mermaid]
 ....
 flowchart LR
-ifndef::foco_rhcl[]
   A["1. operators<br/>Connectivity Link e o provedor de Gateway"] --> B["2. Service Mesh<br/>traz a GatewayClass"]
-endif::[]
-ifdef::foco_rhcl[]
-  A["1. operator<br/>Connectivity Link"] --> B["2. Gateway API do OpenShift<br/>traz a GatewayClass"]
-endif::[]
   B --> C["3. CR Kuadrant<br/>liga a plataforma"]
   C --> D["4. Gateway<br/>TLS e publicacao"]
   D --> E["5. HTTPRoute<br/>a primeira API"]
@@ -62,7 +57,6 @@ O Connectivity Link não cria Gateways: ele aplica policies sobre os que um
 **provedor de Gateway API** cria. O requisito é esse provedor -- e há mais de
 uma forma de atendê-lo.
 
-ifndef::foco_rhcl[]
 [NOTE]
 ====
 **O Service Mesh não é requisito do Connectivity Link.** A partir do OpenShift
@@ -98,36 +92,6 @@ Aqui são duas instalações pelo OperatorHub:
 | o operator do Connectivity Link (no cluster, `kuadrant-operator`) e, junto
   com ele, o Authorino Operator, o Limitador Operator e o DNS Operator
 |===
-endif::[]
-ifdef::foco_rhcl[]
-[IMPORTANT]
-====
-**O Service Mesh não é requisito do Connectivity Link, e este ambiente é a
-prova.** A partir do OpenShift 4.19 o Gateway API é nativo da plataforma. Aqui
-o Connectivity Link roda sobre ele, e não há Service Mesh instalado.
-
-O que se perde sem o Service Mesh é o que é função dele: identidade e
-autorização **entre** os serviços, divisão de tráfego entre versões, e o canal
-cifrado entre o Gateway e os componentes do Connectivity Link (o campo
-`mtls.enable` do passo 3). Nada do que esta sessão pratica depende disso.
-====
-
-Aqui é uma instalação só pelo OperatorHub:
-
-[cols="1,2,2",options="header"]
-|===
-| operator | onde é instalado | o que entrega
-
-| Red Hat Connectivity Link
-| `kuadrant-system`, com `OperatorGroup` próprio
-| o operator do Connectivity Link (no cluster, `kuadrant-operator`) e, junto
-  com ele, o Authorino Operator, o Limitador Operator e o DNS Operator
-|===
-
-O provedor de Gateway não é um operator a mais: vem com o próprio OpenShift,
-e o passo 2 mostra como ele é ligado.
-
-endif::[]
 
 A instalação do Connectivity Link são três objetos: o namespace, o
 `OperatorGroup` e a `Subscription`. É o mesmo que o OperatorHub da console faz
@@ -257,7 +221,6 @@ oc get csv -n kuadrant-system | grep -E 'rhcl|authorino|limitador|dns-operator'
 Como o Connectivity Link governa Gateways que outro componente cria, o
 provedor é configurado primeiro.
 
-ifndef::foco_rhcl[]
 Neste ambiente é o Service Mesh -- um CR
 `Istio` e um `IstioCNI` -- e é dele que nasce a `GatewayClass` chamada
 `istio`. Com o Gateway API nativo do OpenShift, a classe seria outra, e o
@@ -268,22 +231,6 @@ resto desta página valeria igual.
 oc get gatewayclass
 oc get istio default -o jsonpath='{.spec.version}{"\n"}'
 ----
-endif::[]
-ifdef::foco_rhcl[]
-Neste ambiente é o Gateway API nativo do OpenShift: o próprio cluster instala e
-mantém um Istio só para atender Gateways, sem Service Mesh. A `GatewayClass` se
-chama `istio`, e o controller dela é `openshift.io/gateway-controller/v1`. Com o
-Service Mesh como provedor haveria um CR `Istio` e um `IstioCNI` no lugar, e o
-resto desta página valeria igual.
-
-[source,bash,role="execute"]
-----
-oc get gatewayclass
-----
-
-A classe `openshift-default`, que aparece ao lado, é a que faz o cluster
-instalar esse Istio; nenhum Gateway do workshop a usa.
-endif::[]
 
 Sem essa classe, um `Gateway` declarado fica sem ninguém para atendê-lo.
 
@@ -322,18 +269,16 @@ outro é a topologia, não as policies.
   Service Mesh enquanto os dois não confiarem na mesma raiz
 |===
 
-ifdef::foco_rhcl[]
 [IMPORTANT]
 ====
-**Este ambiente usa o provedor nativo, com duas escolhas de laboratório.** O
-Gateway `prod-web` mora em `ingress-gateway`, e não em `openshift-ingress`; e é
-publicado por `ClusterIP` com uma `Route` na frente, porque o cluster não tem
-balanceador de nuvem. As duas funcionam -- é o que você usa nesta sessão -- e
-as duas estão **fora** do desenho que a tabela acima descreve como suportado.
-Num projeto real, siga o da documentação.
+**Este ambiente tem duas escolhas de laboratório.** O Gateway `prod-web` mora
+em `ingress-gateway`, e não em `openshift-ingress`; e é publicado por
+`ClusterIP` com uma `Route` na frente, porque o cluster não tem balanceador de
+nuvem. As duas funcionam -- é o que você usa nesta sessão -- e as duas estão
+**fora** do desenho que a tabela acima descreve como suportado. Num projeto
+real, siga o da documentação.
 ====
 
-endif::[]
 O que **não muda** de um provedor para o outro são as policies: `AuthPolicy`,
 `RateLimitPolicy`, `TLSPolicy` e as demais são do Connectivity Link e se
 escrevem do mesmo jeito. Tudo o que o {m1} mostra vale nos dois.
@@ -343,18 +288,10 @@ um recurso do **próprio namespace**: com todos os Gateways em
 `openshift-ingress`, as policies de Gateway de todos os times moram juntas, e
 a separação entre quem as edita passa a ser por RBAC, não por namespace.
 
-ifndef::foco_rhcl[]
 NOTE: Este cluster não tem a classe `openshift-default` -- confira com
 `oc get gatewayclass`. A escolha pelo Service Mesh 3 como provedor foi por
 causa do {m2}, que depende dele. Quem precisa só da borda pode ficar com
 o provedor nativo.
-endif::[]
-ifdef::foco_rhcl[]
-NOTE: Este cluster usa o provedor nativo -- confira com `oc get gatewayclass`:
-o controller das duas classes é `openshift.io/gateway-controller/v1`. A
-classe se chama `istio` por escolha deste ambiente, para os manifests valerem
-iguais nas duas formas de instalar.
-endif::[]
 
 == 3. Um objeto liga a plataforma
 
@@ -371,12 +308,7 @@ metadata:
   namespace: kuadrant-system
 spec:
   mtls:
-ifndef::foco_rhcl[]
     enable: true
-endif::[]
-ifdef::foco_rhcl[]
-    enable: false
-endif::[]
   components:
     developerPortal:
       enabled: true
@@ -411,17 +343,9 @@ spec:
         - debug: "true"                          # <6>
 ----
 
-ifndef::foco_rhcl[]
 <1> **O canal entre o Gateway e o Connectivity Link.** `true` põe o
     Authorino e o Limitador no Service Mesh, e o Gateway passa a falar com os
     dois por mTLS. A xref:m2-04-canal.adoc[parte {p-canal}] mede esse salto.
-endif::[]
-ifdef::foco_rhcl[]
-<1> **O canal entre o Gateway e o Connectivity Link.** `false`: o Gateway
-    fala com o Authorino e o Limitador sem mTLS. Ligar o campo pede o Service
-    Mesh, que é quem dá identidade aos dois lados; sem ele, o canal fica
-    protegido só pelas regras de rede do cluster.
-endif::[]
 <2> **O portal do desenvolvedor.** Liga os tipos `APIProduct` e `APIKey` e
     as telas de produtos de API na console. Desligado, as policies continuam
     valendo; some a tela de pedir chave.
@@ -478,16 +402,6 @@ E os componentes que esse objeto fez nascer:
 oc get pods -n kuadrant-system
 ----
 
-ifdef::foco_rhcl[]
-[NOTE]
-====
-**Aqui entraria o Service Mesh.** Com ele, o `mtls.enable` vira `true` e o salto
-entre o Gateway e os componentes do Connectivity Link passa a ser cifrado e
-autenticado. É uma decisão para tomar **na criação** do ambiente: ligá-lo com
-tráfego passando reinicia o Authorino e o Limitador. A
-xref:papel-ossm.adoc[leitura sobre o papel do Service Mesh] diz o que mais muda.
-====
-endif::[]
 
 == 4. O Gateway, o certificado e a publicação
 
@@ -608,10 +522,10 @@ spec:
 
 Três diferenças para o Gateway deste ambiente, e o que cada uma custa:
 
-* **`openshift-default`** é a classe que o próprio OpenShift oferece; neste
-  cluster as duas classes têm o mesmo controller, e o workshop usa a `istio`
-  para ficar igual ao que o Service Mesh daria. Com a `openshift-default`, o
-  resto desta página vale sem mudança.
+* **`openshift-default`** é a classe que o próprio OpenShift oferece a partir
+  do 4.19; este cluster não a tem, porque o provedor aqui é o Service Mesh e a
+  classe dele é a `istio`. Com a `openshift-default`, o resto desta página
+  vale sem mudança.
 * **HTTP sem TLS** serve para um laboratório interno; a chave de API passa
   em claro pela rede. Qualquer API com credencial pede o listener HTTPS.
 * **Um hostname exato** aceita uma rota só por nome. Cada API nova pede um
@@ -893,7 +807,6 @@ oc get authpolicy,planpolicy -n travel-agency
 
 == O que a instalação também ligou
 
-ifndef::foco_rhcl[]
 Duas coisas que não são do Connectivity Link, e sem as quais metade do
 workshop ficaria sem tela:
 
@@ -901,13 +814,6 @@ workshop ficaria sem tela:
   as métricas do Limitador e dos proxies; sem ele a parte {p-negocio} não tem número;
 * **os operators de observabilidade** -- Kiali, Tempo e OpenTelemetry -- que
   dão o grafo e os traces do Módulo 3.
-endif::[]
-ifdef::foco_rhcl[]
-Uma coisa que não é do Connectivity Link, e sem a qual metade da sessão
-ficaria sem tela: **o monitoramento de workloads do usuário**, no OpenShift. É
-ele que coleta as métricas do Limitador e dos Gateways; sem ele a parte
-{p-negocio} não tem número.
-endif::[]
 
 == Três coisas que a instalação ensinou
 

@@ -189,9 +189,8 @@ ifdef::foco_rhcl[]
 [NOTE]
 ====
 No desenho do projeto upstream o módulo chega ao Gateway por um `WasmPlugin`.
-Neste ambiente, com o provedor de Gateway do próprio OpenShift, o operator o
-entrega por `EnvoyFilter` -- é o que o comando acima mostra, e não há
-`WasmPlugin` nenhum no cluster. O efeito é o mesmo; muda o objeto.
+Neste ambiente o operator o entrega por `EnvoyFilter` -- é o que o comando
+acima mostra, e não há `WasmPlugin` nenhum no cluster. O efeito é o mesmo; muda o objeto.
 ====
 endif::[]
 
@@ -219,19 +218,20 @@ endif::[]
   {p-multitenancy} e o dimensionamento)
 
 | Gateway (`prod-web`)
-| o Envoy que o provedor do OpenShift mantém; termina o TLS com o
+| o Envoy que o Service Mesh mantém; termina o TLS com o
   `Secret` `api-tls`; publicado por uma `Route` em modo passthrough
 |===
 ====
 
-.Outro caso de uso: e se o provedor fosse o Service Mesh?
+.Outro caso de uso: e se o provedor fosse o Gateway API nativo do OpenShift?
 [%collapsible]
 ====
-O plano de dados muda de dono, não de forma. Com o OpenShift Service Mesh
-como provedor, o Istio é configurado por um CR `Istio` e um `IstioCNI`, o
-módulo chega ao Gateway por um `WasmPlugin`, e `mtls.enable: true` no CR
-`Kuadrant` põe o Authorino e o Limitador no Service Mesh: as duas setas gRPC
-do desenho passam a ser cifradas e autenticadas nas duas pontas. A
+O plano de dados muda de dono, não de forma. A partir do OpenShift 4.19 o
+próprio cluster instala e mantém um Istio só para atender Gateways, pela
+classe `openshift-default`, sem CR `Istio` nem `IstioCNI` e sem sidecar nos
+pods da aplicação -- e sem o Service Mesh não há quem dê identidade ao
+Authorino e ao Limitador, então `mtls.enable` fica `false` e as duas setas
+gRPC do desenho viajam sem cifra. As policies se escrevem do mesmo jeito. A
 xref:papel-ossm.adoc[leitura sobre o papel do Service Mesh] diz o que mais
 muda.
 ====
@@ -272,9 +272,10 @@ flowchart LR
 Três escolhas deste ambiente que o desenho genérico não mostra, e o que cada
 uma custa:
 
-* **o provedor de Gateway é o do OpenShift**, sem Service Mesh: menos
-  componentes, e o salto entre o Gateway e o Connectivity Link fica sem mTLS
-  (a parte {p-degrada} corta esse salto de propósito);
+* **o provedor de Gateway é o OpenShift Service Mesh 3**, e `mtls.enable:
+  true` no CR `Kuadrant` põe o Authorino e o Limitador nele: o salto entre o
+  Gateway e o Connectivity Link viaja com mTLS (a parte {p-degrada} corta esse
+  salto de propósito);
 * **uma réplica de cada** Gateway, Authorino e Limitador, fixada pela
   instalação: é atalho de laboratório (ver
   xref:ambiente-atalhos.adoc[O que aqui é atalho de laboratório]); em
