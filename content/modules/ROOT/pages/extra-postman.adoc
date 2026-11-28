@@ -4,23 +4,30 @@ include::partial$numeros.adoc[]
 
 **Prática · ~10 min · não muda estado**
 
+**Para quem:** Desenvolvedor do parceiro e QA -- quem vai testar a API com a
+ferramenta que já usa.
+
 [NOTE.antes]
 ====
-**Antes:** a parte xref:m1-02-planos.adoc[{p-planos}], que dá os três planos às
-chaves. A xref:m3-03-negado.adoc[{p-negado}] ajuda a ler as recusas: as
+**Antes:** a parte xref:m1-02-planos.adoc[{p-planos} Nem todo cliente é igual], que dá os três planos às
+chaves. A xref:m3-03-negado.adoc[{p-negado} Onde a requisição morreu] ajuda a ler as recusas: as
 estações que esta página cita são as dela.
 ====
 
+== O que você vai ver
+
 O terminal prova o ponto com menos cliques, mas a maioria das pessoas testa API
 no Postman -- e ver os cabeçalhos numa interface ajuda a fixar o que os
-{m1e3} mostraram.
+{m1e3} mostraram. A coleção é a xref:esteira-bateria.adoc[**bateria da borda**]:
+o contrato do corpo, as chamadas recusadas, os planos por dados e as versões,
+mais a autenticação por identidade. O que roda no pod da bateria é o que você
+vai abrir aqui, requisição por requisição, com as asserções visíveis na aba
+*Tests*.
 
-A coleção é a xref:esteira-bateria.adoc[**bateria da borda**]: o contrato do corpo,
-as chamadas recusadas, os planos por dados e as versões, mais a autenticação
-por identidade. O que roda no pod da bateria é o que você vai abrir aqui,
-requisição por requisição, com as asserções visíveis na aba *Tests*.
+**Antes de rodar, preveja:** a coleção não tem endereço nem chave dentro.
+De onde o Postman vai tirar o `{{api_host}}` e a chave gold?
 
-== São três arquivos, e eles são diferentes
+=== São três arquivos, e eles são diferentes
 
 [cols="1,2",options="header"]
 |===
@@ -43,7 +50,7 @@ requisição por requisição, com as asserções visíveis na aba *Tests*.
 O motivo da separação é o mesmo do workshop inteiro: o cluster é efêmero, e
 valor copiado em arquivo envelhece.
 
-== 1. Copie a coleção
+== Passo 1 -- copie a coleção
 
 Ela está no terminal do workshop. Mostre o conteúdo -- é longo, e o terminal
 leva alguns segundos para despejá-lo:
@@ -57,7 +64,7 @@ Selecione tudo, copie, e salve na sua máquina como
 `rhcl-demo.postman_collection.json`. A importação é no passo 3, junto com o
 _environment_.
 
-== 2. Gere o _environment_
+== Passo 2 -- gere o _environment_
 
 No terminal do workshop:
 
@@ -66,8 +73,10 @@ No terminal do workshop:
 bash scripts/postman-env.sh
 ----
 
-Ele descobre os endereços e as chaves **deste** cluster e escreve os dois
-arquivos. Agora mostre o _environment_ para copiar:
+Ele descobre os endereços e as chaves **deste** cluster -- cada host sai da
+`HTTPRoute` ou da `Route` que o publica, e as chaves saem dos mesmos `Secret`
+`app=partner` que a `PlanPolicy` lê -- e escreve os dois arquivos. Agora
+mostre o _environment_ para copiar:
 
 [source,bash,role="execute"]
 ----
@@ -86,7 +95,7 @@ nenhum -- é ignorado pelo controle de versão de propósito -- e não deve ser
 compartilhado.
 ====
 
-== 3. Importe os dois no Postman
+== Passo 3 -- importe os dois no Postman
 
 No Postman: botão **Import**, e arraste os dois arquivos (ou use *Select
 files*). A coleção aparece na barra lateral; o _environment_ precisa ser
@@ -106,11 +115,11 @@ curl -s -o /dev/null -w 'verificacao: %{ssl_verify_result} (0 = confiavel)\n' ht
 
 Se a verificação falhar num ambiente seu, o motivo é o certificado daquele
 ambiente, não a API -- e desligar a verificação no Postman esconde o problema
-em vez de resolvê-lo. A parte xref:m1-08-certificado.adoc[{p-certificado}] mostra de onde
+em vez de resolvê-lo. A parte xref:m1-08-certificado.adoc[{p-certificado} O certificado tem dono?] mostra de onde
 vem esse certificado e quem o renova.
 ====
 
-== O que tentar primeiro
+== Passo 4 -- o que tentar primeiro
 
 Abra a pasta **A borda é fechada** e rode *sem chave -> 401*. Olhe a aba
 **Headers** da resposta: lá está o `x-ext-auth-reason` da estação 3 da parte
@@ -123,10 +132,26 @@ Runner* com o arquivo de dados, a pasta **Planos -- por dados** faz o `429`
 mudo da estação 4, uma vez por plano -- você pode conferir na aba **Headers**
 que não há nenhum cabeçalho explicando o limite.
 
+== Se algo não bater
+
+* O **Import** recusa o arquivo → a cópia do terminal cortou o começo ou o
+  fim do JSON → `python3 -m json.tool postman/rhcl-demo.postman_collection.json > /dev/null`
+  no terminal confirma que o original é válido; copie de novo, do `{` ao `}`.
+* Toda requisição responde `401`, inclusive as com chave → o _environment_
+  não está selecionado no canto superior direito → selecione
+  `rhcl-demo.local` e repita.
+* O `{{api_host}}` aparece vazio na URL → o `postman-env.sh` não achou a
+  `HTTPRoute` → `oc get httproute travel-agency -n travel-agency -o jsonpath='{.spec.hostnames[0]}'`
+  e rode o passo 2 de novo.
+* O *Collection Runner* não acha os dados → o CSV não foi anexado em *Data*
+  → `cat postman/rhcl-demo-planos.local.csv` e importe o arquivo na tela do
+  Runner.
+* Uma asserção falha em *GET /travels/Rome* → a lista de destinos está vazia
+  → `bash scripts/preflight.sh core` confere o caminho de dados.
+
 == O que isso prova
 
 A mesma API que o terminal exercita cabe numa ferramenta que o consumidor já
-usa -- sem adaptação, sem proxy e sem instrução especial. O que ele precisa é
-do endereço, da chave e do contrato.
-
-É o teste mais próximo do que um cliente vai fazer no primeiro dia.
+usa -- sem adaptação, sem proxy e sem instrução especial: o que ele precisa é
+do endereço, da chave e do contrato, e esse é o teste mais próximo do que um
+cliente vai fazer no primeiro dia.

@@ -30,8 +30,12 @@ Connectivity Link herda os três. Dois deles aparecem neste exercício:
   autenticação, plano comercial, telemetria
 |===
 
-A parte {p-precedencia} mostrou a precedência num campo de status. Aqui quem responde é o
-**apiserver**.
+== O que você vai ver
+
+A parte {p-precedencia} mostrou a precedência num campo de status. Aqui quem
+responde é o **apiserver**, em duas camadas: a primeira **pergunta** ao
+cluster o que cada papel pode; a segunda **age** como o desenvolvedor -- e é
+recusada onde não é dele, sem que ninguém precise de um processo para isso.
 
 include::partial$diagrama.adoc[]
 
@@ -50,12 +54,13 @@ flowchart TB
   GP -.->|"teto herdado"| R
 ....
 
-== Terminal
+**Antes de rodar, preveja:** o desenvolvedor pode **ver** o Gateway da
+plataforma? E criar um Gateway novo no namespace dele?
 
-São duas camadas: a primeira **pergunta** ao cluster o que cada papel pode; a
-segunda **age** como o desenvolvedor.
+== Passo 1 -- a matriz, perguntada ao cluster
 
-=== Camada 1: a matriz, perguntada ao cluster
+`oc auth can-i --as=` pergunta ao apiserver o que **outra** pessoa poderia
+fazer, sem virar ela.
 
 [source,bash,role="execute"]
 ----
@@ -63,9 +68,16 @@ oc auth can-i patch authpolicy -n ingress-gateway --as=app-dev
 oc auth can-i patch authpolicy -n ingress-gateway --as=plat-eng
 ----
 
-`oc auth can-i --as=` pergunta ao apiserver o que **outra** pessoa poderia
-fazer, sem virar ela. Os dois comandos são a primeira linha da tabela abaixo;
-as outras seis são a mesma pergunta, com outro verbo ou outro recurso:
+[source,text]
+----
+no
+yes
+----
+
+**O que isso diz:** a mesma pergunta, dois papéis, duas respostas -- e quem
+respondeu foi o apiserver, não um documento. Os dois comandos são a primeira
+linha da tabela abaixo; as outras seis são a mesma pergunta, com outro verbo
+ou outro recurso:
 
 [cols="3,1,1",options="header"]
 |===
@@ -91,8 +103,8 @@ exatamente o que o Gateway API existe para eliminar.
 A matriz acima só existe porque a porta e a rota são **dois objetos**. Numa
 `Route`, hostname, TLS e destino moram juntos, e quem tem permissão de editá-la
 decide os três. Não há um objeto "gateway" onde o Engenheiro de Plataforma
-escreva um teto -- e o `deny-all` da parte xref:m1-01-fechada.adoc[{p-fechada}] não
-teria onde existir.
+escreva um teto -- e o `deny-all` da parte
+xref:m1-01-fechada.adoc[{p-fechada} Fechada por padrão] não teria onde existir.
 
 Neste cluster dá para ver a diferença na prática:
 
@@ -103,13 +115,21 @@ oc auth can-i create httproutes.gateway.networking.k8s.io -n travel-agency --as=
 oc auth can-i create gateways.gateway.networking.k8s.io -n ingress-gateway --as=app-dev
 ----
 
-`no`, `yes`, `no`: o desenvolvedor publica a própria rota **atrás** da porta da
-plataforma, e não uma porta nova. A primeira resposta é uma decisão de RBAC
+[source,text]
+----
+no
+yes
+no
+----
+
+**O que isso diz:** o desenvolvedor publica a própria rota **atrás** da porta
+da plataforma, e não uma porta nova. A primeira resposta é uma decisão de RBAC
 deste ambiente; as outras duas são o modelo que a
-xref:leitura-ingresso.adoc[leitura sobre Route, Ingress e Gateway API] descreve.
+xref:leitura-ingresso.adoc[leitura sobre Route, Ingress e Gateway API]
+descreve.
 ====
 
-=== Camada 2: você age como o desenvolvedor
+== Passo 2 -- tente mexer no teto, como o desenvolvedor
 
 Perguntar não é o mesmo que tentar. Os próximos comandos são executados **com
 a identidade do desenvolvedor**, e a sua sessão não muda: a identidade vai em
@@ -117,10 +137,8 @@ cada comando (`--as=app-dev`), e não num login. Você pode fazê-lo porque é
 `cluster-admin` do cluster; o `app-dev` é o usuário que o realm do Keycloak e o
 RBAC deste ambiente definem para o papel.
 
-==== Tente mexer no teto da plataforma
-
-O comando tenta pôr uma anotação na
-`prod-web-deny-all`, a policy que nega tudo no Gateway.
+O comando tenta pôr uma anotação na `prod-web-deny-all`, a policy que nega
+tudo no Gateway.
 
 [source,bash,role="execute"]
 ----
@@ -130,14 +148,14 @@ oc patch authpolicy prod-web-deny-all -n ingress-gateway --type=merge -p '{"meta
 [source,text]
 ----
 Error from server (Forbidden): authpolicies.kuadrant.io "prod-web-deny-all" is forbidden:
-User "..." cannot get resource "authpolicies" in API group "kuadrant.io" in the namespace "ingress-gateway"
+User "app-dev" cannot get resource "authpolicies" in API group "kuadrant.io" in the namespace "ingress-gateway"
 ----
 
 **O que isso diz:** leia a mensagem inteira. Ela traz o **nome de quem
 tentou**. Isso não é convenção de equipe, nem revisão de código, nem um
 combinado que alguém pode furar com pressa: é o apiserver recusando.
 
-==== E o que ele pode
+== Passo 3 -- e o que ele pode
 
 Primeiro, **ver** o Gateway a que a rota dele se prende:
 
@@ -151,6 +169,10 @@ oc get gateway prod-web -n ingress-gateway --as=app-dev
 NAME       CLASS   ADDRESS                                            PROGRAMMED   AGE
 prod-web   istio   prod-web-istio.ingress-gateway.svc.cluster.local   True         ...
 ----
+
+**O que isso diz:** a leitura passa. É o mínimo que o desenvolvedor precisa
+da plataforma -- o nome e a classe do Gateway -- e é tudo o que ele recebe
+dela: um `ClusterRole` só de leitura sobre `gateways`.
 
 Depois, **mudar** a policy comercial da rota dele. O comando põe uma anotação
 na `PlanPolicy`, e o seguinte a tira:
@@ -169,9 +191,8 @@ planpolicy.extensions.kuadrant.io/travels-plans annotated
 
 **O que isso diz:** ele vê o Gateway e não o muda; muda a policy da rota dele
 sem pedir a ninguém. E essa policy **prevalece** sobre a do Gateway -- foi o
-que o status mostrou na parte xref:m1-03-precedencia.adoc[{p-precedencia}].
-Precedência sem privilégio: o desenvolvedor governa o que é dele e não alcança
-o que não é, e quem recusa é o cluster.
+que o status mostrou na parte
+xref:m1-03-precedencia.adoc[{p-precedencia} Precedência de policies].
 
 == Na console
 
@@ -184,21 +205,75 @@ um botão escondido: a regra do terminal, aplicada à tela.
 .Figura: as policies do projeto na console, com ① a `AuthPolicy` da rota; as três *Enforced* -- captura da edição 1.0; clique para ampliar
 image::capturas/2-3-console-policies.png[A lista de policies do projeto na console com a AuthPolicy marcada,360,link=self,window=_blank]
 
-== Evidência
+== Desafio: o outro lado da matriz
+
+A tabela diz o que o `plat-eng` pode; confira duas células que não foram
+executadas -- e uma que não está nela.
+
+**Antes de rodar, preveja:** o `plat-eng` lê os segredos das chaves dos
+parceiros? E o `app-dev`?
+
+[source,bash,role="execute"]
+----
+oc auth can-i get secrets -n kuadrant-system --as=plat-eng
+oc auth can-i get secrets -n kuadrant-system --as=app-dev
+oc auth can-i create authpolicy -n ingress-gateway --as=app-dev
+----
+
+[source,text]
+----
+yes
+no
+no
+----
+
+**O que isso diz:** as chaves dos parceiros moram no namespace da plataforma,
+e só a plataforma as lê -- o desenvolvedor aceita a chave pela policy da rota
+dele sem nunca ver o valor. E não basta não poder *editar* o teto: ele também
+não pode *criar* um no projeto do Gateway.
+
+== Se algo não bater
+
+* **`Error from server (Forbidden): users "app-dev" ...` no próprio
+  `--as`** → o seu login não é `cluster-admin` e não pode personificar →
+  `oc auth can-i impersonate users` tem de dizer `yes`; o acesso de admin está
+  em xref:acessos.adoc[Seus acessos].
+* **O passo 2 passa (`annotated` em vez de `Forbidden`)** → o `app-dev`
+  recebeu permissão a mais, provavelmente um `ClusterRoleBinding` →
+  `oc get clusterrolebinding -o wide | grep app-dev` tem de mostrar só a
+  leitura de `gateways`.
+* **O passo 3 falha no `annotate`** → o `RoleBinding` do desenvolvedor sumiu
+  do namespace da aplicação →
+  `oc get rolebinding app-dev-em-travel-agency -n travel-agency`; a
+  `Configuração e evidência`, abaixo, mostra o que ele deveria conter.
+* **A primeira pergunta do passo 1 diz `yes`** → mesmo caso do passo 2 que
+  passa: o RBAC do ambiente foi alterado → `bash scripts/preflight.sh` (sem
+  `core`) confere os papéis.
+* **A console mostra as policies como *Not Enforced*** → não é RBAC, é
+  precedência ou falha de policy → a parte {p-precedencia}, passo 1.
+
+.Configuração e evidência
+[%collapsible]
+====
+**A delegação não é um combinado verbal: está escrita no próprio Gateway.**
 
 [source,bash,role="execute"]
 ----
 oc get gateway prod-web -n ingress-gateway -o jsonpath='{.spec.listeners[0].allowedRoutes.namespaces.from}{"\n"}'
 ----
 
-A resposta é `All` ou `Selector`. **A delegação não é um combinado verbal:
-está escrita no próprio Gateway.** Com `All`, quem cuida da plataforma declarou
-que qualquer namespace pode anexar rota ao `prod-web`; com `Selector`, só os
-namespaces que carregam um rótulo -- o desenho de uma plataforma com vários
-times, em que cada Gateway aceita rota só dos namespaces rotulados para ele.
-Nos dois, o desenvolvedor publica sem pedir nada a ninguém.
+[source,text]
+----
+All
+----
 
-== Configuração
+**O que isso diz:** com `All`, quem cuida da plataforma declarou que qualquer
+namespace pode anexar rota ao `prod-web`; com `Selector`, só os namespaces que
+carregam um rótulo -- o desenho de uma plataforma com vários times, em que
+cada Gateway aceita rota só dos namespaces rotulados para ele. Nos dois, o
+desenvolvedor publica sem pedir nada a ninguém.
+
+**O que o desenvolvedor tem, lido do cluster:**
 
 [source,bash,role="execute"]
 ----
@@ -206,19 +281,33 @@ oc get role,rolebinding -n travel-agency | grep app-dev
 oc describe role app-dev-dono-da-rota -n travel-agency
 ----
 
-Um `Role` no namespace da aplicação e um `ClusterRole` de leitura só para
-`gateways`. Nada além disso.
+[source,text]
+----
+role.rbac.authorization.k8s.io/app-dev-dono-da-rota   ...
+rolebinding.rbac.authorization.k8s.io/app-dev-em-travel-agency    Role/app-dev-dono-da-rota   ...
+Name:         app-dev-dono-da-rota
+PolicyRule:
+  Resources                                 Verbs
+  deployments, services, configmaps, pods   [get list watch create update patch delete]
+  httproutes.gateway.networking.k8s.io      [get list watch create update patch delete]
+  authpolicies.kuadrant.io                  [get list watch create update patch delete]
+  planpolicies.extensions.kuadrant.io       [get list watch create update patch delete]
+  ratelimitpolicies.kuadrant.io             [get list watch create update patch delete]
+  telemetrypolicies.kuadrant.io             [get list watch create update patch delete]
+  ...
+----
+
+**O que isso diz:** um `Role` no namespace da aplicação -- a aplicação, a
+rota e as policies que miram a rota -- e, fora dele, um `ClusterRole` de
+leitura só para `gateways`. Nada além disso. A saída acima está resumida; o
+comando lista cada recurso em duas versões de API.
+====
 
 == O que isso prova
 
-**Precedência sem privilégio.** O desenvolvedor governa o que é dele e não
-alcança o que não é -- e a policy dele *prevalece* sobre a do gateway na rota
-dele, que foi o que a parte {p-precedencia} mostrou no status.
-
-Ninguém precisou escrever um processo, um checklist de revisão ou um acordo
-entre times para isso funcionar. O cluster é quem recusa. É essa a diferença
-entre uma plataforma de API e um gateway com um documento de boas práticas ao
-lado.
+**Precedência sem privilégio:** o desenvolvedor governa o que é dele e não
+alcança o que não é -- e ninguém precisou escrever um processo, um checklist
+de revisão ou um acordo entre times para isso, porque quem recusa é o cluster.
 
 == Para ir além
 

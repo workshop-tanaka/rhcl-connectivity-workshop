@@ -13,6 +13,17 @@ include::partial$numeros.adoc[]
 
 Esta é a API de viagens que já rodava. Vamos chamá-la sem credencial nenhuma.
 
+== O que você vai ver
+
+Quatro chamadas ao mesmo endereço, e quatro respostas diferentes: sem
+credencial, com uma chave inventada, com a chave de teste do plano gold e,
+por fim, a mesma chave boa numa **outra** API do mesmo Gateway. Em nenhuma
+delas a aplicação `travels` é acordada para decidir: quem responde é a borda,
+e ela explica a decisão nos cabeçalhos.
+
+**Antes de rodar, preveja:** sem credencial, a API devolve `401`, `403` ou
+`404`? E a resposta vem com corpo explicando o motivo, ou sem corpo?
+
 == Passo 1 -- chame a API sem credencial nenhuma
 
 O comando pede só os cabeçalhos da resposta, que é onde a borda explica o que
@@ -27,15 +38,18 @@ curl -s -o /dev/null -D - https://{api_host}/travels | grep -iE '^HTTP|www-authe
 ----
 HTTP/2 401
 www-authenticate: APIKEY realm="api-key-authn"
-x-ext-auth-reason: credential not found
+www-authenticate: APIKEY realm="api-key-catalogo"
+x-ext-auth-reason: {"api-key-authn":"credential not found","api-key-catalogo":"credential not found"}
 ----
 
 **O que isso diz:** a recusa veio com o motivo, e o motivo está no cabeçalho,
 não no corpo. `credential not found` é a borda dizendo que nem chegou a
-conferir nada: não havia o que conferir. O `realm` do `www-authenticate` é o
-nome da regra de identidade que recusou.
+conferir nada. Cada `realm` é uma regra de identidade que recusou: a das
+chaves dos parceiros e a das chaves que o catálogo da parte {p-catalogo}cunha.
 
 == Passo 2 -- agora com uma chave que não existe
+
+**Antes de rodar, preveja:** o código muda? E o motivo?
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -46,10 +60,12 @@ curl -s -o /dev/null -D - -H 'Authorization: APIKEY nao-existe' "https://{api_ho
 ----
 HTTP/2 401
 www-authenticate: APIKEY realm="api-key-authn"
-x-ext-auth-reason: the API Key provided is invalid
+www-authenticate: APIKEY realm="api-key-catalogo"
+x-ext-auth-reason: {"api-key-authn":"the API Key provided is invalid","api-key-catalogo":"the API Key provided is invalid"}
 ----
 
-**O que isso diz:** o código é o mesmo `401`, e o motivo mudou. Quem atende
+**O que isso diz:** o código é o mesmo `401`, e o motivo mudou: desta vez
+havia credencial, e as duas regras a procuraram e não a acharam. Quem atende
 um chamado de "não consigo acessar" começa por essa linha: ela separa quem
 esqueceu a chave de quem tem a chave errada.
 
@@ -78,7 +94,9 @@ trace: o que esses dois registram é o endereço, e o endereço não a carrega.
 == Passo 4 -- a chave certa, na API errada
 
 No mesmo ambiente há uma segunda API, a `echo-api`. Mande a ela a chave que
-acabou de funcionar:
+acabou de funcionar.
+
+**Antes de rodar, preveja:** `401`, como no passo 2, ou outra coisa?
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -93,8 +111,8 @@ curl -s -o /dev/null -w '%{http_code}\n' -H 'Authorization: APIKEY {api_key_gold
 **O que isso diz:** a chave não foi recusada, foi **ignorada**. A `echo-api`
 não aceita chave de API: ela manda quem chega fazer login. Duas APIs, o mesmo
 tipo de Gateway, credenciais diferentes -- a fronteira é por **API**, não "tem
-chave ou não tem". A parte xref:m1-07-identidade.adoc[{p-identidade}] volta a
-ela.
+chave ou não tem". A parte xref:m1-07-identidade.adoc[{p-identidade} Chave ou identidade]
+volta a ela.
 
 == Navegador: os dois lados da mesma porta
 
@@ -107,7 +125,8 @@ https://{api_host}/travels[https://{api_host}/travels^]
 
 Tela em branco. É o mesmo serviço, no mesmo endereço, respondendo de formas
 diferentes para dois clientes -- e a única diferença entre eles é a
-credencial.
+credencial. O portal funciona porque o servidor dele acrescenta a chave a cada
+chamada; você, no navegador, não tem chave nenhuma.
 
 [TIP]
 ====
@@ -117,118 +136,77 @@ recusa vem com `401` e **zero bytes de corpo**: o motivo está no cabeçalho
 de mostrar um erro.
 ====
 
-O portal funciona porque o servidor dele acrescenta a chave a cada chamada.
-Você, no navegador, não tem chave nenhuma.
+== Desafio: a chave boa, no lugar errado
 
-== Evidência
+A policy diz **onde** a credencial viaja: no header `Authorization`, com o
+prefixo `APIKEY`. Mande a mesma chave gold de duas outras formas -- com o
+prefixo `Bearer`, e na URL.
 
-Painel **API fechada · 401 na borda: quem foi o destino?** em {grafana_url}/d/rhcl-evidencia[Evidência das partes^].
+**Antes de rodar, preveja:** a borda vai dizer `credential not found` ou
+`the API Key provided is invalid`?
 
-include::partial$entrar-grafana.adoc[]
-
-.Figura: o painel, com ① a linha `401 -> unknown` -- edição 1.0; clique para ampliar
-image::capturas/2-1-grafana-401-destino.png[O painel "401 na borda" com a linha 401 -> unknown marcada,360,link=self,window=_blank]
-
-.Figura: ao lado dele, as recusas por código: ① o `401` desta parte, ② o `429` que a {p-planos}vai produzir -- edição 1.0; clique para ampliar
-image::capturas/2-1-grafana-recusas.png[O painel de recusas por código com 401 e 429 marcados,360,link=self,window=_blank]
-
-[source,promql]
+[source,bash,role="execute",subs="attributes+"]
 ----
-sum by (response_code, destination_workload) (increase(istio_requests_total{response_code="401"}[15m]))
+curl -s -o /dev/null -D - -H 'Authorization: Bearer {api_key_gold}' "https://{api_host}/travels" | grep -iE '^HTTP|x-ext-auth-reason'
+curl -s -o /dev/null -w '%{http_code}\n' "https://{api_host}/travels?api_key={api_key_gold}"
 ----
-
-O resultado é `destination_workload=unknown`: o destino é desconhecido
-**porque não houve destino**. A recusa foi contada na borda e a aplicação
-nunca foi acordada.
-
-.Mais detalhes: o que a consulta faz, de dentro para fora
-[%collapsible]
-====
-* `istio_requests_total{response_code="401"}` é o contador de requisições que
-  o proxy do Gateway exporta, filtrado nas que terminaram em `401`. É
-  acumulado desde que o pod subiu; sozinho, não diz nada sobre "agora".
-* `increase(...[15m])` é quanto esse contador cresceu nos últimos 15 minutos:
-  transforma o acumulado em "quantos 401 houve na última aula". O painel põe
-  um `round()` por fora, porque o `increase` extrapola e pode devolver fração.
-* `sum by (response_code, destination_workload)` soma todas as séries e guarda
-  só dois rótulos: o código e o destino. Sem ele, apareceria uma linha por
-  pod, por rota e por origem.
-
-O rótulo que importa é `destination_workload`. Numa chamada que chegou à
-aplicação ele vale o nome do deployment, `travels-v1`; no `401` ele sai
-`unknown`, e é essa a prova: o Gateway recusou antes de encaminhar.
-====
-
-.Outro caso de uso: a mesma consulta na console do OpenShift
-[%collapsible]
-====
-Não precisa do Grafana para ver isso. A perspectiva *Developer* da console tem
-a mesma consulta em
-{openshift_console_url}/dev-monitoring/ns/ingress-gateway/metrics?query0=sum%20by%20(response_code%2C%20destination_workload)%20(increase(istio_requests_total%7Bresponse_code%3D%22401%22%7D%5B15m%5D))[Observe → Metrics, no projeto do Gateway^]
--- o link já abre com a consulta preenchida; se vier vazio, cole o bloco
-acima em *Custom query* e clique em **Run queries**.
-
-**O projeto certo é o do Gateway, não o da aplicação.** Neste ambiente, no
-projeto `ingress-gateway` a consulta devolve a linha
-`response_code=401, destination_workload=unknown`; no projeto `travel-agency`
-ela volta **vazia**. A métrica é do proxy do Gateway, raspada no namespace
-dele, e a console filtra pelo projeto escolhido -- coerente com o que a página
-diz: o `401` nasce na borda, então a evidência mora no namespace da borda.
 
 [source,text]
 ----
-response_code=401, destination_workload=unknown   1
+HTTP/2 401
+x-ext-auth-reason: {"api-key-authn":"credential not found","api-key-catalogo":"credential not found"}
+401
 ----
 
-.Figura: a console no projeto do Gateway, com ① o projeto e ② a linha `unknown` -- edição 1.0; clique para ampliar
-image::capturas/2-1-console-metrics.png[Observe > Metrics da console com o projeto do Gateway e a linha unknown marcados,360,link=self,window=_blank]
+**O que isso diz:** a chave é válida, e mesmo assim `credential not found`:
+a borda só procura a credencial onde a policy mandou. Prefixo e lugar fazem
+parte do contrato, e são duas linhas da `AuthPolicy` (a `Configuração e
+evidência`, abaixo, as mostra).
+
+== Se algo não bater
+
+* **O passo 1 devolve `200`** → a policy da rota não está valendo →
+  `oc get authpolicy travel-agency-authpolicy -n travel-agency -o jsonpath='{range .status.conditions[*]}{.type}={.status}{"\n"}{end}'`
+  tem de mostrar `Accepted=True` e `Enforced=True`.
+* **O passo 1 devolve `403` em vez de `401`** → a rota caiu no teto do Gateway
+  (`prod-web-deny-all`), porque a policy da rota sumiu ou ainda não foi
+  aplicada → o mesmo comando acima; `bash scripts/preflight.sh core` confere a
+  cadeia inteira.
+* **O passo 3 devolve `401`** → a chave do atributo não é a do cluster (o
+  ambiente foi recriado) → confira em xref:acessos.adoc[Seus acessos] ou leia a
+  chave de teste direto:
+  `oc get secret apikey-teste-gold -n kuadrant-system -o jsonpath='{.data.api_key}' | base64 -d`.
+* **O passo 3 devolve `429`** → alguém (você, no Postman, ou a parte
+  {p-planos}) gastou a janela de 10 s do gold → espere 11 s e repita.
+* **O passo 4 devolve `401`** → a `echo-api` não está no ar ou a `OIDCPolicy`
+  dela não está valendo → `oc get oidcpolicy -n echo-api` e a parte
+  xref:m1-07-identidade.adoc[{p-identidade} Chave ou identidade].
+
+.Configuração e evidência
+[%collapsible]
 ====
-
-== Configuração
-
-A `AuthPolicy` `travel-agency-authpolicy` é a policy que recusa. São vinte
-linhas, e não há código de aplicação nenhum ali:
+**A policy que recusa.** A `AuthPolicy` `travel-agency-authpolicy` são vinte
+linhas, e não há código de aplicação nenhum ali. O par dela é a
+`prod-web-deny-all`, o teto do gateway que ela sobrepõe. Não é um link para
+documentação: é a configuração que está no ar, lida do cluster.
 
 [source,bash,role="execute"]
 ----
 oc get authpolicy travel-agency-authpolicy -n travel-agency -o yaml | head -40
-----
-
-O par dela é a `prod-web-deny-all`, o teto do gateway que ela sobrepõe:
-
-[source,bash,role="execute"]
-----
 oc get authpolicy prod-web-deny-all -n ingress-gateway -o yaml
 ----
 
-Não é um link para documentação: é a configuração que está no ar, lida do
-cluster.
-
 ifeval::["{openshift_console_url}" != ""]
-**Ou pela console web, no lugar do terminal:** as mesmas duas policies, na console do OpenShift --
+**Ou pela console web:** as mesmas duas policies --
 a {openshift_console_url}/k8s/ns/travel-agency/kuadrant.io{tilde}v1{tilde}AuthPolicy/travel-agency-authpolicy/yaml[`travel-agency-authpolicy`^]
 e
-a {openshift_console_url}/k8s/ns/ingress-gateway/kuadrant.io{tilde}v1{tilde}AuthPolicy/prod-web-deny-all/yaml[`prod-web-deny-all`^]
-(abrem em aba nova), com o mesmo YAML que o terminal mostrou.
-
-.Navegando, passo a passo
-[%collapsible]
-====
-. Abra um dos links e entre com o seu login da console.
-. A aba *YAML* mostra o objeto inteiro, como o `oc get ... -o yaml`; a aba
-  *Details* mostra as condições de status, que a parte {p-precedencia} lê no
-  terminal.
-. Sem o link: no menu da console, *Connectivity Link → Policies*, escolha o
-  projeto `travel-agency` (ou `ingress-gateway`, para o teto) e clique na
-  policy.
-====
+a {openshift_console_url}/k8s/ns/ingress-gateway/kuadrant.io{tilde}v1{tilde}AuthPolicy/prod-web-deny-all/yaml[`prod-web-deny-all`^].
+A aba *YAML* mostra o objeto inteiro; a aba *Details*, as condições de status
+que a parte {p-precedencia} lê no terminal. Sem o link: *Connectivity Link →
+Policies*, projeto `travel-agency` (ou `ingress-gateway`, para o teto).
 endif::[]
 
-.Mais detalhes: o que cada campo da AuthPolicy faz
-[%collapsible]
-====
-A policy que você abriu tem quatro decisões dentro, e vale saber o que cada
-uma significa:
+**O que cada campo da AuthPolicy decide:**
 
 [source,yaml]
 ----
@@ -257,44 +235,57 @@ spec:
     as chaves são administradas por um time central, arriscado quando não.
 <3> **O seletor é o contrato.** Qualquer `Secret` com `app: partner` vira uma
     credencial válida. Criar um cliente novo é criar um Secret com esse label;
-    revogar é apagá-lo. Não há banco de dados de chaves para sincronizar.
+    revogar é apagá-lo. Não há banco de dados de chaves para sincronizar. A
+    segunda regra, `api-key-catalogo`, reconhece as chaves que o catálogo da
+    console cunha, pelos rótulos do produto
+    (`devportal.kuadrant.io/apiproduct: travels-api`) -- é o segundo `realm`
+    do passo 1.
+<4> **Onde a credencial viaja.** `authorizationHeader` com prefixo `APIKEY` é
+    o que o desafio testou: `Bearer` e `?api_key=` não são procurados. O mesmo
+    bloco aceita `customHeader` (um header próprio, como `X-API-Key`) e
+    `queryString` (a chave na URL, que entra em log de acesso e em trace).
+    Trocar o lugar da credencial é trocar este bloco; a parte
+    xref:m1-06-exposta.adoc[{p-exposta} De aberta a governada] mostra como
+    aceitar dois formatos ao mesmo tempo, durante uma migração.
 
-Por isso as chaves dos parceiros moram em `kuadrant-system`, o namespace do
-Authorino. A policy completa traz uma segunda regra de identidade ao lado
-desta, `api-key-catalogo`: ela reconhece a chave que o catálogo de APIs da
-console cunha quando um pedido é aprovado, pelos rótulos do produto
-(`devportal.kuadrant.io/apiproduct: travels-api`), e não pelo `app: partner`.
-<4> **Onde a credencial viaja.** `authorizationHeader` é a forma usada aqui:
-    o cliente manda `Authorization: APIKEY <chave>`, e a chave fica fora do
-    access log e da URL do trace. O mesmo bloco aceita `customHeader` (um
-    header próprio, como `X-API-Key`) e `queryString` (a chave na URL, que
-    entra em log de acesso e em trace). Trocar o lugar da credencial é trocar
-    este bloco; o resto da policy não muda. A parte xref:m1-06-exposta.adoc[{p-exposta}]
-    mostra como aceitar dois formatos ao mesmo tempo, durante uma migração.
-====
+**E se a autenticação for JWT/OIDC?** Muda o bloco, não a arquitetura: no
+lugar de `apiKey`, um `jwt` com `issuerUrl`. O Authorino busca as chaves
+públicas do emissor, valida assinatura e expiração, e o restante do roteiro
+continua idêntico -- inclusive o `PlanPolicy`, que passa a ler o plano de uma
+*claim* do token. Os dois convivem na mesma policy, com o mesmo alvo.
 
-.Outro caso de uso: e se a autenticação for JWT/OIDC?
-[%collapsible]
-====
-É a pergunta que mais aparece, e a resposta é que **muda o bloco, não a
-arquitetura**. No lugar de `apiKey`, um `jwt`:
+**Evidência no painel.** Painel **API fechada · 401 na borda: quem foi o
+destino?** em {grafana_url}/d/rhcl-evidencia[Evidência das partes^].
 
-[source,yaml]
+include::partial$entrar-grafana.adoc[]
+
+.Figura: o painel, com ① a linha `401 -> unknown` -- edição 1.0; clique para ampliar
+image::capturas/2-1-grafana-401-destino.png[O painel "401 na borda" com a linha 401 -> unknown marcada,360,link=self,window=_blank]
+
+.Figura: ao lado dele, as recusas por código: ① o `401` desta parte, ② o `429` que a {p-planos}vai produzir -- edição 1.0; clique para ampliar
+image::capturas/2-1-grafana-recusas.png[O painel de recusas por código com 401 e 429 marcados,360,link=self,window=_blank]
+
+[source,promql]
 ----
-rules:
-  authentication:
-    meu-idp:
-      jwt:
-        issuerUrl: https://sso.exemplo.com/realms/clientes
+sum by (response_code, destination_workload) (increase(istio_requests_total{response_code="401"}[15m]))
 ----
 
-O Authorino busca as chaves públicas do emissor, valida assinatura e
-expiração, e o restante do roteiro continua idêntico -- inclusive o
-`PlanPolicy`, que passa a ler o plano de uma *claim* do token em vez do label
-do Secret.
+O resultado é `destination_workload=unknown`: o destino é desconhecido
+**porque não houve destino**. `istio_requests_total` é o contador do proxy do
+Gateway; `increase(...[15m])` o transforma em "quantos `401` nos últimos 15
+minutos"; `sum by` guarda só o código e o destino. Numa chamada que chegou à
+aplicação o destino vale `travels-v1`; no `401` sai `unknown`, e é essa a
+prova de que o Gateway recusou antes de encaminhar.
 
-Os dois convivem na mesma policy: uma rota pode aceitar chave de API para
-parceiros antigos e JWT para os novos, com o mesmo alvo.
+**A mesma consulta na console do OpenShift**, perspectiva *Developer*,
+{openshift_console_url}/dev-monitoring/ns/ingress-gateway/metrics?query0=sum%20by%20(response_code%2C%20destination_workload)%20(increase(istio_requests_total%7Bresponse_code%3D%22401%22%7D%5B15m%5D))[Observe → Metrics, no projeto do Gateway^].
+**O projeto certo é o do Gateway, não o da aplicação:** em `ingress-gateway` a
+consulta devolve a linha `response_code=401, destination_workload=unknown`; em
+`travel-agency` volta vazia, porque a métrica é do proxy do Gateway e nasce no
+namespace dele.
+
+.Figura: a console no projeto do Gateway, com ① o projeto e ② a linha `unknown` -- edição 1.0; clique para ampliar
+image::capturas/2-1-console-metrics.png[Observe > Metrics da console com o projeto do Gateway e a linha unknown marcados,360,link=self,window=_blank]
 ====
 
 == O que isso prova

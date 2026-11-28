@@ -15,7 +15,17 @@ tiers da parte {p-planos}, mas nenhum comando aqui depende dele.
 O par aqui é Gateway contra rota. As policies que miram o `prod-web` valem
 para toda rota anexada, e **cedem** onde a rota declara a sua.
 
-Nada aqui muda o ambiente: são três leituras, uma por passo.
+== O que você vai ver
+
+Três leituras, nenhuma mudança. A primeira pergunta ao teto do Gateway se ele
+está valendo, e ele responde que não -- e **nomeia** quem o sobrepôs. A
+segunda faz a mesma pergunta ao limite do Gateway, que responde "em parte". A
+terceira abre o que o Gateway executa de verdade, para ver no que trinta
+linhas de policy viraram dentro do proxy.
+
+**Antes de rodar, preveja:** a `prod-web-deny-all` nega tudo e está presa ao
+Gateway. A API de viagens responde `200` com chave. Então a policy do Gateway
+está `Enforced=True` ou `Enforced=False`? E onde essa resposta mora?
 
 == Passo 1 -- pergunte ao teto se ele está valendo
 
@@ -33,30 +43,33 @@ Accepted=True (AuthPolicy has been accepted)
 Enforced=False (AuthPolicy is overridden by [travel-agency/travel-agency-authpolicy ingress-gateway/pega-tudo-421])
 ----
 
-.O que este comando faz?
+**O que isso diz:** `Accepted=True` -- a policy foi entendida. `Enforced=False`
+-- ela **não** está valendo, e a mensagem nomeia quem a sobrepôs: a policy da
+rota da API de viagens. O teto não foi apagado nem falhou; ele cedeu, e disse
+para quem.
+
+.O que este comando faz, e quem é o segundo nome da lista
 [%collapsible]
 ====
-`-o jsonpath` escolhe o que mostrar do objeto. Aqui ele percorre a lista
+`-o jsonpath` escolhe o que mostrar do objeto: aqui ele percorre a lista
 `status.conditions` e imprime, de cada condição, o tipo, o valor e a mensagem.
 É o mesmo que `oc get ... -o yaml` mostra no fim do arquivo, sem o resto.
+
+A lista entre colchetes traz **todas** as rotas que sobrepuseram o teto.
+`pega-tudo-421` é da própria plataforma: a policy de uma rota sem hostname, no
+projeto do Gateway, que responde `421` a todo nome que o Gateway não atende --
+é o que faz o navegador, quando reaproveita a conexão da API para abrir o
+portal ou o Grafana, tentar de novo pelo caminho certo em vez de levar um
+`404`. Se você voltar aqui depois de publicar a sua própria API, na parte
+xref:m1-06-exposta.adoc[{p-exposta} De aberta a governada], ela aparece na
+lista também.
 ====
-
-**O que isso diz:** `Accepted=True` -- a policy foi entendida. `Enforced=False`
--- ela **não** está valendo, e a mensagem **nomeia** quem a sobrepôs: a policy
-da rota da API de viagens. O teto não foi apagado nem falhou; ele cedeu, e
-disse para quem.
-
-A lista entre colchetes traz **todas** as rotas que sobrepuseram o teto. A
-segunda é da própria plataforma: `pega-tudo-421` é a policy de uma rota sem
-hostname, no projeto do Gateway, que responde `421` a todo nome que o Gateway
-não atende -- é o que faz o navegador, quando reaproveita a conexão da API para
-abrir o portal ou o Grafana, tentar de novo pelo caminho certo em vez de levar
-um `404`. Se você voltar aqui depois de publicar a sua própria API, na parte
-xref:m1-06-exposta.adoc[{p-exposta}], ela aparece na lista também.
 
 == Passo 2 -- a mesma pergunta, para o limite
 
 O Gateway também carrega um limite padrão, a `ingress-gateway-rlp-lowlimits`.
+
+**Antes de rodar, preveja:** `Enforced=False`, como o teto de acesso?
 
 [source,bash,role="execute"]
 ----
@@ -70,12 +83,10 @@ Enforced=True (RateLimitPolicy has been partially enforced)
 ----
 
 **O que isso diz:** `partially` -- o limite do Gateway vale em parte das rotas.
-Na rota da API de viagens ele cedeu aos planos comerciais dela (a
-`travels-plans`, a `PlanPolicy` da parte {p-planos}, que gera uma
-`RateLimitPolicy` de mesmo nome). Na `pega-tudo` ele vale, porque aquela rota
-não declara limite próprio. A regra é a mesma para acesso e para limite: o mais
-específico prevalece, e o status diz onde. Numa pilha de anotações de ingress,
-responder "qual regra valeu para esta rota?" é arqueologia; aqui é um campo.
+Na rota da API de viagens ele cedeu aos planos comerciais (a `travels-plans`
+da parte {p-planos}); na `pega-tudo` ele vale, porque aquela rota não declara
+limite próprio. A regra é a mesma para acesso e para limite: o mais específico
+prevalece, e o status diz onde.
 
 == Passo 3 -- veja no que a policy virou, dentro do Gateway
 
@@ -100,8 +111,9 @@ oc get envoyfilter kuadrant-prod-web -n ingress-gateway -o jsonpath='{.spec.conf
 
 **O que isso diz:** uma policy declarativa de trinta linhas virou regra dentro
 do proxy: um predicado por plano, e o plano como rótulo de métrica. É o que a
-parte xref:m1-02-planos.adoc[{p-planos}] mede pelo lado de fora, e a
-xref:m1-05-negocio.adoc[{p-negocio}] transforma em painel.
+parte xref:m1-02-planos.adoc[{p-planos} Nem todo cliente é igual] vê pelo
+lado de fora, e a xref:m1-05-negocio.adoc[{p-negocio} Isso vira número]
+transforma em painel.
 
 == Navegador
 
@@ -122,13 +134,7 @@ O status, a console também mostra -- em duas telas:
   em *Conditions*: `AuthPolicyAffected` e `RateLimitPolicyAffected`, cada uma
   com o nome da policy. O Gateway diz quem o afeta.
 
-A Policy Topology desenha um único objeto, o `ConfigMap topology` de
-`kuadrant-system`, que o operator do Connectivity Link mantém para o cluster
-inteiro -- há **um operator por cluster**, e o endereço com o projeto não
-filtra o desenho. Nele aparecem também objetos que ninguém criou à mão, como os
-`AuthConfig` que o operator gera a partir de cada `AuthPolicy`: você declarou a
-intenção, a plataforma gerou o resto. A mesma bifurcação, em texto, recortada
-nos namespaces da sua API:
+A mesma bifurcação, em texto, recortada nos namespaces da sua API:
 
 [source,bash,role="execute"]
 ----
@@ -141,19 +147,92 @@ bash scripts/topologia.sh
     <- AuthPolicy prod-web-deny-all
     <- RateLimitPolicy ingress-gateway-rlp-lowlimits
     Listener api
+      HTTPRoute pega-tudo  (ingress-gateway)
+        <- AuthPolicy pega-tudo-421
+        regra rule-1 -> AuthConfig c0f22f743423... (gerado)
       HTTPRoute travel-agency  (travel-agency)
         <- AuthPolicy travel-agency-authpolicy
         <- RateLimitPolicy travels-plans
-        regra rule-1 -> AuthConfig 8e96622fa0d0... (gerado)
+        regra rule-1 -> AuthConfig 59a629b3870a... (gerado)
     gerado pelo operator no Gateway:
       EnvoyFilter kuadrant-auth-prod-web
       ...
 ----
 
-As duas policies do Gateway em cima, as da rota embaixo. O script lê o
-**mesmo** objeto que a console desenha.
+**O que isso diz:** as duas policies do Gateway em cima, as das rotas embaixo,
+e por baixo o que ninguém criou à mão -- os `AuthConfig` e os `EnvoyFilter`
+que o operator gerou. O script lê o **mesmo** objeto que a console desenha: o
+`ConfigMap topology` de `kuadrant-system`, mantido por um operator por cluster.
 
-== Evidência
+== Desafio: quem escreveu a `travels-plans`?
+
+A console mostrou uma `RateLimitPolicy` chamada `travels-plans` que ninguém
+escreveu. Pergunte ao cluster o status dela e **quem é o dono**.
+
+**Antes de rodar, preveja:** ela aparece `Enforced=True` cheia, ou `partially`,
+como a do Gateway?
+
+[source,bash,role="execute"]
+----
+oc get ratelimitpolicy travels-plans -n travel-agency -o jsonpath='{range .status.conditions[*]}{.type}={.status} ({.message}){"\n"}{end}'
+oc get ratelimitpolicy travels-plans -n travel-agency -o jsonpath='{.metadata.ownerReferences[0].kind}/{.metadata.ownerReferences[0].name}{"\n"}'
+----
+
+[source,text]
+----
+Accepted=True (RateLimitPolicy has been accepted)
+Enforced=True (RateLimitPolicy has been successfully enforced)
+PlanPolicy/travels-plans
+----
+
+**O que isso diz:** `successfully`, sem `partially`: a policy da rota vale na
+rota inteira. E o dono é o `PlanPolicy` de mesmo nome -- apague o
+`PlanPolicy`, e a `RateLimitPolicy` vai junto. O que você edita é a
+declaração; o que o Gateway executa é derivado.
+
+== Se algo não bater
+
+* **O passo 1 diz `Enforced=True`** → o teto está valendo na rota da API, ou
+  seja, a policy da rota sumiu -- e a API responde `403` sem chave →
+  `oc get authpolicy -n travel-agency` e `bash scripts/preflight.sh core`.
+* **O passo 2 diz `Enforced=True` sem `partially`** → a `travels-plans` não
+  está valendo e o limite baixo do Gateway tomou a rota: as três rajadas da
+  parte {p-planos} sairiam iguais →
+  `oc get planpolicy travels-plans -n travel-agency -o jsonpath='{.status.conditions}'`.
+* **O passo 3 não imprime nada** → o nome do `EnvoyFilter` é gerado por
+  Gateway → `oc get envoyfilter -n ingress-gateway` lista os quatro
+  `kuadrant-*-prod-web`; o que não tem sufixo é o das ações.
+* **`python3: command not found`** → o terminal não tem Python → troque
+  `python3 -m json.tool` por `jq .`, ou tire o filtro e leia o JSON cru.
+* **O `topologia.sh` mostra outro Gateway antes** → é o `echo-web` da
+  `echo-api`; o `prod-web` vem logo abaixo.
+
+.Configuração e evidência
+[%collapsible]
+====
+**A precedência não está em arquivo nenhum: está no status**, que o Passo 1
+leu. Os dois lados do par estão, e a diferença entre eles é uma linha, o
+`targetRef` -- a policy que nega tudo (o teto) mira o **Gateway**, a
+`travel-agency-authpolicy` (a exceção) mira a **rota**:
+
+[source,bash,role="execute"]
+----
+oc get authpolicy prod-web-deny-all -n ingress-gateway -o jsonpath='{.spec.targetRef}{"\n"}'
+oc get authpolicy travel-agency-authpolicy -n travel-agency -o jsonpath='{.spec.targetRef}{"\n"}'
+----
+
+[source,text]
+----
+{"group":"gateway.networking.k8s.io","kind":"Gateway","name":"prod-web"}
+{"group":"gateway.networking.k8s.io","kind":"HTTPRoute","name":"travel-agency"}
+----
+
+**O que isso diz:** mesmo grupo, mesmo tipo de policy, e um `kind` diferente
+no alvo. É só isso que decide quem é teto e quem é exceção.
+
+**Evidência no Limitador.** Os contadores que a policy gerou, filtrados nos da
+sua API -- o Limitador é um só para o cluster, e guarda os de todas as rotas
+que têm limite:
 
 [source,bash,role="execute"]
 ----
@@ -171,30 +250,18 @@ silver 10 a cada 10 s
 unclassified 1 a cada 60 s
 ----
 
-Um contador por tier, gerado pela policy. É a prova material de que a
-declaração virou configuração de data plane sem ninguém escrever. O filtro
-mostra só os da sua API: o Limitador é um só para o cluster, e guarda os
-contadores de todas as rotas que têm limite.
-
-== Configuração
-
-A precedência não está em arquivo nenhum: está no **status**, que o Passo 1
-leu. Os dois lados do par estão, e a diferença entre eles é uma linha, o
-`targetRef` -- a policy que nega tudo (o teto) mira o **Gateway**, a
-`travel-agency-authpolicy` (a exceção) mira a **rota**:
-
-[source,bash,role="execute"]
-----
-oc get authpolicy prod-web-deny-all -n ingress-gateway -o jsonpath='{.spec.targetRef}{"\n"}'
-oc get authpolicy travel-agency-authpolicy -n travel-agency -o jsonpath='{.spec.targetRef}{"\n"}'
-----
+**O que isso diz:** dois contadores por tier (a cota do dia e a janela de
+10 s) e um quarto tier, `unclassified`, para a chave sem plano. É a prova
+material de que a declaração virou configuração de data plane sem ninguém
+escrever.
+====
 
 == O que isso prova
 
 O cluster **declara** quem prevaleceu, num campo de status que você acabou de
-ler. Numa pilha de anotações de ingress ou de `EnvoyFilter` solto, responder
-"qual regra valeu para esta rota?" é arqueologia -- e costuma terminar em
-tentativa e erro no ambiente de produção.
+ler -- e numa pilha de anotações de ingress ou de `EnvoyFilter` solto,
+responder "qual regra valeu para esta rota?" é arqueologia, que costuma
+terminar em tentativa e erro no ambiente de produção.
 
 == Para ir além
 

@@ -2,7 +2,7 @@ include::partial$numeros.adoc[]
 = {p-levar}Para levar
 :navtitle: {p-levar}Para levar
 
-**Leitura · ~2 min · a lista das quatro partes, para imprimir**
+**Leitura · ~2 min · não muda estado** -- a lista das quatro partes, para imprimir
 
 As perguntas do planejamento numa lista só. Nenhuma precisa de resposta hoje; a
 decisão por adotar o Connectivity Link começa quando o time souber quais

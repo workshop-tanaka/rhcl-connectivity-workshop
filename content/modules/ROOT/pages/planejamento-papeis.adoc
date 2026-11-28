@@ -2,7 +2,7 @@ include::partial$numeros.adoc[]
 = {p-papeis-dia}Papéis e responsabilidades
 :navtitle: {p-papeis-dia}Papéis e responsabilidades
 
-**Leitura · ~6 min**
+**Leitura · ~6 min · não muda estado**
 
 **Momento do projeto:** a avaliação · **Quem lê:** os quatro papéis, cada um a própria linha
 

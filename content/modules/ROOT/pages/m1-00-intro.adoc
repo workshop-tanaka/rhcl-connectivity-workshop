@@ -62,7 +62,7 @@ parar ao fim de qualquer um. Se o tempo for curto, o primeiro -- as partes
 |===
 
 Cinco aprofundamentos ficam no menu logo abaixo das partes, sem número e
-opcionais: xref:versoes.adoc[Uma API, duas versões],
+opcionais: xref:versoes.adoc[Uma API, duas versões: lançar a v2], xref:versoes-aposentar.adoc[aposentar a v1],
 xref:extra-dns.adoc[O nome também é policy (DNS)],
 xref:extra-contextos.adoc[Uma API, vários contextos],
 xref:extra-prefixos.adoc[Um hostname, várias APIs] e

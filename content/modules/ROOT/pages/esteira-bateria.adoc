@@ -2,7 +2,7 @@ include::partial$numeros.adoc[]
 = {p-bateria}A bateria da borda: o contrato em teste
 :navtitle: {p-bateria}A bateria da borda
 
-**Opcional · ~10 min · muda estado por dois minutos, e devolve**
+**Prática · ~10 min · muda estado por dois minutos, e devolve**
 
 **Para quem:** Desenvolvedor da API e Operação -- quem quer o "testa depois" ao lado do "confere antes" da esteira do {m5}.
 
@@ -16,12 +16,19 @@ promete. Ao contrário da esteira, ele roda do **clone da demo**
 voltam para lá.
 ====
 
+== O que você vai ver
+
 A conferência da {p-confere}lê o repositório: ela sabe que uma rota sem policy
 não entra. O que ela não sabe é se a borda, no ar, faz o que o repositório
 diz. Para isso existe uma bateria de testes: a mesma coleção do Postman do
 Extra xref:extra-postman.adoc[Testar a API no Postman], com asserções salvas
 em cada requisição, rodando sem Postman nenhum -- do terminal, e depois da
-esteira.
+esteira. Você vai rodá-la verde, quebrar o contrato à mão, vê-la reprovar
+**pelo nome da cláusula**, e devolver.
+
+**Antes de rodar, preveja:** se alguém subir o limite do free de 3 para 9 à
+mão, a API continua respondendo `200` -- então o que, exatamente, a bateria
+vai acusar?
 
 [cols="1,3",options="header"]
 |===
@@ -97,6 +104,10 @@ oc patch planpolicy travels-plans -n travel-agency --type=json -p '[{"op":"repla
 planpolicy.kuadrant.io/travels-plans patched
 ----
 
+**O que isso diz:** o cluster aceitou sem reclamar -- o arquivo continua
+válido, só o número mudou. Nenhum alarme dispara; é isso que a bateria existe
+para pegar.
+
 == Passo 3 -- rode de novo
 
 [source,bash,role="execute"]
@@ -146,17 +157,44 @@ planpolicy.kuadrant.io/travels-plans patched
 [OK] a borda esta como o contrato diz (newman rc=0).
 ----
 
+**O que isso diz:** o valor voltou ao do repositório e as vinte cláusulas
+voltaram a valer -- o `rc=0` é a mesma linha que uma esteira leria para
+marcar o merge de verde.
+
+== Se algo não bater
+
+* A bateria reprova logo no passo 1, na pasta *Planos* → o cluster já diverge
+  do repositório antes de você mexer (um merge request seu ainda valendo, o
+  silver em 20 da {p-desvio}): compare
+  `oc get planpolicy travels-plans -n travel-agency -o jsonpath='{range .spec.plans[*]}{.tier}={.limits.custom[0].limit} {end}{"\n"}'`
+  com `base/policies-plans/travels-plans.yaml`.
+* O pod do runner não sobe ou o script para em "newman num pod descartavel"
+  → `oc get pod testa-borda -n travel-agency` e
+  `oc describe pod testa-borda -n travel-agency | tail -20` (imagem
+  por digest; sem acesso ao registro, fica em `ImagePullBackOff`).
+* O passo 3 continua verde depois do `patch` → o `PlanPolicy` ainda não foi
+  reaplicado no Limitador, ou o patch caiu em outro plano
+  (`/spec/plans/2` é o free só se a ordem do arquivo for gold, silver, free):
+  `oc get planpolicy travels-plans -n travel-agency -o jsonpath='{.spec.plans[2].tier}={.spec.plans[2].limits.custom[0].limit}{"\n"}'`.
+* A pasta *Contrato* reprova em `x-request-id` ou no tempo de resposta → a
+  borda está lenta ou a telemetria não está carimbando: `bash
+  scripts/preflight.sh core` e, se passar, rode a bateria de novo.
+* `cd ~/rhcl-connectivity-demo` não existe → o terminal está sem o clone da
+  demo; o script roda de `scripts/` do clone, não de `~/ambiente`.
+
 == O que isso prova
 
-**A conferência garante a sintaxe; a bateria garante o contrato.** Uma lê o
-repositório antes do merge, a outra lê a borda depois. Com as duas, "mudança
-por merge request" passa a valer para comportamento, e um upgrade do
-operador tem um teste de regressão pronto -- é o que o xref:planejamento-intro.adoc[Planejamento] pede quando
-fala em homologar cada versão.
+A conferência garante a sintaxe antes do merge e a bateria garante o
+contrato depois: é o teste que diz, pelo nome da cláusula, se a borda no ar
+ainda faz o que o repositório promete -- e um upgrade do operador passa a ter
+um teste de regressão pronto, como o
+xref:planejamento-intro.adoc[Planejamento] pede ao homologar cada versão.
 
-.Mais detalhes: de onde vem cada pedaço
+.Configuração e evidência
 [%collapsible]
 ====
+**De onde vem cada pedaço:**
+
 * **A coleção** (`postman/rhcl-demo.postman_collection.json`) é o contrato:
   requisições e asserções, sem endereço nem chave. É a mesma do Extra do
   Postman, e abre no aplicativo.
@@ -177,13 +215,9 @@ fala em homologar cada versão.
 * **A pasta por dados** roda numa chamada à parte: o runner aplica o arquivo
   de dados à corrida inteira, e sem separar as pastas fixas rodariam uma vez
   por plano.
-====
 
-.Outro caso de uso: as versões, depois da {p-versoes}
-[%collapsible]
-====
-A pasta *Versões* só vale com a rota `travels-versoes` no ar. Depois daquela
-parte:
+**As versões, depois de xref:versoes.adoc[Uma API, duas versões].** A pasta
+*Versões* só vale com a rota `travels-versoes` no ar. Depois daquela parte:
 
 [source,bash,role="execute"]
 ----
@@ -193,13 +227,9 @@ bash scripts/testa-borda.sh versoes
 Entram três afirmações: a v1 responde com o aviso de descontinuação e o link
 para a sucessora; a v2 marca `x-api-version: 2`; o free leva `403` na v2 com a
 mensagem dizendo para onde ir.
-====
 
-.Outro caso de uso: na esteira, depois de cada merge
-[%collapsible]
-====
-O mesmo pod, como tarefa do pipeline depois que o Argo CD sincroniza: o merge
-request mostra verde ou vermelho pela bateria, não só pela conferência. É o
-próximo passo deste material; o que você rodou aqui é exatamente o que a
-tarefa vai rodar.
+**Na esteira, depois de cada merge.** O mesmo pod, como tarefa do pipeline
+depois que o Argo CD sincroniza: o merge request mostra verde ou vermelho pela
+bateria, não só pela conferência. O que você rodou aqui é exatamente o que a
+tarefa roda.
 ====

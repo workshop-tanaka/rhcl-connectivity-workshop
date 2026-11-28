@@ -24,10 +24,20 @@ segundo o capítulo dela na
 https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.4/html-single/deploy_red_hat_connectivity_link/index[documentação de instalação da 1.4^]:
 funciona como esta página mostra, mas não é coberta pelo suporte de produção
 e pode mudar. Na 1.5 ela continua nessa categoria, como extensão do SDK. A
-leitura {p-previas}reúne tudo o que está nela.
+leitura xref:leitura-previas.adoc[Prévias e o que vem na 1.5] reúne tudo o
+que está nela.
 ====
 
-== Terminal
+== O que você vai ver
+
+Três rajadas de 14 chamadas, uma por plano, e três desenhos diferentes de
+`200` e `429`. Depois, o que separa os três: um rótulo no Secret de cada
+chave. E um parceiro mudando de plano sem que ninguém toque na policy, na rota
+ou na aplicação -- com uma armadilha no caminho, que vale conhecer antes de
+encontrá-la em produção.
+
+**Antes de rodar, preveja:** com os limites `free 3/10 s`, `silver 10/10 s` e
+`gold 30/10 s`, quantas das 14 chamadas de cada plano passam?
 
 [NOTE]
 ====
@@ -35,7 +45,7 @@ leitura {p-previas}reúne tudo o que está nela.
 vez (~45 s). O que segue é o caminho à mão, passo a passo.
 ====
 
-=== Passo 1 -- a mesma API, três chaves
+== Passo 1 -- a mesma API, três chaves
 
 Uma ferramenta pequena manda uma rajada de 14 chamadas com a chave de cada
 plano. Leva cerca de 40 segundos: ela espera a janela de 10 s fechar entre uma
@@ -53,24 +63,41 @@ gold           (30/10s)     200 200 200 200 200 200 200 200 200 200 200 200 200 
 silver         (10/10s)     200 200 200 200 200 200 200 200 200 200 429 429 429 429   -> 10 ok, 4 limitadas
 ----
 
-**O que isso diz:** mesma rota, mesma aplicação, mesmo caminho. Três chaves,
-três resultados.
+**O que isso diz:** 3, 14 e 10 -- exatamente a janela de 10 s de cada plano.
+Mesma rota, mesma aplicação, mesmo caminho; o que mudou entre as três linhas
+foi só a chave. O `429` é do Limitador, não da aplicação, que nunca viu as
+chamadas recusadas.
 
-=== Passo 2 -- de onde vem a diferença
+== Passo 2 -- de onde vem a diferença
 
 [source,bash,role="execute"]
 ----
 oc get secrets -n kuadrant-system -l app=partner -L kuadrant.io/plan-id
 ----
 
-A última coluna é o plano de cada chave. **O que separa os três resultados é
-um rótulo** no Secret da chave, `kuadrant.io/plan-id`, e a `PlanPolicy` que o
-lê.
+[source,text]
+----
+NAME                    TYPE     DATA   AGE   PLAN-ID
+apikey-blue             Opaque   1      20h   free
+apikey-free-acme        Opaque   1      20h   free
+apikey-gold-globex      Opaque   1      20h   gold
+apikey-silver-initech   Opaque   1      20h   silver
+apikey-teste-free       Opaque   1      20h   free
+apikey-teste-gold       Opaque   1      20h   gold
+apikey-teste-silver     Opaque   1      20h   silver
+----
 
-=== Passo 3 -- mude um parceiro de plano
+**O que isso diz:** a última coluna é o plano de cada chave. **O que separa os
+três resultados é um rótulo** no Secret, `kuadrant.io/plan-id`, e a
+`PlanPolicy` que o lê. Sete chaves, três planos; os três `teste-*` são os seus,
+e os outros quatro são os parceiros da história.
+
+== Passo 3 -- mude um parceiro de plano
 
 O parceiro `acme` está no plano free. Troque o rótulo da chave dele para gold e
-mande a mesma rajada:
+mande a mesma rajada.
+
+**Antes de rodar, preveja:** o rótulo já diz `gold`. Quantas das 14 passam?
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -86,12 +113,13 @@ secret/apikey-free-acme labeled
 200 200 200 429 429 429 429 429 429 429 429 429 429 429
 ----
 
+**O que isso diz:** o rótulo mudou, e o limite não: 3 de 14, o desenho do
+free. Quem confere a identidade guarda a chave como a leu da primeira vez, e
+uma mudança só de rótulo não a faz ler de novo -- dois minutos depois ainda é
+assim.
+
 [WARNING]
 ====
-**O rótulo mudou, e o limite não.** O Secret já diz `gold`, e a chave continua
-sendo tratada como free -- e dois minutos depois ainda é assim. Quem confere a identidade guarda a chave como a leu da primeira vez, e
-uma mudança só de rótulo não a faz ler de novo.
-
 Vale guardar, porque tem dois sentidos: um parceiro promovido que continua
 limitado, e -- pior -- um parceiro **rebaixado que continua com o plano
 antigo**.
@@ -135,6 +163,10 @@ for i in $(seq 14); do curl -s -o /dev/null -w '%{http_code} ' -H "Authorization
 200 200 200 429 429 429 429 429 429 429 429 429 429 429
 ----
 
+**O que isso diz:** o `acme` voltou ao free, e o ambiente está como a parte o
+encontrou. Promover e rebaixar são o mesmo movimento: um rótulo, e a chave
+relida.
+
 == Console: o plano que virou limite
 
 {openshift_console_url}/kuadrant/policies/ns/travel-agency[Connectivity Link → Policies, no projeto da aplicação^]
@@ -146,10 +178,9 @@ a `RateLimitPolicy` no YAML: um limite por plano (`free`, `silver`, `gold`,
 `auth.kuadrant.plan == "free"` (e assim por diante), e o dono dela, em
 `ownerReferences`, é o `PlanPolicy`.
 
-== Console: quem são os parceiros
-
-{openshift_console_url}/kuadrant/apiproducts/ns/travel-agency[API Products no console^] -- Connectivity Link → API
-Products e API Keys: os parceiros com plano e solicitante.
+{openshift_console_url}/kuadrant/apiproducts/ns/travel-agency[API Products na console^]
+-- Connectivity Link → API Products e API Keys: os parceiros com plano e
+solicitante.
 
 include::partial$entrar-ocp.adoc[]
 
@@ -188,59 +219,57 @@ Se todos continuarem respondendo, espere alguns segundos e insista no Azul: a
 janela do limite é curta, e quem vai devagar não a estoura.
 ====
 
-.Mais detalhes: onde a chave do parceiro fica, e por que isso importa
-[%collapsible]
-====
-O portal é Angular com renderização no servidor. O navegador chama
-`/api/getcities` no **próprio servidor Node do portal**, e é esse servidor que
-chama a API de viagens acrescentando a chave.
+== Desafio: 42 chamadas de uma vez
+
+O limite do gold é 30 por 10 s. Mande **42 chamadas em paralelo** com a chave
+gold -- um laço sequencial não estoura a janela, porque leva mais de 10 s para
+dar a volta.
+
+**Antes de rodar, preveja:** quantas passam, e quantas levam `429`?
+
+[source,bash,role="execute",subs="attributes+"]
+----
+seq 42 | xargs -P 14 -I{} curl -s -o /dev/null -w '%{http_code}\n' -H 'Authorization: APIKEY {api_key_gold}' "https://{api_host}/travels" | sort | uniq -c
+----
 
 [source,text]
 ----
-navegador  ->  servidor do portal  ->  API de viagens
-                    (a chave entra aqui)
+  30 200
+  12 429
 ----
 
-**A chave nunca chega ao navegador.** Ninguém a copia do DevTools. É como um
-portal de parceiro real se comporta, e é o motivo de a chave ser uma
-credencial de **sistema**, não de pessoa. E **não há CORS envolvido**: o
-navegador só conversa com a origem do próprio portal. Uma página que chamasse
-a API direto do navegador precisaria que a borda autorizasse a origem e
-respondesse ao *preflight* `OPTIONS` -- que hoje, sem chave, leva `401` como
-qualquer chamada. Esta edição não cobre esse caso; é um dos itens do roteiro
-das próximas.
-====
+**O que isso diz:** exatamente 30, e as outras 12 recusadas -- mesmo com 14
+chamadas chegando ao mesmo tempo, o contador é um só, e fecha na trigésima. É
+a janela de 10 s vista pelo lado de quem a estoura: a **proteção da
+infraestrutura**, não o contrato comercial, que é a cota do dia (a
+`Configuração e evidência`, abaixo, separa as duas). Espere 11 s antes de
+seguir, para não emprestar o `429` à próxima parte.
 
-.Mais detalhes: por que o portal mostra uma mensagem em vez de quebrar
+== Se algo não bater
+
+* **As três linhas do passo 1 saem iguais (tudo `200`)** → o `PlanPolicy` não
+  está valendo, ou uma `RateLimitPolicy` plana de outra release sobrepôs os
+  planos →
+  `oc get planpolicy travels-plans -n travel-agency -o jsonpath='{range .status.conditions[*]}{.type}={.status} ({.message}){"\n"}{end}'`
+  tem de dizer `Enforced=True`; `bash scripts/preflight.sh core` acusa o
+  overlay errado.
+* **Tudo `429`, inclusive o gold** → a cota do dia acabou, ou alguém está em
+  laço na mesma chave → `bash scripts/traffic.sh metrics` mostra a cota diária
+  restante por plano; a janela de 10 s fecha sozinha, a diária só à meia-noite.
+* **Tudo `401`** → não é limite, é identidade: a chave do atributo não é a do
+  cluster → a parte xref:m1-01-fechada.adoc[{p-fechada} Fechada por padrão],
+  "Se algo não bater".
+* **O passo 3 não dá os 14 `200` nem depois do `replace`** → o `sleep 5` foi
+  curto para o Authorino reler a chave → repita só a rajada; se persistir,
+  `oc get secret apikey-free-acme -n kuadrant-system -L kuadrant.io/plan-id`
+  confirma o rótulo.
+* **O painel da parte {p-negocio} sai vazio depois disto** → mais de 15 min
+  entre as duas partes → repita o passo 1.
+
+.Configuração e evidência
 [%collapsible]
 ====
-Quando a cota estoura, a API responde `429` e o portal mostra um aviso em vez
-de tela branca -- porque o servidor dele **lê o código de status** e trata o
-caso.
-
-É a diferença entre um consumidor que trata a recusa e um que não trata. Um
-parceiro que ignora o `429` e continua batendo não volta a funcionar mais
-rápido: ele só gasta a própria cota do próximo intervalo.
-
-E há uma limitação real aqui, que vale conhecer: o `429` desta plataforma **não
-diz qual é o limite nem quando tentar de novo**. Não há `retry-after`. O
-parceiro descobre o limite pelo contrato, não pela resposta.
-====
-
-== Evidência
-
-Painéis **Planos · Servidas por plano** e **Planos · Limitadas por plano** em {grafana_url}/d/rhcl-evidencia[Evidência das partes^].
-Os três planos como barras. Se você rodou pelo Postman, aparece uma quarta
-série `sistema-teste`, isolada dos parceiros da história.
-
-include::partial$entrar-grafana.adoc[]
-
-.Figura: servidas por plano, com ① `free`, ② `silver` e ③ `gold` -- edição 1.0; clique para ampliar
-image::capturas/4-1-grafana-planos.png[O painel de servidas por plano com os três planos marcados,360,link=self,window=_blank]
-
-== Configuração
-
-A `PlanPolicy` `travels-plans` -- **é este objeto que a parte defende**. Trinta
+**A `PlanPolicy` `travels-plans` -- é este objeto que a parte defende.** Trinta
 linhas que declaram free, silver e gold com janela e cota. Leia-a como está no
 cluster:
 
@@ -250,16 +279,14 @@ oc get planpolicy travels-plans -n travel-agency -o yaml
 ----
 
 ifeval::["{openshift_console_url}" != ""]
-**Ou pela console web, no lugar do terminal:** o mesmo objeto --
-a `PlanPolicy` {openshift_console_url}/k8s/ns/travel-agency/extensions.kuadrant.io{tilde}v1alpha1{tilde}PlanPolicy/travels-plans/yaml[`travels-plans`^]
-(abre em aba nova). Os dois perfis a leem; a lista das policies do projeto
-está na seção *Console: o plano que virou limite*, acima.
+**Ou pela console web:** a `PlanPolicy`
+{openshift_console_url}/k8s/ns/travel-agency/extensions.kuadrant.io{tilde}v1alpha1{tilde}PlanPolicy/travels-plans/yaml[`travels-plans`^];
+a lista das policies do projeto está na seção *Console: o plano que virou
+limite*, acima.
 endif::[]
 
-.Mais detalhes: as duas janelas de um plano, e por que existem
-[%collapsible]
-====
-Cada tier do `PlanPolicy` declara **dois limites de naturezas diferentes**:
+**As duas janelas de um plano, e por que existem.** Cada tier declara dois
+limites de naturezas diferentes:
 
 [source,yaml]
 ----
@@ -278,42 +305,66 @@ Cada tier do `PlanPolicy` declara **dois limites de naturezas diferentes**:
     grava o plano em annotation, não em label. Sem esse fallback, uma chave
     aprovada pelo portal entra **sem limite nenhum**.
 <2> **`daily` é o contrato comercial.** É a cota que se vende, e ela acumula
-    ao longo do dia. É o que aparece no quinto painel do dashboard da parte {p-negocio}.
+    ao longo do dia. É o que aparece no quinto painel do dashboard da parte
+    {p-negocio}.
 <3> **`custom` é a proteção da infraestrutura.** 30 requisições por 10 s não
     tem nada a ver com o que o cliente comprou: existe para que um cliente em
-    laço não derrube o serviço dos outros.
+    laço não derrube o serviço dos outros. É por isso que a parte espera 11
+    segundos entre as rajadas: sem isso, o tier seguinte herdaria o `429` da
+    janela do anterior.
 
-É por isso que a parte {p-planos} espera 11 segundos entre as rajadas: sem isso, o tier
-seguinte herdaria o `429` da janela de 10 s do anterior, e a demonstração
-mediria a coisa errada.
-====
+**Cobrar por consumidor, e não por plano?** Tecnicamente, o contador é por
+tier: o Limitador mantém um contador por plano, não por cliente -- é isso que
+torna o custo previsível com milhares de consumidores. Mas a métrica é por
+consumidor: a `TelemetryPolicy` da parte {p-negocio} acrescenta a dimensão do
+parceiro, e o dashboard *Consumo por parceiro* quebra o uso por cliente.
+"Quanto o cliente X consumiu este mês?" tem resposta; o que não existe é um
+*limite* individual sem criar um tier para ele -- um bloco a mais no YAML, e
+o label da chave apontando para lá.
 
-.Outro caso de uso: cobrar por consumidor, e não por plano
-[%collapsible]
-====
-A pergunta aparece sempre, e a resposta honesta tem duas partes.
+**Onde a chave do parceiro fica, e por que isso importa.** O portal é Angular
+com renderização no servidor: o navegador chama `/api/getcities` no próprio
+servidor Node do portal, e é esse servidor que chama a API de viagens
+acrescentando a chave.
 
-**Tecnicamente, o contador é por tier.** O Limitador mantém um contador por
-plano, não por cliente -- é isso que torna o custo previsível quando há
-milhares de consumidores.
+[source,text]
+----
+navegador  ->  servidor do portal  ->  API de viagens
+                    (a chave entra aqui)
+----
 
-**Mas a métrica é por consumidor.** A `TelemetryPolicy` da parte {p-negocio} acrescenta a
-dimensão do parceiro, e o dashboard *Consumo por parceiro* quebra o uso por
-cliente. Então a pergunta "quanto o cliente X consumiu este mês?" tem resposta;
-o que não existe é um *limite* individual por cliente sem criar um tier para
-ele.
+**A chave nunca chega ao navegador.** É como um portal de parceiro real se
+comporta, e é o motivo de a chave ser uma credencial de **sistema**, não de
+pessoa. E não há CORS envolvido: o navegador só conversa com a origem do
+próprio portal. Uma página que chamasse a API direto do navegador precisaria
+que a borda autorizasse a origem e respondesse ao *preflight* `OPTIONS` -- é o
+extra xref:extra-cors.adoc[CORS: a API chamada do navegador].
 
-Quando um cliente realmente precisa de limite próprio, o caminho é um tier
-dedicado -- um bloco a mais no YAML, e o label da chave dele apontando para lá.
+**Por que o portal mostra uma mensagem em vez de quebrar.** Quando a cota
+estoura, a API responde `429` e o servidor do portal lê o código e trata o
+caso. Um parceiro que ignora o `429` e continua batendo não volta a funcionar
+mais rápido: só gasta a própria cota do próximo intervalo. E uma limitação
+real: o `429` desta plataforma **não diz qual é o limite nem quando tentar de
+novo** -- não há `retry-after`. O parceiro descobre o limite pelo contrato,
+não pela resposta.
+
+**Evidência no painel.** Painéis **Planos · Servidas por plano** e **Planos ·
+Limitadas por plano** em {grafana_url}/d/rhcl-evidencia[Evidência das partes^].
+Os três planos como barras. Se você rodou pelo Postman, aparece uma quarta
+série `sistema-teste`, isolada dos parceiros da história.
+
+include::partial$entrar-grafana.adoc[]
+
+.Figura: servidas por plano, com ① `free`, ② `silver` e ③ `gold` -- edição 1.0; clique para ampliar
+image::capturas/4-1-grafana-planos.png[O painel de servidas por plano com os três planos marcados,360,link=self,window=_blank]
 ====
 
 == O que isso prova
 
-Você acabou de ver três contratos comerciais diferentes saírem de **um label**
-num Secret. Criar um tier novo é acrescentar um bloco de trinta linhas; mover
-um cliente de plano é trocar esse label **e recriar a chave** -- só o label,
-nesta versão, não muda o limite (dois minutos depois o plano antigo
-ainda valia). Nenhum dos dois passa por build, deploy ou mudança de código.
+Três contratos comerciais diferentes saíram de **um label** num Secret: criar
+um tier é acrescentar um bloco de trinta linhas, e mover um cliente de plano é
+trocar esse label **e recriar a chave** -- nada disso passa por build, deploy
+ou mudança de código.
 
 == Para ir além
 

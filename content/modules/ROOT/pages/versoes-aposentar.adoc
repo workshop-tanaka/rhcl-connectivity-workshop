@@ -1,0 +1,344 @@
+include::partial$numeros.adoc[]
+= Uma API, duas versões: aposentar a v1
+:navtitle: Uma API, duas versões: aposentar a v1
+
+**Prática · ~12 min · muda estado e desfaz no fim**
+
+**Para quem:** Produto e Arquitetura (quem marca a data) e Operação (quem precisa do número antes de desligar).
+
+[NOTE.antes]
+====
+**Antes:** xref:versoes.adoc[{p-versoes}Uma API, duas versões: lançar a v2],
+que deixa no ar a rota `travels-versoes` com a chave e os planos. Se ela já
+foi limpa, dois arquivos a devolvem:
+`oc apply -f passos/versoes/01-v2-ao-lado.yaml -f passos/versoes/02-chave-e-planos.yaml`
+e `sleep 15`. É tudo o que esta página precisa.
+====
+
+A v2 está no ar e alguns parceiros já a usam. Falta o que ninguém gosta de
+fazer: avisar que a v1 vai sair, descobrir quem ainda depende dela, desligá-la
+na data -- e poder voltar atrás se a conta estava errada. Aqui cada um desses
+movimentos é um arquivo, e nenhum toca a aplicação.
+
+== O que você vai ver
+
+Quatro passos, quatro arquivos e um script. Três cabeçalhos que viajam em
+toda resposta da v1; uma tabela parceiro × versão lida da métrica do Gateway;
+uma policy que responde `410 Gone` e que, apagada, religa a v1 em um segundo;
+e a promoção da v2 por **peso**, 50/50 e depois 100.
+
+**Antes de rodar, preveja:** depois do passo 3, a `/travels` de sempre -- a
+que todas as outras partes usam -- vai continuar respondendo `200`?
+
+== Passo 1 -- a v1 avisa que vai sair
+
+O arquivo 04 é a rota com três cabeçalhos a mais na regra `v1`. São padrão
+da web, e um cliente bem escrito os registra:
+
+[cols="1,3"]
+|===
+| `Deprecation` | desde quando a versão está descontinuada (RFC 9745)
+| `Sunset` | quando ela deixa de responder (RFC 8594)
+| `Link` | para onde ir: `rel="successor-version"`
+|===
+
+(Se você veio da página anterior, a regra `atual` sai da rota com este
+arquivo; ela volta no passo 4.)
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc apply -f passos/versoes/04-aviso-na-v1.yaml
+sleep 8
+curl -s -D - -o /dev/null -H 'Authorization: APIKEY {api_key_free}' "https://{api_host}/v1/travels" | grep -i -E '^HTTP|^deprecation|^sunset|^link'
+----
+
+[source,text]
+----
+HTTP/2 200
+deprecation: @1767225600
+link: </v2/travels>; rel="successor-version"
+sunset: Wed, 30 Jun 2027 23:59:59 GMT
+----
+
+**O que isso diz:** o aviso viaja **com cada resposta**, e com a resposta
+`200`: ninguém depende de ler e-mail ou nota de versão para saber que a v1
+tem data para acabar. A rota não calcula datas, só as devolve.
+
+== Passo 2 -- quem ainda depende da v1?
+
+Desligar uma versão é uma decisão que precisa de um número. A v1 vai para o
+Service `travels` e a v2 para o `travels-v2`, e a métrica do Gateway separa
+as duas por destino e por parceiro, pelo cabeçalho `x-partner` que a
+`AuthPolicy` injeta. O script faz três parceiros chamarem as versões (acme só
+na v1, globex na v2, initech nas duas) e lê a tabela. O bloco leva **pouco
+mais de um minuto**: o `sleep 60` espera a métrica chegar ao Prometheus.
+
+**Antes de rodar, preveja:** quantos parceiros vão aparecer só na coluna
+`v1`?
+
+[source,bash,role="execute"]
+----
+bash scripts/uso-por-versao.sh trafego
+sleep 60
+bash scripts/uso-por-versao.sh
+----
+
+[source,text]
+----
+  respostas 2xx por parceiro nos ultimos 5m
+
+  parceiro                   v1     v2
+  free-acme                   6      0   ainda depende da v1
+  gold-globex                 0      6   ja esta na v2
+  silver-initech              6      6   migrando
+----
+
+**O que isso diz:** a acme é a conversa a ter antes da data do `Sunset`. Se
+aparecerem outros nomes na v1 -- ou a globex nas duas colunas --, são as
+chamadas a `/travels` das partes anteriores: a rota de sempre também vai ao
+Service `travels`, e quem ainda chama `/travels` não migrou.
+
+ifeval::["{grafana_url}" != ""]
+**No Grafana:** a mesma divisão, sem quebrar por parceiro -- painel
+**Versões · Respostas por versão na borda** em
+{grafana_url}/d/rhcl-evidencia[Evidência das partes^].
+endif::[]
+
+== Passo 3 -- a v1 desligada, e religada
+
+Chegou a data. O arquivo 06 é uma policy na regra `v1` que **nega tudo**, com
+o código que diz "o caminho existiu e não existe mais": `410 Gone`.
+
+[source,yaml]
+----
+  targetRef: {kind: HTTPRoute, name: travels-versoes, sectionName: v1}
+  rules:
+    authorization:
+      desligada:
+        opa: {rego: allow = false}
+    response:
+      unauthorized:
+        code: 410
+----
+
+**Antes de rodar, preveja:** a policy não tem bloco `authentication`. Quem
+chega **sem** chave recebe `401` ou `410`?
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc apply -f passos/versoes/06-desliga-a-v1.yaml
+oc wait --for=condition=Enforced authpolicy/v1-desligada -n travel-agency --timeout=90s
+sleep 11
+printf 'v1 sem chave %s | v1 gold %s | v2 gold %s | /travels gold %s\n' \
+  "$(curl -s -o /dev/null -w '%{http_code}' "https://{api_host}/v1/travels")" \
+  "$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: APIKEY {api_key_gold}' "https://{api_host}/v1/travels")" \
+  "$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: APIKEY {api_key_gold}' "https://{api_host}/v2/travels")" \
+  "$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: APIKEY {api_key_gold}' "https://{api_host}/travels")"
+curl -s -H 'Authorization: APIKEY {api_key_gold}' "https://{api_host}/v1/travels"; echo
+----
+
+[source,text]
+----
+v1 sem chave 410 | v1 gold 410 | v2 gold 200 | /travels gold 200
+{"error": "Gone", "message": "a v1 foi desligada em 30/06/2027. Use /v2."}
+----
+
+**O que isso diz:** a policy não autentica ninguém, então o desligamento vale
+para quem tem chave e para quem não tem. Só a regra `v1` foi tocada: a `v2` e
+a `/travels` de sempre seguem `200`.
+
+E desfazer é apagar a policy -- **a v1 volta em cerca de um segundo**, sem
+deploy nem rollback de código:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc delete -f passos/versoes/06-desliga-a-v1.yaml
+sleep 2
+curl -s -o /dev/null -w 'v1 gold: %{http_code}\n' -H 'Authorization: APIKEY {api_key_gold}' "https://{api_host}/v1/travels"
+----
+
+[source,text]
+----
+authpolicy.kuadrant.io "v1-desligada" deleted from travel-agency namespace
+v1 gold: 200
+----
+**O que isso diz:** o desligamento é um objeto; religar é apagá-lo. É a
+diferença entre "a v1 saiu" como decisão reversível e "a v1 saiu" como
+imagem que já não existe.
+
+== Passo 4 -- a v2 vira a permanente
+
+A v2 foi validada e vai ficar. Promovê-la é mudar **para onde a regra
+`atual` aponta** -- e dá para fazer aos poucos: a regra aponta para as duas
+versões, com **peso**, e o Gateway divide as chamadas. Em produção o
+primeiro degrau costuma ser pequeno (10 %); aqui é 50 %, para a divisão
+aparecer em vinte chamadas.
+
+**Antes de rodar, preveja:** em vinte chamadas, quantas caem na v2?
+
+[source,bash,role="execute",subs="attributes+"]
+----
+conta() { for i in $(seq 20); do curl -s -D - -o /dev/null -H 'Authorization: APIKEY {api_key_gold}' "https://{api_host}/atual/travels" | awk 'tolower($1)=="x-api-version:"{print "v"$2}' | tr -d '\r'; done | sort | uniq -c | tr '\n' ' '; echo; }
+oc apply -f passos/versoes/12-promove-50-50.yaml
+sleep 11; printf '50/50:  '; conta
+----
+
+[source,text]
+----
+50/50:        8 v1      12 v2
+----
+
+**O que isso diz:** a divisão é por chamada, e o número de cada lado varia de
+uma rodada para a outra -- em vinte, algo perto de dez e dez. Cada destino da
+regra marca a resposta com a versão que atendeu; é assim que a contagem sabe
+quem respondeu.
+
+Com a v2 respondendo bem, o último degrau põe todo o tráfego nela. A v1
+continua **declarada, com peso zero**:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc apply -f passos/versoes/13-promove-100.yaml
+sleep 11; printf '100:    '; conta
+----
+
+[source,text]
+----
+100:        20 v2
+----
+
+**O que isso diz:** vinte de vinte, e o destino `travels` ainda está na
+regra, com `weight: 0`. Voltar atrás é trocar dois números, não um deploy.
+Em produção este rollout acontece na regra da própria `/travels`: 10 %, 50 %,
+100 %, cada degrau um merge request na esteira do {m5}, e a volta é o revert.
+
+ifeval::["{grafana_url}" != ""]
+**No Grafana:** painéis **Versões · Respostas por versão na borda** e
+**Versões · Peso efetivo da v2 na borda** em
+{grafana_url}/d/rhcl-evidencia[Evidência das partes^]: durante o 50/50 as
+duas barras crescem juntas; depois do 100, só a da v2. Os painéis contam
+cinco minutos; dê um minuto ao Prometheus.
+endif::[]
+
+== Desafio: religar a v1 só para um parceiro
+
+A acme não migrou a tempo. Reaplique o arquivo 06 (a v1 desligada para
+todos) e troque a policy por uma que deixe passar **só o plano free**: copie
+o arquivo 03, que já tem autenticação e predicado, e mude três coisas --
+`sectionName: v1`, o nome da policy, e o predicado para `== "free"`. Apague a
+`v1-desligada` e aplique a sua.
+
+**Antes de rodar, preveja:** com a policy nova, a chave gold recebe `410` ou
+`403`? (A resposta de recusa é da policy, e a copiada responde `403`.)
+
+Confira com o bloco do passo 3: free `200`, gold `403`. Limpe a sua policy
+com `oc delete authpolicy <nome> -n travel-agency`.
+
+== Se algo não bater
+
+* os cabeçalhos `deprecation`/`sunset` não aparecem no passo 1 → a rota
+  aplicada não é a do arquivo 04 →
+  `oc get httproute travels-versoes -n travel-agency -o jsonpath='{.spec.rules[0].filters[*].type}'`
+  deve listar `URLRewrite ResponseHeaderModifier`.
+* a tabela do passo 2 sai vazia → a métrica ainda não chegou ao Prometheus →
+  espere mais 30 s e rode `bash scripts/uso-por-versao.sh` de novo; `JANELA=15m`
+  alarga a janela.
+* `/v1` continua `200` depois do arquivo 06 → a policy não prendeu na regra
+  → `oc get authpolicy v1-desligada -n travel-agency -o jsonpath='{.status.conditions[*].message}'`;
+  o `sectionName: v1` precisa de uma regra com esse nome na rota.
+* `/atual` responde `404` no passo 4 → a rota do arquivo 04 não tem a regra
+  `atual`; o arquivo 12 a devolve -- confira que o `oc apply` dele saiu
+  `configured`.
+* o `conta` imprime vazio → a chave gold caiu no `429` do plano → espere o
+  minuto virar; `bash scripts/traffic.sh tiers` mostra o plano respirando.
+
+== Limpando
+
+[source,bash,role="execute"]
+----
+oc delete -f passos/versoes/ --ignore-not-found
+----
+
+A rota, as policies e o `Service` da v2 saem; a `/travels` de sempre fica
+como estava.
+
+== O que isso prova
+
+Aposentar uma versão é uma decisão expressa em policy: avisada em cada
+resposta, contada por parceiro antes de desligar, desligada com um código que
+diz "não existe mais" -- e reversível em um segundo, porque a v1 nunca
+deixou de existir, só deixou de receber.
+
+.Configuração e evidência
+[%collapsible]
+====
+**Os cabeçalhos de aviso** (arquivo 04) são o mesmo filtro
+`ResponseHeaderModifier` do `x-api-version`, com três entradas em `set`:
+`Deprecation` no formato da RFC 9745 (`@` e os segundos desde 1970), `Sunset`
+em data HTTP (RFC 8594) e `Link` com `rel="successor-version"`.
+
+**A policy de desligamento** (arquivo 06), campo a campo:
+
+[source,yaml]
+----
+spec:
+  targetRef: {kind: HTTPRoute, name: travels-versoes, sectionName: v1}   # <1>
+  rules:
+    authorization:
+      desligada:
+        opa: {rego: allow = false}                                       # <2>
+    response:
+      unauthorized:
+        code: 410                                                        # <3>
+        headers: {content-type: {value: application/json}}
+        body: {value: '{"error": "Gone", ...}'}
+----
+
+<1> Só a regra `v1`; a `v2` e a `/travels` de sempre não são tocadas.
+<2> Uma regra em Rego cujo `allow` é sempre falso. Sem bloco
+    `authentication`, não se pergunta quem é: com ou sem chave, a resposta é
+    a mesma.
+<3> Sem este campo seria `403`; `410 Gone` diz "existiu e não existe mais".
+
+**Os destinos com peso** (arquivos 12 e 13):
+
+[source,yaml]
+----
+    - name: atual
+      backendRefs:
+        - name: travels
+          port: 8000
+          weight: 0                                              # <1>
+          filters: [{type: ResponseHeaderModifier, ... "1"}]     # <2>
+        - name: travels-v2
+          port: 8000
+          weight: 100
+          filters: [{type: ResponseHeaderModifier, ... "2"}]
+----
+
+<1> Cada destino recebe `peso / soma dos pesos`: 50 e 50 é metade, 0 e 100 é
+    tudo num só. Sem o campo, o peso é 1. Peso `0` deixa o destino declarado
+    e sem tráfego -- é o que torna a volta uma troca de dois números.
+<2> Um filtro por destino marca cada resposta com a versão que a atendeu; o
+    filtro da regra, acima dele, vale para todos os destinos.
+
+**A decisão e o objeto**, lado a lado:
+
+[cols="1,2",options="header"]
+|===
+| decisão | objeto
+
+| a v1 vai sair | três cabeçalhos na regra `v1`
+| quem ainda depende | a métrica que já existia, por destino e por parceiro
+| a v1 saiu | `AuthPolicy` com `sectionName: v1` e `code: 410`
+| a v2 vira a permanente | os pesos dos destinos da regra, de 50/50 a 0/100
+|===
+
+**Onde o Connectivity Link termina, e o Service Mesh começaria.** Esta página
+decidiu quem vê qual versão e quanto do tráfego **que entra** vai a cada uma:
+é contrato com o consumidor, e mora na borda. O Service Mesh faz a mesma
+divisão **lá dentro**, entre os serviços que se chamam uns aos outros, onde a
+borda não passa -- é a parte xref:m2-02-canario.adoc[{p-canario} A promoção
+ao vivo]. A métrica também se divide assim: a do Gateway separa por destino
+(`travels` ou `travels-v2`), a do Service Mesh por serviço e por pod.
+====

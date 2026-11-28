@@ -8,36 +8,35 @@ include::partial$numeros.adoc[]
 
 [NOTE.antes]
 ====
-**Antes:** as partes xref:m1-01-fechada.adoc[{p-fechada}] e xref:m1-02-planos.adoc[{p-planos}].
-As policies daqui são as mesmas de lá, presas a um Gateway virado para fora.
+**Antes:** as partes xref:m1-01-fechada.adoc[{p-fechada} Fechada por padrão] e
+xref:m1-02-planos.adoc[{p-planos} Nem todo cliente é igual]. As policies daqui
+são as mesmas de lá, presas a um Gateway virado para fora.
 ====
+
+== O que você vai ver
 
 O workshop inteiro olha para quem **entra**. A pergunta seguinte é a contrária:
 a aplicação chama um parceiro, um provedor de pagamento, uma API pública -- e
-quem conta, limita e autentica essas chamadas?
+quem conta, limita e autentica essas chamadas? Você vai ver uma aplicação sair
+sem controle nenhum, depois sair por um Gateway com as mesmas policies da
+entrada, e por fim descobrir o que a policy sozinha **não** fecha.
 
-[NOTE]
-.O que a 1.5 traz
-====
-Na 1.5 a saída ganha objeto próprio: o **Egress Gateway**. Está em *Technology Preview* na 1.5
-(https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/html/release_notes[notas de lançamento^])
-e **não está neste ambiente**, que roda a 1.4. A leitura {p-previas}reúne o que
-vem na 1.5.
-====
+O laboratório sobe, num namespace próprio (`saida-lab`), uma aplicação com
+sidecar e um **destino de fora**: um serviço que devolve os cabeçalhos que
+recebeu, alcançado pelo nome público. É assim que se vê o que saiu.
 
-== Terminal
+**Antes de rodar, preveja:** quando a `AuthPolicy` do Gateway de saída exigir
+chave, o destino externo vai receber essa chave junto com a chamada?
 
 [source,bash,role="execute"]
 ----
 bash scripts/saida.sh
 ----
 
-Cerca de quatro minutos, num namespace próprio. O laboratório sobe uma
-aplicação com sidecar e um **destino de fora**: um serviço que devolve os
-cabeçalhos que recebeu, alcançado pelo nome público. É assim que se vê o que
-saiu.
+Cerca de quatro minutos. As cinco seções abaixo são os cinco blocos que o
+script imprime, na ordem.
 
-== 1. Sem nada, a aplicação sai direto
+== Passo 1 -- sem nada, a aplicação sai direto
 
 [source,text]
 ----
@@ -46,10 +45,10 @@ https para o destino       200
 o que o destino recebeu    {"pela_saida": null, "authorization": null}
 ----
 
-O sidecar deixa passar o destino que não conhece. Nada conta, limita ou
-autentica essa chamada.
+**O que isso diz:** o sidecar deixa passar o destino que não conhece. Nada
+conta, limita ou autentica essa chamada.
 
-== 2. Um Gateway de saída
+== Passo 2 -- um Gateway de saída
 
 São quatro objetos, todos do namespace da aplicação -- nenhum pede permissão
 de cluster:
@@ -79,10 +78,11 @@ http para o destino        200
 o que o destino recebeu    {"pela_saida": "gateway", "authorization": null}
 ----
 
-A aplicação não mudou uma linha: chama o mesmo endereço. O sidecar desviou
-para o Gateway, e o destino recebeu o cabeçalho que a rota de saída acrescenta.
+**O que isso diz:** a aplicação não mudou uma linha e chama o mesmo endereço;
+o sidecar desviou para o Gateway, e o destino recebeu o cabeçalho que a rota
+de saída acrescenta.
 
-== 3. O limite da entrada, na saída
+== Passo 3 -- o limite da entrada, na saída
 
 [source,yaml]
 ----
@@ -99,13 +99,14 @@ spec:
 seis chamadas seguidas     200 200 200 429 429 429
 ----
 
-A contagem é do Gateway. O destino nem fica sabendo das chamadas que passaram
-do limite -- que é o que se quer quando o limite é do **contrato** com o
-parceiro e estourá-lo custa dinheiro.
+**O que isso diz:** a contagem é do Gateway. O destino nem fica sabendo das
+chamadas que passaram do limite -- que é o que se quer quando o limite é do
+**contrato** com o parceiro e estourá-lo custa dinheiro.
 
-== 4. Só sai quem se identifica -- e a credencial não sai junto
+== Passo 4 -- só sai quem se identifica, e a credencial não sai junto
 
-Uma `AuthPolicy` no Gateway de saída, por chave de API, como na parte {p-fechada}:
+Uma `AuthPolicy` no Gateway de saída, por chave de API, como na parte
+{p-fechada}:
 
 [source,text]
 ----
@@ -115,9 +116,10 @@ credencial certa           200
 o que o destino recebeu    {"pela_saida": "gateway", "authorization": "APIKEY pode-sair"}
 ----
 
-A última linha é o motivo desta seção. A chave que autoriza a **saída** foi
-entregue ao destino externo: o Gateway confere o cabeçalho e depois o repassa,
-como qualquer outro. O script acrescenta à rota de saída a remoção dele:
+**O que isso diz:** a última linha é a resposta à aposta. A chave que autoriza
+a **saída** foi entregue ao destino externo: o Gateway confere o cabeçalho e
+depois o repassa, como qualquer outro. O script acrescenta à rota de saída a
+remoção dele:
 
 [source,yaml]
 ----
@@ -133,19 +135,19 @@ filters:
 com 'remove' na rota de saida   {"pela_saida": "gateway", "authorization": null}
 ----
 
-A autenticação continua valendo, porque o Gateway lê o cabeçalho antes de a
-rota o remover.
+**O que isso diz:** a autenticação continua valendo, porque o Gateway lê o
+cabeçalho antes de a rota o remover; o destino só deixa de vê-lo.
 
-== 5. Sem rede, o Gateway de saída é só uma sugestão
+== Passo 5 -- sem rede, o Gateway de saída é só uma sugestão
 
 [source,text]
 ----
 https direto, por fora do Gateway   200
 ----
 
-O `ServiceEntry` declara a porta 80. Pela 443 o sidecar não reconhece o
-destino e deixa passar -- sem credencial, sem limite, sem registro. Quem fecha
-isso é uma `NetworkPolicy` de saída:
+**O que isso diz:** o `ServiceEntry` declara a porta 80. Pela 443 o sidecar
+não reconhece o destino e deixa passar -- sem credencial, sem limite, sem
+registro. Quem fecha isso é uma `NetworkPolicy` de saída:
 
 [source,yaml]
 ----
@@ -167,24 +169,76 @@ https direto, depois da regra    000   (a conexão morre no timeout)
 http pelo Gateway, com a chave   200
 ----
 
+**O que isso diz:** o caminho direto deixou de existir -- o `000` é o curl
+sem resposta nenhuma -- e o único caminho que sobrou é o que passa pela
+policy.
+
 WARNING: A regra fecha também o caminho até o router. Uma aplicação que chame
 um nome `apps.` do próprio cluster passa a precisar de um `ServiceEntry` para
 ele, ou de uma exceção na regra.
 
-== O que isto não faz
+== Se algo não bater
 
-Um Gateway de saída dá **um ponto único**: é onde se conta, limita, autentica e
-registra o que sai. Ele **não** dá IP de origem fixo. Quando o parceiro exige
-"só aceito chamadas deste IP", a resposta é da rede do OpenShift (`EgressIP`),
-que é de administrador e este exercício não cobre.
+* O script para em "aguardando" ou o `sem credencial` ainda sai `200` →
+  a policy leva alguns segundos **além** do `Enforced=True`; o script espera
+  o efeito, não o status. Confira o status e rode de novo:
+  `oc get authpolicy,ratelimitpolicy -n saida-lab -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.conditions[?(@.type=="Enforced")].status}{"\n"}{end}'`.
+* O Gateway `saida` não fica `Programmed` → o pod do Gateway não subiu ou o
+  provedor não atendeu a classe `istio`:
+  `oc get gateway saida -n saida-lab -o jsonpath='{.status.conditions[*].type}={.status.conditions[*].status}{"\n"}'`
+  e `oc get pods -n saida-lab`.
+* O passo 1 já devolve `000` em vez de `200` → o destino público não resolveu
+  ou a `Route` não subiu: `oc get route destino -n saida-lab` e
+  `curl -s -o /dev/null -w '%{http_code}\n' "\http://$(oc get route destino -n saida-lab -o jsonpath='{.spec.host}')/"`.
+* Um namespace `saida-lab` já existe de uma execução interrompida → o
+  laboratório não é idempotente nesse caso: `bash scripts/saida.sh limpa` e
+  rode de novo.
+* A entrada (a API de viagens) parou de responder enquanto você fazia isto →
+  não é deste exercício, que não toca no `prod-web`:
+  `bash scripts/preflight.sh core`.
+
+== Limpando
+
+O script remove o namespace ao terminar (`MANTER=1` o deixa de pé). Se o
+exercício for interrompido:
+
+[source,bash,role="execute"]
+----
+bash scripts/saida.sh limpa
+----
 
 == O que isso prova
 
-A borda de saída usa as mesmas peças da de entrada -- `Gateway`, `HTTPRoute`,
-`RateLimitPolicy`, `AuthPolicy` -- e os mesmos papéis: quem cuida da plataforma
-declara o Gateway e a regra de rede, quem cuida da aplicação declara o destino
-e o que vale para ele. E, como na entrada, a policy sozinha não fecha nada: é
-a rede que tira o caminho que não passa por ela.
+A saída também é borda: as mesmas peças e os mesmos papéis da entrada
+(`Gateway`, `HTTPRoute`, `RateLimitPolicy`, `AuthPolicy`), e, como na entrada,
+a policy sozinha não fecha nada -- sem a rede tirar o caminho que não passa
+por ela, o Gateway de saída é uma sugestão.
 
-TIP: Se o exercício for interrompido, `bash scripts/saida.sh limpa` remove o
-namespace.
+.Configuração e evidência
+[%collapsible]
+====
+**O que isto não faz.** Um Gateway de saída dá **um ponto único**: é onde se
+conta, limita, autentica e registra o que sai. Ele **não** dá IP de origem
+fixo. Quando o parceiro exige "só aceito chamadas deste IP", a resposta é da
+rede do OpenShift (`EgressIP`), que é de administrador e este exercício não
+cobre.
+
+**O que a 1.5 traz.** Na 1.5 a saída ganha objeto próprio: o **Egress
+Gateway**. Está em *Technology Preview* na 1.5
+(https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/html/release_notes[notas de lançamento^])
+e **não está neste ambiente**, que roda a 1.4. A leitura
+xref:leitura-previas.adoc[Prévias e o que vem na 1.5] reúne o que vem na 1.5.
+
+**Os objetos, lidos do cluster.** Com `MANTER=1 bash scripts/saida.sh`, o
+namespace fica de pé e dá para ler cada peça:
+
+[source,bash,role="execute"]
+----
+oc get serviceentry,gateway,httproute,ratelimitpolicy,authpolicy,networkpolicy -n saida-lab
+oc get httproute da-saida-para-fora -n saida-lab -o yaml
+----
+
+A rota `da-saida-para-fora` é onde moram os dois filtros (`set` do `x-saida`
+e `remove` do `authorization`); as policies apontam para o `Gateway` `saida`,
+não para a rota -- é o teto do Gateway, como o `prod-web-deny-all` da entrada.
+====

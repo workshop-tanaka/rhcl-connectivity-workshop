@@ -14,14 +14,19 @@ rota e da `AuthPolicy` como o {m1} as deixou -- uma regra na rota, sem
 filtros -- e as devolve assim no último passo.
 ====
 
+== O que você vai ver
+
 Os três portais de parceiro deste workshop chamam a API pelo **servidor** de
 cada um, e por isso nunca precisaram de CORS: o navegador só fala com a
 origem do próprio portal. Mas a pergunta chega em todo projeto: *"e se a
 página chamar a API direto do navegador?"* Aí o navegador faz uma pergunta
 antes -- o *preflight*, um `OPTIONS` sem credencial -- e só chama a API se a
-resposta vier com os cabeçalhos `Access-Control-*` e um código `2xx`.
+resposta vier com os cabeçalhos `Access-Control-*` e um código `2xx`. Em
+quatro passos, a borda passa a responder esse `OPTIONS` sem abrir nada além
+dele.
 
-Hoje a borda responde a esse `OPTIONS` como a qualquer chamada sem chave:
+**Antes de rodar, preveja:** o `OPTIONS` não leva chave. Com a
+`AuthPolicy` como está, que código ele recebe hoje?
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -35,10 +40,10 @@ curl -sk -o /dev/null -D - -X OPTIONS "https://{api_host}/travels" \
 HTTP/2 401
 ----
 
-`401`, e nenhum `Access-Control-*`. Para o navegador, a API não existe. O
-Gateway API tem um filtro `CORS` para isso, mas ele está no canal
-*experimental* e não neste cluster; a receita abaixo usa só o que o produto
-tem hoje, e são três peças.
+**O que isso diz:** `401`, e nenhum `Access-Control-*`. Para o navegador, a
+API não existe. O Gateway API tem um filtro `CORS` para isso, mas ele está no
+canal *experimental* e não neste cluster; a receita abaixo usa só o que o
+produto tem hoje, e são três peças.
 
 == Passo 1 -- a plataforma autoriza o atalho
 
@@ -194,18 +199,36 @@ oc patch authpolicy "$AP" -n travel-agency --type=json -p '[{"op":"remove","path
 oc delete referencegrant cors-preflight-da-api-de-viagens -n echo-api
 ----
 
+== Se algo não bater
+
+* O patch da rota vale e o `OPTIONS` responde `500` → o `ReferenceGrant` do
+  passo 1 não está no projeto `echo-api` → `oc get httproute -n travel-agency -o jsonpath='{.items[0].status.parents[0].conditions[?(@.type=="ResolvedRefs")]}'`
+  deve mostrar `True`; se não, refaça o passo 1.
+* O `OPTIONS` continua `401` depois do passo 2 → a `AuthPolicy` ainda não
+  foi reprogramada → `oc get authpolicy -n travel-agency -o jsonpath='{.items[0].status.conditions[?(@.type=="Enforced")]}'`
+  e espere `True`; o `sleep 8` às vezes é curto.
+* O `OPTIONS` responde `405` → a regra do `OPTIONS` ficou depois da regra
+  geral e a chamada caiu na aplicação → `oc get httproute -n travel-agency -o jsonpath='{.items[0].spec.rules[0].matches}'`
+  tem de mostrar `"method":"OPTIONS"` na primeira regra.
+* O `access-control-allow-origin` não aparece na chamada com chave → o
+  filtro ficou só na regra do `OPTIONS` → `oc get httproute -n travel-agency -o jsonpath='{.items[0].spec.rules[1].filters}'`.
+* O `oc patch ... remove` do passo 5 falha → já foi desfeito, ou a ordem das
+  regras mudou → `oc get httproute -n travel-agency -o yaml | grep -c method:`
+  (zero significa limpo).
+
 == O que isso prova
 
-**CORS é decisão da borda, e se escreve nos mesmos objetos de sempre.** Quem
-pode chamar de onde (`Allow-Origin`), com quais métodos e cabeçalhos, é
-configuração da rota e da policy -- não da aplicação, que não mudou. O
-custo apareceu: sem o filtro `CORS` do Gateway API, que ainda é experimental,
-o `OPTIONS` precisa de um destino que responda `2xx`, e isso pediu um
-`ReferenceGrant` de outro dono.
+CORS é decisão da borda e se escreve nos mesmos objetos de sempre: quem pode
+chamar de onde, com quais métodos e cabeçalhos, é configuração da rota e da
+policy -- não da aplicação, que não mudou.
 
-.Mais detalhes: por que não um filtro `CORS`, e o que muda quando ele chegar
+.Configuração e evidência: por que não um filtro `CORS`, e o que muda quando ele chegar
 [%collapsible]
 ====
+O custo da receita apareceu: sem o filtro `CORS` do Gateway API, o `OPTIONS`
+precisa de um destino que responda `2xx`, e isso pediu um `ReferenceGrant`
+de outro dono.
+
 A Gateway API define um filtro `CORS` para a `HTTPRoute`, que responderia o
 *preflight* sozinho, sem backend. Ele está no canal *experimental* da
 especificação; este cluster instala o canal *standard* (v1.4.1), e o filtro

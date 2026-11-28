@@ -19,9 +19,24 @@ cara, uma rota administrativa, uma busca. E a pergunta que sempre vem é:
 
 Dá, e em três níveis. (A pergunta inversa -- várias APIs, de equipes
 diferentes, sob o mesmo hostname -- é o aprofundamento seguinte,
-xref:extra-prefixos.adoc[Um hostname, várias APIs].)
+xref:extra-prefixos.adoc[Um hostname, várias APIs]; e a alternativa a tudo
+isto, uma policy só com predicados, está em
+xref:extra-contextos-estrategia.adoc[a outra estratégia].)
 
-== Terminal
+== O que você vai ver
+
+A parte acontece num **projeto só dela**, `ctx-lab`, e tem seis passos. Os
+cinco primeiros aplicam um arquivo de `passos/contextos/` e leem a mesma
+**matriz**: quem entra, em qual caminho, sem chave, com a chave free e com a
+gold. O sexto lê o status das policies. O que ensina é ver a matriz mudar de um
+passo para o outro -- e a cada passo mudar **menos** linhas.
+
+A matriz sai de uma ferramenta pequena, porque os hostnames `*.ctx.lab` não
+existem em DNS nenhum: as chamadas partem de um pod do laboratório.
+
+**Antes de rodar, preveja:** a matriz tem cinco linhas e três colunas. No fim
+do passo 4, quantas das quinze células vão ser `200`? (Conte antes; a resposta
+está na saída daquele passo.)
 
 [NOTE]
 ====
@@ -30,21 +45,11 @@ uma vez e limpa no fim. O que segue é o caminho à mão, para você ver a matri
 mudar a cada arquivo.
 ====
 
-A parte acontece num **projeto só dela**, `ctx-lab`, e tem cinco passos. Cada
-um aplica um arquivo de `passos/contextos/` e lê a mesma **matriz**: quem entra,
-em qual caminho, sem chave, com a chave free e com a gold. O que ensina é ver a
-matriz mudar de um passo para o outro.
-
-A matriz sai de uma ferramenta pequena, porque os hostnames `*.ctx.lab` não
-existem em DNS nenhum: as chamadas partem de um pod do laboratório.
-
-=== Passo 1 -- o laboratório, sem policy nenhuma
+== Passo 1 -- o laboratório, sem policy nenhuma
 
 **Um** Gateway, **dois** hostnames, e uma `HTTPRoute` (`api1`) com quatro
-regras, cada uma com nome.
-
-O trecho que importa do arquivo, `passos/contextos/01-laboratorio.yaml` -- as
-regras nomeadas da rota `api1`:
+regras, cada uma com nome. O trecho que importa do arquivo,
+`passos/contextos/01-laboratorio.yaml`, são as regras nomeadas:
 
 [source,yaml]
 ----
@@ -67,6 +72,7 @@ spec:
 [source,bash,role="execute"]
 ----
 oc new-project ctx-lab --skip-config-write
+oc label namespace ctx-lab rhcl.demo/lab=contextos
 oc apply -f passos/contextos/01-laboratorio.yaml
 oc rollout status deploy/app -n ctx-lab --timeout=180s
 oc wait --for=condition=Programmed gateway/lab -n ctx-lab --timeout=120s
@@ -86,43 +92,14 @@ bash scripts/contextos.sh matriz
 ----
 
 **O que isso diz:** tudo aberto. Não há teto neste Gateway, e nenhuma rota
-declarou regra.
+declarou regra. É o ponto de partida contra o qual os quatro passos seguintes
+se leem.
 
-.Mais detalhes: o que cada campo da HTTPRoute faz
-[%collapsible]
-====
-[source,yaml]
-----
-spec:
-  parentRefs: [{name: lab}]                                   # <1>
-  hostnames: ["api1.ctx.lab"]                                 # <2>
-  rules:
-    - name: publico                                           # <3>
-      matches: [{path: {type: PathPrefix, value: /catalogo/listall}}]   # <4>
-      backendRefs: [{name: app, port: 8080}]                  # <5>
-----
-<1> **A que Gateway a rota se prende.** Sem `namespace`, é o Gateway do
-    mesmo projeto. O aprofundamento xref:extra-prefixos.adoc[Um hostname,
-    várias APIs] prende rotas a um Gateway de **outro** projeto.
-<2> **O hostname da rota.** O listener do Gateway aceita `*.ctx.lab`; cada
-    rota escolhe o seu. A `api2` usa outro hostname no mesmo Gateway.
-<3> **O nome da regra** -- é ele que uma policy referencia com `sectionName`
-    (a seção "A peça que faltava", abaixo).
-<4> **O que casa.** `PathPrefix` casa por elemento de caminho:
-    `/catalogo/listall` e `/catalogo/listall/x`, não `/catalogo/listallx`.
-    Os outros tipos são `Exact` (o caminho inteiro, usado em
-    xref:extra-prefixos.adoc[Um hostname, várias APIs]) e `RegularExpression`.
-<5> **Para onde vai.** O `Service` e a porta que atendem a regra -- aqui as
-    quatro regras vão ao mesmo `app`; o que muda entre elas é só a policy.
+== Passo 2 -- a rota inteira passa a exigir chave
 
-O arquivo inteiro (`passos/contextos/01-laboratorio.yaml`) traz ainda a
-aplicação, o Gateway com o listener `*.ctx.lab` e duas chaves rotuladas
-`app: ctx-lab`, uma por plano.
-====
-
-=== Passo 2 -- a rota inteira passa a exigir chave
-
-Uma `AuthPolicy` cujo alvo é a `HTTPRoute` `api1`.
+Uma `AuthPolicy` cujo alvo é a `HTTPRoute` `api1` -- a mesma policy da parte
+xref:m1-01-fechada.adoc[{p-fechada}], com o seletor das chaves deste
+laboratório.
 
 [source,yaml]
 ----
@@ -136,6 +113,9 @@ spec:
         apiKey: {allNamespaces: true, selector: {matchLabels: {app: ctx-lab}}}
         credentials: {authorizationHeader: {prefix: APIKEY}}
 ----
+
+**Antes de rodar, preveja:** a `api2` publica o mesmo caminho `/catalogo/listall`
+no mesmo Gateway. Ela vai passar a pedir chave também?
 
 [source,bash,role="execute"]
 ----
@@ -156,36 +136,25 @@ bash scripts/contextos.sh matriz
 ----
 
 **O que isso diz:** os quatro caminhos da `api1` pedem chave, e qualquer chave
-serve. A `api2`, que é outra rota no mesmo Gateway com o **mesmo caminho**,
-continua aberta: a policy é presa à rota, não ao caminho.
-
-.Mais detalhes: o que mudou em relação à policy da parte {p-fechada}
-[%collapsible]
-====
-É a mesma `AuthPolicy` da parte xref:m1-01-fechada.adoc[{p-fechada}], e o
-"Mais detalhes" de lá vale aqui. Duas diferenças:
-
-* **o seletor** é `app: ctx-lab`, o rótulo das duas chaves deste laboratório
-  -- o contrato "qualquer `Secret` com este rótulo é credencial" é o mesmo;
-* **`allNamespaces: true`**: o Authorino procura essas chaves no cluster
-  inteiro, e quem as separa das chaves de outros laboratórios é o seletor.
-====
+serve. A `api2`, outra rota no mesmo Gateway com o **mesmo caminho**, continua
+aberta: a policy é presa à rota, não ao caminho.
 
 [NOTE]
 ====
 **A matriz pode demorar e começar com uma linha a mais:** `(o Gateway voltou a
-responder depois de 13s)`. Uns cinco segundos depois da **primeira** policy num Gateway novo, o Envoy dele baixa o
-módulo Wasm do Connectivity Link e reinicia -- o próprio log avisa "Wasm remote
-code fetch is unstable and may cause a crash". Por uns trinta segundos, **toda**
-rota desse Gateway recusa conexão, inclusive a `api2`, que nenhuma policy toca.
-A ferramenta espera o Gateway voltar antes de medir, e diz quanto esperou. Num
-Gateway de produção, isso é o motivo para a primeira policy nascer junto com o
+responder depois de 13s)`. Uns cinco segundos depois da **primeira** policy
+num Gateway novo, o Envoy dele baixa o módulo Wasm do Connectivity Link e
+reinicia; por uns trinta segundos **toda** rota desse Gateway recusa conexão,
+inclusive a `api2`. A ferramenta espera o Gateway voltar e diz quanto esperou.
+Num Gateway de produção, é o motivo para a primeira policy nascer junto com o
 Gateway, e não depois, com tráfego passando.
 ====
 
-=== Passo 3 -- um caminho volta a ser público
+== Passo 3 -- um caminho volta a ser público
 
-O mesmo tipo de policy, com uma linha a mais: `sectionName: publico`.
+O mesmo tipo de policy, com uma linha a mais: `sectionName: publico`, o nome
+da regra. E uma autenticação `anonymous`, que é como se escreve "este caminho
+é público" -- como decisão declarada, não como ausência de policy.
 
 [source,yaml]
 ----
@@ -217,36 +186,15 @@ bash scripts/contextos.sh matriz
 ----
 
 **O que isso diz:** só a primeira linha mudou. A policy da **regra** venceu a
-da **rota**, e só naquele caminho.
+da **rota**, e só naquele caminho. A exceção está escrita num objeto próprio,
+não é um furo.
 
-.Mais detalhes: o que cada campo da policy de regra faz
-[%collapsible]
-====
-[source,yaml]
-----
-spec:
-  targetRef:
-    kind: HTTPRoute
-    name: api1
-    sectionName: publico          # <1>
-  rules:
-    authentication:
-      anonimo: {anonymous: {}}    # <2>
-----
-<1> **O alvo é uma regra, não a rota.** `sectionName` aponta para o `name`
-    de uma regra da `HTTPRoute`. Se o nome não existir na rota, a policy não
-    se prende e o status diz isso. O mesmo campo serve para `AuthPolicy`,
-    `RateLimitPolicy`, `PlanPolicy`, `TokenRateLimitPolicy` e
-    `TelemetryPolicy`.
-<2> **Autenticação anônima.** A policy precisa de alguma autenticação para
-    valer; `anonymous` aceita qualquer requisição sem credencial. É assim
-    que se escreve "este caminho é público" -- como decisão declarada, e não
-    como ausência de policy (que herdaria a da rota).
-====
+== Passo 4 -- o caminho administrativo, só para o plano gold
 
-=== Passo 4 -- o caminho administrativo, só para o plano gold
-
-Outra policy de regra, agora com autorização.
+Outra policy de regra, agora com autorização. Repare que a autenticação é
+declarada **de novo**: a policy de regra **substitui** a da rota naquele
+trecho, não soma a ela. Esquecer isso deixaria o caminho administrativo sem
+autenticação nenhuma.
 
 [source,yaml]
 ----
@@ -265,6 +213,9 @@ spec:
           patterns:
             - predicate: 'auth.identity.metadata.labels["kuadrant.io/plan-id"] == "gold"'
 ----
+
+**Antes de rodar, preveja:** na linha do `admin`, que código a chave `free`
+vai receber -- `401` ou `403`?
 
 [source,bash,role="execute"]
 ----
@@ -285,37 +236,11 @@ bash scripts/contextos.sh matriz
 ----
 
 **O que isso diz:** na linha do `admin`, `401` e `403` são respostas diferentes
-de propósito. `401`: não sei quem você é. `403`: sei, e você não pode.
+de propósito. `401`: não sei quem você é. `403`: sei, e você não pode. É a
+distinção da parte xref:m3-03-negado.adoc[{p-negado}], agora por contexto. (A
+aposta do início: onze células em `200`.)
 
-Abra o arquivo e repare que a autenticação é declarada **de novo**: a policy
-de regra **substitui** a da rota naquele trecho, não soma a ela. Esquecer isso
-deixaria o caminho administrativo sem autenticação nenhuma.
-
-.Mais detalhes: o que cada campo da autorização faz
-[%collapsible]
-====
-[source,yaml]
-----
-rules:
-  authentication:
-    chave: {apiKey: ..., credentials: ...}        # <1>
-  authorization:
-    so-gold:
-      patternMatching:
-        patterns:
-          - predicate: 'auth.identity.metadata.labels["kuadrant.io/plan-id"] == "gold"'   # <2>
-----
-<1> **Declarada de novo**, porque a policy de regra substitui a da rota
-    naquele trecho: sem este bloco, o `admin` não pediria chave.
-<2> **Autorização por padrão.** `patternMatching` avalia predicados em CEL
-    sobre o que a autenticação resolveu: `auth.identity` é o `Secret` da
-    chave, com os rótulos dele. Verdadeiro, passa; falso, `403`. O mesmo
-    bloco aceita a forma `selector`/`operator`/`value` (o Extra
-    xref:extra-parceiro-certificado.adoc[Parceiro com certificado] a usa) e
-    `opa`, com uma regra em Rego -- é o que o `deny-all` do Gateway usa.
-====
-
-=== Passo 5 -- o limite também desce ao caminho
+== Passo 5 -- o limite também desce ao caminho
 
 Dois limites: um largo na rota (30 a cada 10 s) e um apertado na regra
 `premium` (5 a cada 10 s). Cada rajada são oito chamadas com a chave gold.
@@ -337,6 +262,9 @@ spec:
     premium: {rates: [{limit: 5, window: 10s}]}
 ----
 
+**Antes de rodar, preveja:** em oito chamadas, em qual delas o
+`/catalogo/listbestsellers` corta? E o `/catalogo/search`?
+
 [source,bash,role="execute"]
 ----
 oc apply -f passos/contextos/05-limites.yaml
@@ -354,148 +282,34 @@ bash scripts/contextos.sh rajada /catalogo/search
 ----
 
 **O que isso diz:** a mesma chave, a mesma rota, e o caminho caro corta na
-sexta chamada enquanto a busca passa inteira.
+sexta chamada enquanto a busca passa inteira. Uma `RateLimitPolicy` por regra,
+e nenhuma linha de aplicação.
 
-.Mais detalhes: o que cada campo da RateLimitPolicy faz
-[%collapsible]
-====
-[source,yaml]
+== Passo 6 -- o status conta a mesma história
+
+Nenhuma chamada agora: só o status das cinco policies, lido do cluster.
+
+**Antes de rodar, preveja:** a policy da rota inteira, `api1-chave`, vai dizer
+`successfully enforced`?
+
+[source,bash,role="execute"]
 ----
-spec:
-  targetRef: {kind: HTTPRoute, name: api1, sectionName: premium}   # <1>
-  limits:
-    premium:                                  # <2>
-      rates: [{limit: 5, window: 10s}]        # <3>
+bash scripts/contextos.sh status
 ----
-<1> **O alvo**, como na `AuthPolicy`: a rota inteira (`api1-limite`) ou uma
-    regra dela (`api1-premium`).
-<2> **`limits` é um mapa**: cada chave é um limite com nome, e uma policy
-    pode ter vários. O nome aparece nos contadores do Limitador.
-<3> **A taxa**: `limit` chamadas por `window`. Sem `counters`, é **um**
-    contador para o contexto inteiro -- todos os clientes do `premium`
-    dividem os mesmos 5 por 10 s (a seção "A parte honesta" volta a isso).
-    Os campos `when` e `counters` aparecem na seção "A outra estratégia".
-====
-
-As seções abaixo explicam o que você acabou de montar, peça por peça.
-
-== A peça que faltava: a regra tem nome
-
-[source,yaml]
-----
-kind: HTTPRoute
-spec:
-  hostnames: ["api1.ctx.lab"]
-  rules:
-  - name: publico                                   # <1>
-    matches: [{path: {type: PathPrefix, value: /catalogo/listall}}]
-  - name: premium
-    matches: [{path: {type: PathPrefix, value: /catalogo/listbestsellers}}]
-  - name: admin
-    matches: [{path: {type: PathPrefix, value: /catalogo/admin}}]
-  - name: busca
-    matches: [{path: {type: PathPrefix, value: /catalogo/search}}]
-----
-<1> É este nome que a policy referencia. **Regra sem nome não recebe policy
-    própria.**
-
-E a policy aponta para ele:
-
-[source,yaml]
-----
-spec:
-  targetRef:
-    group: gateway.networking.k8s.io
-    kind: HTTPRoute
-    name: api1
-    sectionName: publico        # <1>
-----
-<1> Cinco das policies do Connectivity Link aceitam `sectionName`:
-    `AuthPolicy`, `RateLimitPolicy`, `PlanPolicy`, `TokenRateLimitPolicy` e
-    `TelemetryPolicy`.
-
-include::partial$diagrama.adoc[]
-
-[mermaid]
-....
-flowchart TD
-  G["<b>Gateway</b><br/>deny-all · limite de capacidade"]
-  R["<b>HTTPRoute</b> api1<br/>exige chave · limite 30/10s"]
-  P["regra <b>publico</b><br/>anonymous"]
-  M["regra <b>premium</b><br/>limite 5/10s"]
-  A["regra <b>admin</b><br/>chave + plano gold"]
-  B["regra <b>busca</b><br/>sem policy propria"]
-  G -->|"vale onde ninguem sobrepoe"| R
-  R -->|cede| P
-  R -->|cede| M
-  R -->|cede| A
-  R -->|"herda"| B
-....
-
-O que a seta "cede" significa no status: a policy da rota fica
-`partially enforced`, e a da regra, `successfully enforced`.
-
-.Outro caso de uso: e se a regra fosse por método HTTP, e não por caminho?
-[%collapsible]
-====
-A regra de uma `HTTPRoute` também casa por **método** (`matches` aceita
-`method`, além de `path`, `headers` e `queryParams`). "Leitura pública,
-escrita com chave" no mesmo caminho fica em duas regras nomeadas:
-
-[source,yaml]
-----
-rules:
-  - name: leitura
-    matches: [{path: {type: PathPrefix, value: /catalogo}, method: GET}]
-  - name: escrita
-    matches: [{path: {type: PathPrefix, value: /catalogo}}]
-----
-
-e uma policy `anonymous` presa à regra `leitura`, com a da rota exigindo
-chave para o resto -- a mesma mecânica dos passos 2 e 3. Fica a conferir no
-seu ambiente: o campo está no schema da `HTTPRoute` (`oc explain
-httproute.spec.rules.matches`).
-
-E se duas **rotas** disputarem o mesmo caminho, o desempate é da Gateway
-API, não da policy: a nota do passo 7 da parte
-xref:versoes.adoc[{p-versoes}Uma API, duas versões] diz como ele acontece.
-====
-
-== A matriz
-
-A matriz do passo 4, lida linha a linha:
-
-* **`/listall` é público** -- e a `AuthPolicy` da rota exige chave. Uma
-  `AuthPolicy` com `sectionName: publico` e `anonymous` **sobrepõe só naquele
-  trecho**. A exceção é declarada, não é um furo.
-* **`/listbestsellers` e `/search` herdam** a policy da rota, sem nada escrito
-  para eles.
-* **`/admin` separa `401` de `403`.** Sem chave é `401` -- "não sei quem é
-  você". Com a chave `free` é `403` -- "sei quem é, e não pode". A distinção é
-  a mesma da parte xref:m3-03-negado.adoc[{p-negado}], agora por contexto.
-* **`api2` serve o mesmo caminho sem chave.** Mesmo Gateway, mesmo backend,
-  outro hostname -- e outra governança.
-
-== O limite também desce ao contexto
-
-O contexto caro tem limite próprio, apertado; o resto da API segue com o
-limite largo da rota. Uma `RateLimitPolicy` por regra, e nenhuma linha de
-aplicação.
-
-== O status conta a mesma história
 
 [source,text]
 ----
-api1-chave     (rota inteira)  AuthPolicy has been partially enforced
-api1-publico   publico         AuthPolicy has been successfully enforced
-api1-admin     admin           AuthPolicy has been successfully enforced
-api1-limite    (rota inteira)  RateLimitPolicy has been partially enforced
-api1-premium   premium         RateLimitPolicy has been successfully enforced
+    authpolicy       api1-admin     admin            AuthPolicy has been successfully enforced
+    authpolicy       api1-chave     (rota inteira)   AuthPolicy has been partially enforced
+    authpolicy       api1-publico   publico          AuthPolicy has been successfully enforced
+    ratelimitpolicy  api1-limite    (rota inteira)   RateLimitPolicy has been partially enforced
+    ratelimitpolicy  api1-premium   premium          RateLimitPolicy has been successfully enforced
 ----
 
-**`partially enforced` não é defeito.** É o Connectivity Link dizendo, no
-próprio objeto, que a policy da rota **cedeu parte do alcance** para policies
-mais específicas. Quem opera descobre isso num `oc get`, sem abrir o Envoy.
+**O que isso diz:** `partially enforced` não é defeito. É o Connectivity Link
+dizendo, no próprio objeto, que a policy da rota **cedeu parte do alcance**
+para policies mais específicas. Quem opera descobre isso num `oc get`, sem
+abrir o Envoy.
 
 É a precedência da parte {p-precedencia}, agora nos três níveis que existem:
 
@@ -516,133 +330,192 @@ mais específicas. Quem opera descobre isso num `oc get`, sem abrir o Envoy.
 | `/listall` público, `/listbestsellers` com limite próprio
 |===
 
-== Dois hostnames no mesmo Gateway
+include::partial$diagrama.adoc[]
 
-`api1.ctx.lab` e `api2.ctx.lab` publicam **o mesmo caminho**, no mesmo Gateway,
-para o mesmo backend -- com políticas diferentes. Como isso funciona:
+[mermaid]
+....
+flowchart TD
+  G["<b>Gateway</b><br/>deny-all · limite de capacidade"]
+  R["<b>HTTPRoute</b> api1<br/>exige chave · limite 30/10s"]
+  P["regra <b>publico</b><br/>anonymous"]
+  M["regra <b>premium</b><br/>limite 5/10s"]
+  A["regra <b>admin</b><br/>chave + plano gold"]
+  B["regra <b>busca</b><br/>sem policy propria"]
+  G -->|"vale onde ninguem sobrepoe"| R
+  R -->|cede| P
+  R -->|cede| M
+  R -->|cede| A
+  R -->|"herda"| B
+....
 
-* o **listener** aceita `*.ctx.lab`, então um hostname novo **não exige
-  listener novo** -- nem mexer no Gateway, que é do Engenheiro de Plataforma;
-* cada hostname é uma `HTTPRoute` própria, e a policy é presa **à rota**, não ao
-  caminho. Times diferentes podem ser donos de cada uma (parte
-  xref:m1-04-papeis.adoc[{p-papeis}]);
-* o Envoy casa primeiro pelo `Host`, depois pelo caminho -- não há ambiguidade
-  entre as duas.
+A peça que faz tudo isto funcionar é uma só: **a regra tem nome**, e a policy
+aponta para ele com `sectionName`. Regra sem nome não recebe policy própria.
+Cinco policies do Connectivity Link aceitam o campo: `AuthPolicy`,
+`RateLimitPolicy`, `PlanPolicy`, `TokenRateLimitPolicy` e `TelemetryPolicy`.
 
-Se duas rotas disputassem o **mesmo** hostname, valeriam as regras de
-precedência da Gateway API: vence o casamento mais específico e, em empate, a
-rota mais antiga.
+== Desafio: a busca só para o gold
 
-== Limpando
+A regra `busca` é a única sem policy própria -- ela herda a da rota. Feche-a
+para o plano gold reaproveitando o arquivo do passo 4, trocando só o nome da
+policy e o `sectionName`:
 
-Leia antes o status das cinco policies, e então apague o projeto:
+**Antes de rodar, preveja:** que linha da matriz muda, e para que três
+códigos?
 
 [source,bash,role="execute"]
 ----
+sed -e 's/api1-admin/api1-busca/' -e 's/sectionName: admin/sectionName: busca/' passos/contextos/04-admin-so-para-gold.yaml | oc apply -f -
+oc wait --for=condition=Enforced authpolicy/api1-busca -n ctx-lab --timeout=120s
+sleep 5
+bash scripts/contextos.sh matriz
 bash scripts/contextos.sh status
+----
+
+Só a linha de `/catalogo/search` deve mudar, para `401 403 200` -- a mesma
+forma da linha do `admin`. E no status, a rota inteira continua `partially
+enforced`: cedeu mais um trecho.
+
+== Limpando
+
+[source,bash,role="execute"]
+----
 oc delete project ctx-lab
 ----
 
-== A outra estratégia: uma policy com predicados
+TIP: Se o exercício for interrompido, `bash scripts/contextos.sh limpa` remove
+o namespace.
 
-O mesmo efeito cabe numa policy só, com CEL:
+== Se algo não bater
 
-[source,yaml]
-----
-limits:
-  premium:
-    rates: [{limit: 5, window: 10s}]
-    when:
-    - predicate: 'request.path.startsWith("/catalogo/listbestsellers")'
-    counters:
-    - expression: auth.identity.userid
-----
-
-.Mais detalhes: o que cada campo de um limite faz
-[%collapsible]
-====
-[source,yaml]
-----
-limits:
-  premium:
-    rates: [{limit: 5, window: 10s}]                                   # <1>
-    when:
-    - predicate: 'request.path.startsWith("/catalogo/listbestsellers")' # <2>
-    counters:
-    - expression: auth.identity.userid                                  # <3>
-----
-<1> **A taxa**, como no passo 5.
-<2> **Quando o limite vale.** `when` é uma lista de predicados em CEL sobre
-    a requisição -- `request.path`, `request.headers`, `source.address` e os
-    demais atributos que o Envoy expõe. Todos precisam ser verdadeiros, e a
-    rota ainda precisa casar: é uma condição a mais, não uma rota.
-<3> **Quantos contadores.** Cada valor distinto da expressão ganha um
-    contador: com `auth.identity.userid`, um por consumidor. Sem `counters`,
-    um só para todos. O `auth.identity.userid` só existe se a `AuthPolicy`
-    o **exportar** -- o Extra xref:extra-tokens-ia.adoc[Limite por token]
-    mostra o export, e o que acontece sem ele.
-
-No `Gateway`, a mesma policy aceita `defaults` e `overrides` em vez de
-`limits` direto: o que a parte {p-precedencia} e a leitura
-xref:leitura-multitenancy.adoc[{p-multitenancy}multi-tenancy] chamam de teto.
-====
-
-[cols="1,2,2",options="header"]
-|===
-| | uma policy por regra | uma policy com predicados
-
-| legibilidade
-| o `oc get` mostra o alvo de cada uma
-| a regra vive dentro do CEL
-
-| status
-| `Enforced` por contexto
-| um status só, para tudo
-
-| quantidade de objetos
-| mais
-| menos
-
-| quem pode mudar
-| dá para dar RBAC por policy
-| quem edita a policy muda tudo
-|===
-
-Não há resposta certa: é decisão de desenho. O critério que eu usaria é **quem
-precisa enxergar a regra** -- se a exceção de um caminho precisa ser óbvia para
-quem opera, ela merece objeto próprio.
+* **O Gateway `lab` fica `PROGRAMMED Unknown` (`Waiting for controller`) e o `oc wait` estoura** → o namespace não tem o rótulo que o Service Mesh deste cluster usa para descobrir onde há Gateway → `oc label namespace ctx-lab rhcl.demo/lab=contextos` e o Gateway programa em segundos.
+* **A matriz sai vazia ou com `000`, logo depois de um passo** → o Gateway está
+  reiniciando com o módulo Wasm (a nota do passo 2) → espere 30 s e rode
+  `bash scripts/contextos.sh matriz` de novo; `oc get pods -n ctx-lab` mostra
+  o pod do Gateway reiniciado.
+* **A policy não chega a `Enforced`** → o `sectionName` não existe na rota, ou
+  o nome está grafado diferente →
+  `oc get authpolicy -n ctx-lab -o jsonpath='{range .items[*]}{.metadata.name}{": "}{.status.conditions[*].message}{"\n"}{end}'`
+  diz qual, e `oc get httproute api1 -n ctx-lab -o jsonpath='{.spec.rules[*].name}'`
+  lista os nomes válidos.
+* **`/catalogo/admin` responde `200` para a chave free** → a policy do passo 4
+  ainda não foi programada → `oc get authpolicy api1-admin -n ctx-lab` precisa
+  mostrar `Enforced=True`; repita a matriz depois.
+* **A rajada no `listbestsellers` passa inteira** → a janela de 10 s do passo
+  anterior ainda não zerou, ou a `RateLimitPolicy` não está em vigor →
+  `sleep 11` e `oc get ratelimitpolicy -n ctx-lab`, depois a rajada de novo.
+* **`oc new-project ctx-lab` diz que o projeto já existe** → uma execução
+  anterior foi interrompida → `bash scripts/contextos.sh limpa` e recomece do
+  passo 1.
 
 == A parte honesta
 
 * **`TelemetryPolicy` não aceita rota.** A recusa é literal: `The only supported value is
   'Gateway'`. Então "métrica por contexto" não sai dela -- sai do cabeçalho
   que a `AuthPolicy` injeta, ou, com Service Mesh, das dimensões dele.
-* **A policy de regra substitui, não soma.** A `api1-admin` precisou declarar a
-  autenticação de novo: ao mirar a regra, ela toma o lugar da policy da rota
-  naquele trecho inteiro.
 * **O limite da regra vale para a regra, não para o cliente.** A
-  `RateLimitPolicy` do exercício não declara `counters`, então o teto é da
-  rota: todos os clientes daquele contexto dividem os mesmos 5 por 10 s. Para
-  contar por consumidor, é `counters` com a identidade. Nem a `PlanPolicy` da
-  parte xref:m1-02-planos.adoc[{p-planos}] faz isso: a `RateLimitPolicy` que ela
-  gera também não declara `counters`, e o contador lá é **por plano**.
+  `RateLimitPolicy` do exercício não declara `counters`, então todos os
+  clientes daquele contexto dividem os mesmos 5 por 10 s. Para contar por
+  consumidor, é `counters` com a identidade -- o que
+  xref:extra-contextos-estrategia.adoc[a outra estratégia] mostra. Nem a
+  `PlanPolicy` da parte xref:m1-02-planos.adoc[{p-planos}] faz isso: o contador
+  lá é **por plano**.
 
 == O que isso prova
 
-Governança de API não precisa escolher entre "uma policy para tudo" e "uma API
-por caminho". O alvo da policy desce até a **regra**, e o status diz quando uma
-cedeu para a outra.
-
-É o que permite publicar uma API com dez contextos, tratar cada um como ele
-merece, e ainda assim ter **um** hostname, **uma** rota e **um** dono.
-
-TIP: Se o exercício for interrompido, `bash scripts/contextos.sh limpa` remove
-o namespace.
+O contexto -- o caminho, e também o método -- é onde a policy pousa: o alvo
+desce até a **regra nomeada** da rota, e o status diz, no próprio objeto, qual
+policy cedeu para qual. Dez contextos, **um** hostname, **uma** rota, **um**
+dono.
 
 == Para ir além
 
+* xref:extra-contextos-estrategia.adoc[Uma API, vários contextos: a outra estratégia]
+  -- o mesmo efeito numa policy só, com predicados; e por que dois hostnames
+  no mesmo Gateway não se atrapalham.
 * xref:extra-prefixos.adoc[Um hostname, várias APIs] -- a pergunta inversa:
   várias APIs, de equipes diferentes, sob o mesmo hostname, e a janela em que
   uma rota esquecida fica sem policy.
 * xref:extra-listas.adoc[Listas de permissão e bloqueio] -- uma lista aplicada
   a **um** contexto, com o `sectionName` desta parte.
+
+.Configuração e evidência
+[%collapsible]
+====
+**A HTTPRoute, campo a campo** (`passos/contextos/01-laboratorio.yaml`):
+
+[source,yaml]
+----
+spec:
+  parentRefs: [{name: lab}]                                   # <1>
+  hostnames: ["api1.ctx.lab"]                                 # <2>
+  rules:
+    - name: publico                                           # <3>
+      matches: [{path: {type: PathPrefix, value: /catalogo/listall}}]   # <4>
+      backendRefs: [{name: app, port: 8080}]                  # <5>
+----
+<1> **A que Gateway a rota se prende.** Sem `namespace`, é o Gateway do
+    mesmo projeto. xref:extra-prefixos.adoc[Um hostname, várias APIs] prende
+    rotas a um Gateway de **outro** projeto.
+<2> **O hostname da rota.** O listener do Gateway aceita `*.ctx.lab`; cada
+    rota escolhe o seu. A `api2` usa outro hostname no mesmo Gateway.
+<3> **O nome da regra** -- é ele que uma policy referencia com `sectionName`.
+<4> **O que casa.** `PathPrefix` casa por elemento de caminho:
+    `/catalogo/listall` e `/catalogo/listall/x`, não `/catalogo/listallx`.
+    Os outros tipos são `Exact` e `RegularExpression`.
+<5> **Para onde vai.** As quatro regras vão ao mesmo `app`; o que muda entre
+    elas é só a policy.
+
+O arquivo traz ainda a aplicação, o Gateway com o listener `*.ctx.lab` e duas
+chaves rotuladas `app: ctx-lab`, uma por plano.
+
+**A policy de regra** (passos 3 e 4):
+
+[source,yaml]
+----
+spec:
+  targetRef:
+    kind: HTTPRoute
+    name: api1
+    sectionName: publico          # <1>
+  rules:
+    authentication:
+      anonimo: {anonymous: {}}    # <2>
+    authorization:
+      so-gold:
+        patternMatching:
+          patterns:
+            - predicate: 'auth.identity.metadata.labels["kuadrant.io/plan-id"] == "gold"'   # <3>
+----
+<1> **O alvo é uma regra, não a rota.** Se o nome não existir na rota, a
+    policy não se prende e o status diz isso.
+<2> **Autenticação anônima.** A policy precisa de alguma autenticação para
+    valer; `anonymous` aceita qualquer requisição sem credencial.
+<3> **Autorização por padrão.** `patternMatching` avalia predicados em CEL
+    sobre o que a autenticação resolveu: `auth.identity` é o `Secret` da
+    chave, com os rótulos dele. Verdadeiro, passa; falso, `403`. O mesmo bloco
+    aceita `selector`/`operator`/`value` (o Extra
+    xref:extra-parceiro-certificado.adoc[Parceiro com certificado] a usa) e
+    `opa`, com uma regra em Rego -- é o que o `deny-all` do Gateway usa.
+
+**A RateLimitPolicy** (passo 5):
+
+[source,yaml]
+----
+spec:
+  targetRef: {kind: HTTPRoute, name: api1, sectionName: premium}   # <1>
+  limits:
+    premium:                                  # <2>
+      rates: [{limit: 5, window: 10s}]        # <3>
+----
+<1> **O alvo**, como na `AuthPolicy`: a rota inteira (`api1-limite`) ou uma
+    regra dela (`api1-premium`).
+<2> **`limits` é um mapa**: cada chave é um limite com nome, e uma policy
+    pode ter vários. O nome aparece nos contadores do Limitador.
+<3> **A taxa**: `limit` chamadas por `window`. Sem `counters`, é **um**
+    contador para o contexto inteiro. Os campos `when` e `counters` estão em
+    xref:extra-contextos-estrategia.adoc[a outra estratégia].
+
+**Evidência no status:** o `bash scripts/contextos.sh status` do passo 6 é um
+`oc get` sobre a condição `Enforced` de cada policy; o mesmo texto aparece em
+`oc describe authpolicy api1-chave -n ctx-lab`.
+====

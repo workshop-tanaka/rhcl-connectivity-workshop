@@ -1,100 +1,62 @@
 include::partial$numeros.adoc[]
-= {p-versoes}Uma API, duas versões
-:navtitle: {p-versoes}Uma API, duas versões
+= {p-versoes}Uma API, duas versões: lançar a v2
+:navtitle: {p-versoes}Uma API, duas versões: lançar a v2
 
-**Prática · ~30 min · muda estado e desfaz no fim**
+**Prática · ~18 min · muda estado e desfaz no fim** (ou deixa o estado para xref:versoes-aposentar.adoc[Aposentar a v1])
 
 **Para quem:** Produto e Arquitetura (quem decide a vida de uma versão) e o Desenvolvedor (quem a publica).
 
 [NOTE.antes]
 ====
-**Antes:** a parte xref:m1-02-planos.adoc[{p-planos}], que dá um plano a cada
-chave, e a xref:m1-05-negocio.adoc[{p-negocio}], que mostra o consumo por
-parceiro. Aqui as duas viram ferramenta de uma decisão que toda API um dia
-enfrenta: **lançar a v2 e aposentar a v1**.
+**Antes:** a parte xref:m1-02-planos.adoc[{p-planos} Nem todo cliente é igual],
+que dá um plano a cada chave. Aqui o plano vira ferramenta de uma decisão que
+toda API um dia enfrenta: **lançar a v2** ao lado da v1. A segunda metade,
+xref:versoes-aposentar.adoc[aposentar a v1], parte do que esta página deixa.
 ====
 
 Uma API não tem versão: tem **duas**, por um tempo. A v2 nasce, alguns
-parceiros a experimentam, todos são avisados, quem ficou para trás é
-encontrado -- e um dia a v1 deixa de responder. Cada um desses momentos
-costuma ser código, e-mail e planilha.
+parceiros a experimentam, um endereço sem número passa a apontar para ela.
+Cada um desses momentos costuma ser código, e-mail e planilha. Aqui nenhum
+deles toca a aplicação: a imagem da `travels` é a mesma nas duas versões, e
+**a versão é uma decisão da borda**, declarada por quem publica a API -- você.
 
-Nesta parte, nenhum deles toca a aplicação. A imagem da `travels` é a mesma
-nas duas versões: **a versão é uma decisão da borda**. São nove passos -- doze
-arquivos em `passos/versoes/` e um script de medição -- e quem os aplica é
-quem publica a API: você.
+== O que você vai ver
 
-== 1. A v2 nasce ao lado, e nasce fechada
+Cinco passos, oito arquivos em `passos/versoes/`. Uma rota nova no hostname da
+API de sempre, com uma regra **com nome** por versão; uma policy que alcança
+uma regra só; um endereço `/atual` que troca de versão sem o cliente saber; e
+uma versão liberada para **uma** chave.
+
+[source,bash,role="execute"]
+----
+ls passos/versoes/
+----
+
+[source,text]
+----
+01-v2-ao-lado.yaml		07-atual-na-v1.yaml		12-promove-50-50.yaml
+02-chave-e-planos.yaml		08-atual-na-v2.yaml		13-promove-100.yaml
+03-v2-acesso-antecipado.yaml	09-atual-redireciona.yaml	README.md
+04-aviso-na-v1.yaml		10-atual-com-escolha.yaml
+06-desliga-a-v1.yaml		11-escolha-so-um-parceiro.yaml
+----
+
+**O que isso diz:** os arquivos têm a ordem do ciclo de vida inteiro. Esta
+página aplica 01 a 03 e 07 a 11; os outros (04, 06, 12, 13) são o
+aposentar da v1, na página seguinte. Nenhum deles é uma imagem nova.
+
+**Antes de rodar, preveja:** a rota nova vai nascer no mesmo hostname, com a
+mesma chave gold que já abre a `/travels`. A `/v2/travels` vai responder
+`200`?
+
+== Passo 1 -- a v2 nasce ao lado, e nasce fechada
 
 O primeiro arquivo cria um `Service` `travels-v2` para as mesmas pods da
-`travels` e uma rota nova, `travels-versoes`, no mesmo hostname da API, com
-duas regras **com nome**:
-
-[source,yaml]
-----
-  rules:
-    - name: v1                          # /v1/travels -> /travels, no Service travels
-      matches: [{path: {type: PathPrefix, value: /v1}}]
-      filters: [{type: URLRewrite, ...}]
-    - name: v2                          # /v2/travels -> /travels, no Service travels-v2
-      matches: [{path: {type: PathPrefix, value: /v2}}]
-      filters:
-        - {type: URLRewrite, ...}
-        - {type: ResponseHeaderModifier, ... x-api-version: "2"}
-----
-
-A aplicação não sabe que tem versão: o `URLRewrite` tira o prefixo antes de
+`travels` e uma rota nova, `travels-versoes`, com duas regras **com nome**,
+`v1` e `v2`, uma por prefixo de caminho. A aplicação não sabe que tem versão: o `URLRewrite` tira o prefixo antes de
 entregar. E é **pelo nome da regra** que uma policy vai alcançar uma versão só,
-nos passos 3 e 6. A parte xref:extra-contextos.adoc[{p-contextos}] aprofunda esse
-mecanismo; aqui basta saber que a regra tem nome.
-
-.Mais detalhes: o que cada campo novo da HTTPRoute faz
-[%collapsible]
-====
-A rota tem a mesma forma da parte xref:m1-06-exposta.adoc[{p-exposta}]
-(`parentRefs`, `hostnames`, `backendRefs`). O que é novo:
-
-[source,yaml]
-----
-kind: Service
-metadata: {name: travels-v2, labels: {app: travels, versao: v2}}
-spec:
-  selector: {app: travels}                                  # <1>
----
-kind: HTTPRoute
-spec:
-  rules:
-    - name: v1                                              # <2>
-      matches: [{path: {type: PathPrefix, value: /v1}}]     # <3>
-      filters:
-        - type: URLRewrite
-          urlRewrite:
-            path: {type: ReplacePrefixMatch, replacePrefixMatch: /}   # <4>
-      backendRefs: [{name: travels, port: 8000}]
-    - name: v2
-      matches: [{path: {type: PathPrefix, value: /v2}}]
-      filters:
-        - {type: URLRewrite, ...}
-        - type: ResponseHeaderModifier
-          responseHeaderModifier:
-            set: [{name: x-api-version, value: "2"}]        # <5>
-      backendRefs: [{name: travels-v2, port: 8000}]
-----
-
-<1> **Um segundo `Service` para as mesmas pods.** O seletor é o mesmo da
-    `travels`; o que muda é o nome -- e é por nome de destino que a métrica
-    do Gateway separa as versões no passo 5.
-<2> **A regra tem nome.** É o `name` que uma policy aponta com
-    `sectionName`, nos passos 3 e 6.
-<3> **O que casa.** `PathPrefix` casa por elemento de caminho: `/v1` e
-    `/v1/travels`, mas não `/v10`.
-<4> **A reescrita.** `ReplacePrefixMatch` troca só o trecho que casou: com
-    prefixo `/v1` e substituto `/`, `/v1/travels` vira `/travels` antes de
-    chegar à aplicação. Só funciona com `PathPrefix`; a outra opção do campo
-    é `ReplaceFullPath`.
-<5> **Um cabeçalho na resposta.** `set` escreve o valor (substituindo se já
-    houver); o esquema tem também `add` e `remove`.
-====
+no passo 3 (a parte xref:extra-contextos.adoc[Uma API, vários contextos]
+aprofunda o mecanismo).
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -112,21 +74,17 @@ done
 /v2/travels  403
 ----
 
-[WARNING]
-.Erro esperado -- a rota nova nasce negada
-====
-Mesmo com a chave gold, as duas versões respondem `403` com a mensagem do
-Gateway: *"Access denied by default by the gateway operator"*. É o deny-all da
-parte xref:m1-01-fechada.adoc[{p-fechada}] fazendo o trabalho dele: **rota sem
-`AuthPolicy` própria não é publicada para ninguém**. Uma versão nova não
-nasce aberta por esquecimento.
-====
+**O que isso diz:** mesmo com a chave gold, as duas versões respondem `403`
+com a mensagem do Gateway, *"Access denied by default by the gateway
+operator"*. É o deny-all da parte xref:m1-01-fechada.adoc[{p-fechada} Fechada
+por padrão]: **rota sem `AuthPolicy` própria não é publicada para ninguém**.
+Uma versão nova não nasce aberta por esquecimento.
 
-== 2. A chave e os planos
+== Passo 2 -- a chave e os planos
 
 O segundo arquivo dá à rota nova o que a `/travels` já tem: a `AuthPolicy` da
-chave e o `PlanPolicy` dos planos, copiados e apontados para `travels-versoes`.
-A policy é presa à rota, não à aplicação -- a rota nova precisa das dela.
+chave e o `PlanPolicy` dos planos, apontados para `travels-versoes`. A policy
+é presa à rota, não à aplicação -- a rota nova precisa das dela.
 
 [source,bash,role="execute"]
 ----
@@ -148,32 +106,18 @@ free na v2: 200 200 200 429 429 429 429 429
 x-api-version: 2
 ----
 
-O plano vale nas duas versões, e só a v2 carrega o cabeçalho.
+**O que isso diz:** o plano vale nas duas versões, e só a v2 carrega o
+cabeçalho. Só com a `AuthPolicy`, sem o `PlanPolicy`, o free passaria 8 de 8:
+o deny-all garante que a versão nova não nasce aberta; **o contrato comercial
+é preciso declarar**, senão ela nasce sem limite.
 
-[NOTE]
-====
-**Por que o plano vem junto.** Só com a `AuthPolicy`, sem o
-`PlanPolicy`, a chave **free** passou 8 de 8 na rota nova, onde o plano dela
-corta na quarta -- **a versão nova nasce sem limite** se ninguém lembrar do
-plano. O deny-all garante que ela não
-nasce aberta; o contrato comercial é preciso declarar.
-====
-
-== 3. A v2 em acesso antecipado
+== Passo 3 -- a v2 em acesso antecipado
 
 Antes de abrir a v2 para todos, ela fica só para os planos pagos. A policy do
-terceiro arquivo aponta para a **regra** `v2`, e não para a rota:
+terceiro arquivo aponta para a **regra** `v2` (`sectionName: v2`), não para
+a rota, e autoriza pelo rótulo de plano da chave: `in ["gold", "silver"]`.
 
-[source,yaml]
-----
-  targetRef: {kind: HTTPRoute, name: travels-versoes, sectionName: v2}
-  ...
-    authorization:
-      acesso-antecipado:
-        patternMatching:
-          patterns:
-            - predicate: 'auth.identity.metadata.labels["kuadrant.io/plan-id"] in ["gold", "silver"]'
-----
+**Antes de rodar, preveja:** o free vai receber `403` na `/v2`. E na `/v1`?
 
 [source,bash,role="execute"]
 ----
@@ -198,252 +142,18 @@ free    v1=200 v2=403
 {"error": "Forbidden", "message": "a v2 esta em acesso antecipado: so os planos gold e silver. Use /v1."}
 ----
 
-[WARNING]
-.Recusa esperada -- o free ainda não entra na v2
-====
-O `403` é o resultado. A mensagem diz por quê e para onde ir: o parceiro não
-precisa abrir chamado para descobrir. Na regra `v2`, esta policy vale **no
-lugar** da policy da rota inteira -- por isso ela repete a chave, e quem chega
-sem chave continua recebendo `401`.
-====
+**O que isso diz:** o `403` é o resultado, e a mensagem diz por quê e para
+onde ir -- o parceiro não abre chamado para descobrir. Na regra `v2` esta
+policy vale **no lugar** da policy da rota inteira: por isso ela repete a
+chave, e quem chega sem chave continua recebendo `401`.
 
-.Mais detalhes: o que cada campo da AuthPolicy da regra faz
-[%collapsible]
-====
-[source,yaml]
-----
-spec:
-  targetRef:
-    kind: HTTPRoute
-    name: travels-versoes
-    sectionName: v2                                            # <1>
-  rules:
-    authentication:
-      chave: {apiKey: ..., credentials: ...}                   # <2>
-    authorization:
-      acesso-antecipado:
-        patternMatching:
-          patterns:
-            - predicate: 'auth.identity.metadata.labels["kuadrant.io/plan-id"] in ["gold", "silver"]'   # <3>
-    response:
-      unauthorized:
-        headers: {content-type: {value: application/json}}
-        body: {value: '{"error": "Forbidden", "message": "..."}'}   # <4>
-----
+== Passo 4 -- um endereço sem versão
 
-<1> **Uma regra, não a rota.** Para uma `HTTPRoute`, `sectionName` é o nome
-    de uma regra; se não existir uma regra com esse nome, a policy não se
-    prende e o status diz.
-<2> **A autenticação repetida.** Na regra, esta policy vale **no lugar** da
-    policy da rota -- não por cima dela. Sem este bloco, a regra `v2` ficaria
-    sem autenticação nenhuma.
-<3> **A regra de autorização.** Uma expressão sobre a identidade que a
-    autenticação resolveu: o rótulo de plano do `Secret`. Quem não casa recebe
-    a recusa de <4>. `patternMatching` é uma das formas do esquema; o passo 6
-    usa outra, `opa`.
-<4> **A recusa com explicação.** Corpo e cabeçalhos da resposta de
-    autorização negada; o código, quando não se diz, é `403`.
-====
-
-ifeval::["{openshift_console_url}" != ""]
-**Ou pela console web, no lugar do terminal:** as policies da aplicação, agora com a da regra `v2` --
-Connectivity Link → Policies, no projeto {openshift_console_url}/kuadrant/policies/ns/travel-agency[`travel-agency`^]
-(abre em aba nova).
-
-.Navegando, passo a passo
-[%collapsible]
-====
-. Abra o link e entre com o seu login da console.
-. Na lista estão a `AuthPolicy` da rota nova e a `v2-acesso-antecipado`, com
-  o estado de cada uma -- o mesmo `Enforced` que o `oc wait` esperou.
-. Clique na `v2-acesso-antecipado` e abra a aba *YAML*: o `targetRef` com
-  `sectionName: v2` é o que faz ela valer só na regra `v2`.
-. Sem o link: no menu da console, *Connectivity Link → Policies*, e escolha o
-  projeto `travel-agency`.
-====
-endif::[]
-
-== 4. A v1 avisa que vai sair
-
-O quarto arquivo é a mesma rota, com três cabeçalhos a mais na regra `v1`.
-Eles são padrão da web, e um cliente bem escrito os registra:
-
-[cols="1,3"]
-|===
-| `Deprecation` | desde quando a versão está descontinuada (RFC 9745)
-| `Sunset` | quando ela deixa de responder (RFC 8594)
-| `Link` | para onde ir: `rel="successor-version"`
-|===
-
-[source,bash,role="execute",subs="attributes+"]
-----
-oc apply -f passos/versoes/04-aviso-na-v1.yaml
-sleep 8
-curl -s -D - -o /dev/null -H 'Authorization: APIKEY {api_key_free}' "https://{api_host}/v1/travels" | grep -i -E '^HTTP|^deprecation|^sunset|^link'
-----
-
-[source,text]
-----
-HTTP/2 200
-deprecation: @1767225600
-link: </v2/travels>; rel="successor-version"
-sunset: Wed, 30 Jun 2027 23:59:59 GMT
-----
-
-O aviso viaja **com cada resposta**. Ninguém depende de ler e-mail ou nota de
-versão para saber que a v1 tem data para acabar.
-
-.Mais detalhes: o que cada campo novo da regra v1 faz
-[%collapsible]
-====
-[source,yaml]
-----
-    - name: v1
-      filters:
-        - {type: URLRewrite, ...}
-        - type: ResponseHeaderModifier
-          responseHeaderModifier:
-            set:
-              - {name: Deprecation, value: "@1767225600"}                 # <1>
-              - {name: Sunset, value: "Wed, 30 Jun 2027 23:59:59 GMT"}    # <2>
-              - {name: Link, value: '</v2/travels>; rel="successor-version"'}   # <3>
-----
-
-<1> **Desde quando está descontinuada.** O formato é o da RFC 9745: `@` e os
-    segundos desde 1970.
-<2> **Quando deixa de responder**, em data HTTP (RFC 8594).
-<3> **Para onde ir**, com a relação que diz "versão sucessora".
-
-É o mesmo filtro do cabeçalho `x-api-version` do passo 1, com três entradas
-em `set`. Os valores são texto: a rota não calcula datas, só as devolve.
-====
-
-== 5. Quem ainda depende da v1?
-
-Desligar uma versão é uma decisão que precisa de um número. A v1 vai para o
-Service `travels` e a v2 para o `travels-v2`, e a métrica do Gateway separa as
-duas -- por destino e por parceiro, pelo cabeçalho `x-partner` que a
-`AuthPolicy` injeta.
-
-Este passo faz três parceiros chamarem as versões (acme só na v1, globex na
-v2, initech nas duas), e para isso lê as chaves deles.
-
-O bloco leva **pouco mais de um minuto**: o `sleep 60` espera a métrica do
-Gateway chegar ao Prometheus.
-
-[source,bash,role="execute"]
-----
-bash scripts/uso-por-versao.sh trafego
-sleep 60
-bash scripts/uso-por-versao.sh
-----
-
-[source,text]
-----
-  respostas 2xx por parceiro nos ultimos 5m
-
-  parceiro                   v1     v2
-  free-acme                   6      0   ainda depende da v1
-  gold-globex                 0      6   ja esta na v2
-  silver-initech              6      6   migrando
-----
-
-ifeval::["{grafana_url}" != ""]
-**No Grafana:** a mesma divisão, sem quebrar por parceiro -- painel
-**Versões · Respostas por versão na borda** em
-{grafana_url}/d/rhcl-evidencia[Evidência das partes^]. A quebra por parceiro
-é a do terminal.
-endif::[]
-
-**O que isso diz:** a acme é a conversa a ter antes da data do `Sunset`. A
-consulta é do seu terminal, e só enxerga os seus parceiros. Se aparecerem
-outros nomes na v1 -- ou a própria globex aparecer nas duas colunas --, são as
-chamadas a `/travels` das partes anteriores: a rota de sempre também vai ao
-Service `travels`, e quem ainda chama `/travels` não migrou.
-
-== 6. A v1 desligada -- e religada
-
-Chegou a data. O sexto arquivo aponta para a regra `v1` e **nega tudo**, com o
-código que diz "o caminho existiu e não existe mais": `410 Gone`.
-
-[source,yaml]
-----
-  targetRef: {kind: HTTPRoute, name: travels-versoes, sectionName: v1}
-  rules:
-    authorization:
-      desligada:
-        opa: {rego: allow = false}
-    response:
-      unauthorized:
-        code: 410
-        body:
-          value: '{"error": "Gone", "message": "a v1 foi desligada em 30/06/2027. Use /v2."}'
-----
-
-[source,bash,role="execute",subs="attributes+"]
-----
-oc apply -f passos/versoes/06-desliga-a-v1.yaml
-oc wait --for=condition=Enforced authpolicy/v1-desligada -n travel-agency --timeout=90s
-sleep 11
-printf 'v1 sem chave %s | v1 gold %s | v2 gold %s | /travels gold %s\n' \
-  "$(curl -s -o /dev/null -w '%{http_code}' "https://{api_host}/v1/travels")" \
-  "$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: APIKEY {api_key_gold}' "https://{api_host}/v1/travels")" \
-  "$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: APIKEY {api_key_gold}' "https://{api_host}/v2/travels")" \
-  "$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: APIKEY {api_key_gold}' "https://{api_host}/travels")"
-curl -s -H 'Authorization: APIKEY {api_key_gold}' "https://{api_host}/v1/travels"; echo
-----
-
-[source,text]
-----
-v1 sem chave 410 | v1 gold 410 | v2 gold 200 | /travels gold 200
-{"error": "Gone", "message": "a v1 foi desligada em 30/06/2027. Use /v2."}
-----
-
-A policy não autentica ninguém: o desligamento vale para quem tem chave e para
-quem não tem. E desfazer é apagar a policy -- **a v1 volta em cerca de um
-segundo**, sem deploy nem rollback de código:
-
-[source,bash,role="execute",subs="attributes+"]
-----
-oc delete -f passos/versoes/06-desliga-a-v1.yaml
-sleep 2
-curl -s -o /dev/null -w 'v1 gold: %{http_code}\n' -H 'Authorization: APIKEY {api_key_gold}' "https://{api_host}/v1/travels"
-----
-
-.Mais detalhes: o que cada campo da policy de desligamento faz
-[%collapsible]
-====
-[source,yaml]
-----
-spec:
-  targetRef: {kind: HTTPRoute, name: travels-versoes, sectionName: v1}   # <1>
-  rules:
-    authorization:
-      desligada:
-        opa: {rego: allow = false}                                       # <2>
-    response:
-      unauthorized:
-        code: 410                                                        # <3>
-        headers: {content-type: {value: application/json}}
-        body: {value: '{"error": "Gone", ...}'}
-----
-
-<1> **Só a regra `v1`.** A `v2` e a `/travels` de sempre não são tocadas --
-    o bloco acima mostrou as duas com `200`.
-<2> **Nega tudo.** Uma regra em Rego cujo `allow` é sempre falso. Como não há
-    bloco `authentication`, não se pergunta quem é: com chave ou sem chave, a
-    resposta é a mesma.
-<3> **O código da recusa.** Sem este campo seria `403`; `410 Gone` é o que
-    diz "existiu e não existe mais". Corpo e cabeçalhos completam a mensagem,
-    como no passo 3.
-====
-
-== 7. Um endereço sem versão
-
-Muito cliente não quer escolher versão: quer chamar **a API**, e receber a
-vigente. O sétimo arquivo acrescenta à rota uma regra `atual`: o caminho
-`/atual` é reescrito e entregue na versão da vez -- hoje, a v1. O cliente
-chama sempre `/atual/travels`; quem decide para onde vai é a borda.
+Muito cliente não quer escolher versão: quer chamar **a API** e receber a
+vigente. O arquivo 07 acrescenta à rota uma regra `atual`: `/atual` é
+reescrito e entregue na versão da vez -- hoje, a v1. (Ele também traz, na
+regra `v1`, três cabeçalhos de aviso que a página
+xref:versoes-aposentar.adoc[Aposentar a v1] explica; aqui não atrapalham.)
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -462,22 +172,18 @@ gold  /atual 200, versao 1
 free  /atual 200, versao 1
 ----
 
-[NOTE]
-.Por que `/atual`, e não a própria `/travels`?
-====
-Num projeto real, o endereço sem versão é o da API mesmo: `/travels`. Aqui ele
-ganhou um nome à parte porque a `/travels` deste ambiente já é de outra rota --
-a da parte {p-fechada}, com a chave e os planos que as outras partes usam, e no
-{m5} acompanhada pela esteira. Duas rotas com o mesmo caminho no mesmo
-Gateway disputam o tráfego (a Gateway API desempata pela regra mais específica
-e, empatando, pela rota mais antiga); usar `/atual` deixa o exercício sem
-efeito no resto do guia. Em produção, a regra `atual` seria a própria regra da
-`/travels`, e a troca de versão seria a troca do destino dela.
-====
+**O que isso diz:** o cliente chama sempre `/atual/travels`; quem decide para
+onde vai é a borda. Num projeto real esse endereço é a própria `/travels`;
+aqui ele tem nome à parte porque a `/travels` deste ambiente já é de outra
+rota, a da parte {p-fechada}, e duas rotas com o mesmo caminho disputariam o
+tráfego.
 
-**Agora a troca.** O oitavo arquivo é a mesma rota com uma única diferença: a
+**Agora a troca.** O arquivo 08 é a mesma rota com uma única diferença: a
 regra `atual` entrega na v2. Numa esteira como a do {m5}, essa troca é um
-merge request -- com autor, aprovação e data -- e voltar é o revert.
+merge request, e voltar é o revert.
+
+**Antes de rodar, preveja:** o free, que a `/v2` recusa, vai receber o quê
+pela `/atual`?
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -497,18 +203,12 @@ gold  /atual 200, versao 2 | /v2 direto 200
 free  /atual 200, versao 2 | /v2 direto 403
 ----
 
-[WARNING]
-.A policy é da regra, não da versão
-====
-Olhe a linha do free: pela `/v2` ele recebe `403` -- o acesso antecipado do
-passo 3 --, e pela `/atual` ele **chega à mesma v2** com `200`. A
-`AuthPolicy` do passo 3 aponta para a regra `v2` (`sectionName: v2`), e a
-regra `atual` é outra regra: a reescrita por dentro não passa pela policy da
-regra de destino. Quem abre um caminho novo para uma versão leva junto a
-decisão de quem pode usá-lo.
-====
+**O que isso diz:** pela `/v2` o free recebe `403`, e pela `/atual` ele
+**chega à mesma v2** com `200`. A policy do passo 3 aponta para a regra `v2`,
+e `atual` é outra regra: **a policy é da regra, não da versão**. Quem abre um
+caminho novo para uma versão leva junto a decisão de quem pode usá-lo.
 
-**A alternativa: redirecionar.** O nono arquivo troca a reescrita por um
+**A alternativa: redirecionar.** O arquivo 09 troca a reescrita por um
 redirect: o Gateway responde `302` com `Location: /v2/...`, e o cliente faz a
 segunda chamada -- agora na regra `v2`, com as policies dela.
 
@@ -530,73 +230,26 @@ gold  /atual 302 -> https://api-travels-.../v2/travels | seguindo o redirect: 20
 free  /atual 302 -> https://api-travels-.../v2/travels | seguindo o redirect: 403
 ----
 
-[cols="1,2,2",options="header"]
-|===
-| | reescrita (`URLRewrite`) | redirect (`RequestRedirect`)
+**O que isso diz:** com o redirect o cliente vê a versão e paga duas chamadas
+no plano, mas a segunda cai na regra `v2` e a policy dela volta a valer. A
+regra que só redireciona também precisa de policy (a `versoes-chave` do passo
+2 já cobre a rota inteira), e o redirect leva a chave junto no `Location` --
+mais um motivo para ela viajar no cabeçalho.
 
-| o cliente vê a versão?
-| não: o endereço público continua `/atual`
-| sim: ele recebe o endereço novo e passa a usá-lo
+Em resumo: a reescrita esconde a versão, custa uma chamada e vale as
+policies da regra `atual`; o redirect mostra a versão, custa duas chamadas e
+vale as policies da regra de destino -- é a forma de dizer "a partir de
+agora, chame /v2".
 
-| quantas chamadas
-| uma
-| duas -- e as duas contam no plano
-
-| policies que valem
-| as da regra `atual`
-| as da regra de destino, na segunda chamada
-
-| bom para
-| um endereço estável que aponta para a vigente
-| migração explícita: "a partir de agora, chame /v2"
-|===
-
-Nos dois casos, a regra que só aponta para outra também precisa de policy: com
-a borda fechada por padrão, uma rota sem `AuthPolicy` responde `403`, inclusive
-a que só redireciona. Aqui a `versoes-chave` do passo 2 já vale para a rota
-inteira. E o redirect leva a chave junto, no `Location` -- mais um motivo para
-ela sair da URL (ver xref:ambiente-atalhos.adoc[O que aqui é atalho de
-laboratório]).
-
-.Mais detalhes: o que cada campo do redirect faz
-[%collapsible]
-====
-A regra `atual` dos arquivos 7 e 8 é uma reescrita como a do passo 1, só
-que para `/`; o arquivo 9 a troca por um redirect:
-
-[source,yaml]
-----
-    - name: atual
-      matches: [{path: {type: PathPrefix, value: /atual}}]
-      filters:
-        - type: RequestRedirect
-          requestRedirect:
-            statusCode: 302                                           # <1>
-            path: {type: ReplacePrefixMatch, replacePrefixMatch: /v2}   # <2>
-----
-
-<1> **Temporário ou permanente.** O esquema aceita `301` e `302`. `301` diz
-    ao cliente que pode guardar o endereço novo; `302`, que pergunte de novo
-    da próxima vez -- por isso é o que serve para uma migração que ainda pode
-    voltar.
-<2> **O que vai no `Location`.** A mesma troca de prefixo da reescrita:
-    `/atual/travels` vira `/v2/travels`. Quando `hostname`, `scheme` e `port`
-    não são ditos, saem da própria requisição -- foi assim que o `Location`
-    acima veio com o hostname da API.
-
-Uma regra de redirect não tem `backendRefs`: ninguém atende a chamada, o
-Gateway só responde.
-====
-
-== 8. Uma versão só para um parceiro
+== Passo 5 -- uma versão só para um parceiro
 
 Às vezes a v2 não é para um plano, é para **um** parceiro: o que pediu a
-funcionalidade nova, ou o que vai testá-la primeiro. O mesmo endereço
-`/atual` continua entregando a v1; quem mandar o cabeçalho
-`x-api-version: 2` recebe a v2 -- e quem pode mandar é decisão de uma policy.
+funcionalidade, ou o que vai testá-la primeiro. O arquivo 10 acrescenta a
+regra `atual-v2`: o mesmo `/atual`, **com** o cabeçalho `x-api-version: 2`,
+entregando na v2; sem o cabeçalho, `atual` volta a entregar a v1.
 
-O décimo arquivo acrescenta à rota a regra `atual-v2`: o mesmo caminho, **com**
-o cabeçalho, entregando na v2. Antes de pôr a policy, veja o que acontece:
+**Antes de rodar, preveja:** sem policy na regra nova, quem manda o cabeçalho
+recebe a v2?
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -618,24 +271,14 @@ silver sem cabecalho 200 v1 | com x-api-version: 2 -> 200 v2
 free   sem cabecalho 200 v1 | com x-api-version: 2 -> 200 v2
 ----
 
-Qualquer chave que pede, leva -- inclusive o free, que a `/v2` recusa. É a
-lição do passo 7 de novo: a regra nova não herda a policy de outra regra.
+**O que isso diz:** qualquer chave que pede, leva -- inclusive o free, que a
+`/v2` recusa. É a lição do passo 4 de novo: a regra nova não herda a policy
+de outra regra. Quem pode pedir é decisão de uma policy, e ela ainda não
+existe.
 
-O décimo primeiro arquivo é uma `AuthPolicy` na regra `atual-v2`
-(`sectionName: atual-v2`). A forma é a do acesso antecipado do passo 3, com
-uma diferença: o predicado não olha o plano, olha **a chave** -- o nome do
-`Secret` dela.
-
-[source,yaml]
-----
-  targetRef: {kind: HTTPRoute, name: travels-versoes, sectionName: atual-v2}
-  rules:
-    authorization:
-      so-um-parceiro:
-        patternMatching:
-          patterns:
-            - predicate: 'auth.identity.metadata.name == "apikey-teste-gold"'
-----
+O arquivo 11 é essa policy, na regra `atual-v2`. A forma é a do acesso
+antecipado, com uma diferença: o predicado não olha o plano, olha **a chave**,
+pelo nome do `Secret` dela: `auth.identity.metadata.name == "apikey-teste-gold"`.
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -659,198 +302,129 @@ free   sem cabecalho 200 v1 | com x-api-version: 2 -> 403 v2
 {"error": "Forbidden", "message": "a v2 por este endereco esta liberada para um parceiro so. Use /atual sem o cabecalho."}
 ----
 
-**O que isso diz:** o silver, que pelo plano poderia usar a v2 na `/v2`, aqui
-não pode: a liberação é de **uma chave**. Para liberar a própria `/v2` a um
+**O que isso diz:** o silver, que pelo plano pode usar a `/v2`, aqui não
+pode: a liberação é de **uma chave**. Para liberar a própria `/v2` a um
 parceiro só, o caminho é o mesmo -- trocar, na policy do passo 3, o predicado
 de plano pelo nome da chave.
 
-.Mais detalhes: o que cada campo novo faz
-[%collapsible]
-====
-[source,yaml]
+== Desafio: o silver entra no acesso antecipado, o free não
+
+Produto decidiu: o acesso antecipado da `/v2` passa a ser **só gold**. Edite
+uma cópia do arquivo 03 trocando `["gold", "silver"]` por `["gold"]`, aplique
+e repita o bloco do passo 3.
+
+**Antes de rodar, preveja:** o silver vai receber `403` na `/v2`. E com
+`x-api-version: 2` na `/atual`, muda algo?
+
+[source,bash,role="execute"]
 ----
-    - name: atual-v2
-      matches:
-        - path: {type: PathPrefix, value: /atual}
-          headers: [{name: x-api-version, value: "2"}]   # <1>
-      backendRefs: [{name: travels-v2, port: 8000}]
-    - name: atual
-      matches: [{path: {type: PathPrefix, value: /atual}}]   # <2>
-      backendRefs: [{name: travels, port: 8000}]
----
-kind: AuthPolicy
-spec:
-  targetRef: {kind: HTTPRoute, name: travels-versoes, sectionName: atual-v2}
-  rules:
-    authorization:
-      so-um-parceiro:
-        patternMatching:
-          patterns:
-            - predicate: 'auth.identity.metadata.name == "apikey-teste-gold"'   # <3>
+sed 's/\["gold", "silver"\]/["gold"]/' passos/versoes/03-v2-acesso-antecipado.yaml > /tmp/03-so-gold.yaml
+oc apply -f /tmp/03-so-gold.yaml
+sleep 11
 ----
 
-<1> **Caminho e cabeçalho, os dois.** O nome do cabeçalho não distingue
-    maiúsculas; o valor, sem `type`, é comparado exato (a outra opção é
-    `RegularExpression`).
-<2> **A mesma `/atual`, sem cabeçalho.** Duas regras casam a chamada com
-    cabeçalho; vence a mais específica -- a que tem a condição a mais. Foi o
-    que o bloco do arquivo 10 mostrou: com o cabeçalho, a v2.
-<3> **A chave, não o plano.** O nome do `Secret` da chave, como a
-    autenticação o resolveu: a chave de teste gold, `apikey-teste-gold`, em
-    `kuadrant-system`.
-====
+A `/atual` com cabeçalho não muda: é outra regra, com outra policy. Volte com
+`oc apply -f passos/versoes/03-v2-acesso-antecipado.yaml`.
 
-.Para ir além: a borda escolhe a versão pela identidade
-[%collapsible]
-====
-Dá para o parceiro escolhido cair na v2 **sem mandar cabeçalho nenhum**: a
-`AuthPolicy` da regra `atual` acrescenta à requisição um cabeçalho com a
-versão daquela chave, e o Gateway reavalia a rota com ele: a chave escolhida,
-sem cabeçalho, recebe a v2; as outras, a v1.
+== Se algo não bater
 
-O cuidado: o cabeçalho que a policy acrescenta é um cabeçalho como outro
-qualquer, e **um cliente pode mandá-lo por conta própria**: outra chave,
-forjando o cabeçalho, recebe a v2 com `200`. Fecha com uma policy na
-regra da v2 que só aceite a chave escolhida -- a do passo acima: com ela, o
-forjado recebe `403`.
-
-É o caminho mais transparente para o cliente, e o que mais pede cuidado: a
-escolha da versão deixa de estar à vista no pedido.
-====
-
-== 9. A v2 vira a permanente
-
-A v2 foi validada e vai ficar. Promovê-la é mudar **para onde a regra
-aponta** -- e dá para fazer isso aos poucos: a regra aponta para as duas
-versões, com **peso**, e o Gateway divide as chamadas. Em produção o primeiro
-degrau costuma ser pequeno (10%); aqui ele é de 50%, para a divisão aparecer
-em vinte chamadas.
-
-[source,bash,role="execute",subs="attributes+"]
-----
-conta() { for i in $(seq 20); do curl -s -D - -o /dev/null -H 'Authorization: APIKEY {api_key_gold}' "https://{api_host}/atual/travels" | awk 'tolower($1)=="x-api-version:"{print "v"$2}' | tr -d '\r'; done | sort | uniq -c | tr '\n' ' '; echo; }
-oc apply -f passos/versoes/12-promove-50-50.yaml
-sleep 11; printf '50/50:  '; conta
-----
-
-[source,text]
-----
-50/50:        8 v1      12 v2
-----
-
-A divisão é por chamada, e o número de cada lado varia de uma rodada para a
-outra -- em vinte chamadas, algo perto de dez e dez. Cada destino da regra
-marca a resposta com a versão que atendeu.
-
-Com a v2 respondendo bem, o último degrau põe todo o tráfego nela. A v1
-continua declarada, com peso zero: voltar atrás é trocar dois números.
-
-[source,bash,role="execute",subs="attributes+"]
-----
-oc apply -f passos/versoes/13-promove-100.yaml
-sleep 11; printf '100:    '; conta
-----
-
-[source,text]
-----
-100:        20 v2
-----
-
-.Mais detalhes: o que cada campo dos destinos com peso faz
-[%collapsible]
-====
-[source,yaml]
-----
-    - name: atual
-      backendRefs:
-        - name: travels
-          port: 8000
-          weight: 0                                              # <1>
-          filters: [{type: ResponseHeaderModifier, ... "1"}]     # <2>
-        - name: travels-v2
-          port: 8000
-          weight: 100
-          filters: [{type: ResponseHeaderModifier, ... "2"}]
-----
-
-<1> **A proporção, não a porcentagem.** Cada destino recebe
-    `peso / soma dos pesos`: 50 e 50 é metade; 0 e 100 é tudo num só; 1 e 3
-    daria um quarto. Sem o campo, o peso é 1. Peso `0` deixa o destino
-    declarado e sem tráfego -- é o que torna a volta uma troca de dois
-    números.
-<2> **Um filtro por destino.** É o que marca cada resposta com a versão que
-    a atendeu; o filtro da regra, acima dele, vale para todos os destinos.
-====
-
-ifeval::["{grafana_url}" != ""]
-**No Grafana:** o rollout visto pelo Gateway -- painéis **Versões · Respostas
-por versão na borda** e **Versões · Peso efetivo da v2 na borda** em
-{grafana_url}/d/rhcl-evidencia[Evidência das partes^].
-
-.Navegando, passo a passo
-[%collapsible]
-====
-. Abra o link e entre com o seu login da console; o painel já abre filtrado
-  no seu ambiente.
-. A linha *Versões* conta as respostas que o Gateway mandou a cada Service:
-  `travels` é a v1, `travels-v2` é a v2. Durante o 50/50 as duas barras
-  crescem juntas; depois do 100, só a da v2.
-. O medidor *Peso efetivo da v2* é a fração real que foi à v2 nos últimos
-  cinco minutos. Ele fica abaixo do peso declarado se você também chamar a
-  `/travels` de sempre, que vai à v1.
-. Os painéis contam a janela de cinco minutos: rode os dois blocos acima e
-  dê um minuto ao Prometheus.
-====
-endif::[]
-
-**Em produção, na `/travels`.** O rollout acima é o mesmo que se faz na regra
-da própria `/travels` (a nota do passo 7 diz por que aqui ele acontece em
-`/atual`): 10%, depois 50%, depois 100%, cada degrau um merge request na
-esteira do {m5}, e a volta é o revert. Entre um degrau e outro, a pergunta
-é a do passo 5 -- o erro e o uso **por versão** -- e quem avisa se a v2
-começar a falhar é o alerta da parte {p-alerta}. Com a v2 em 100%, a v1
-recebe o aviso do passo 4 e, na data, o `410` do passo 6.
+* `/v1` e `/v2` continuam `403` depois do passo 2 → a policy ainda não está
+  `Enforced` → `oc get authpolicy versoes-chave -n travel-agency -o jsonpath='{.status.conditions}'`
+  e repita o `oc wait`.
+* o free passou 8 de 8 no passo 2 → o `PlanPolicy` da rota nova não pegou →
+  `oc get planpolicy versoes-planos -n travel-agency -o yaml | grep -A3 Enforced`;
+  o plano da `/travels` não vale aqui, a rota nova precisa do dela.
+* `/atual` responde `404` → a rota nova sumiu ou foi aplicada antes do arquivo
+  07 → `oc get httproute travels-versoes -n travel-agency -o jsonpath='{.spec.rules[*].name}'`
+  deve listar `v1 v2 atual`.
+* no passo 5 o gold também recebe `403` com o cabeçalho → o nome do `Secret` da
+  chave gold não é `apikey-teste-gold` → `oc get secret -n kuadrant-system -l kuadrant.io/plan-id=gold`
+  e ajuste o predicado numa cópia do arquivo 11.
+* tudo `401` com a chave certa → a chave viajou errada no `for` →
+  `bash scripts/preflight.sh core` confere a `/travels` de sempre primeiro.
 
 == Limpando
+
+**Se vai seguir para xref:versoes-aposentar.adoc[Aposentar a v1], pule esta
+seção:** ela parte do que está no ar agora. Senão:
 
 [source,bash,role="execute"]
 ----
 oc delete -f passos/versoes/ --ignore-not-found
 ----
 
-A rota, as policies e o `Service` da v2 saem; a `/travels` de sempre fica como
-estava.
+A rota, as policies e o `Service` da v2 saem; a `/travels` de sempre fica
+como estava.
 
 == O que isso prova
 
-O ciclo de vida inteiro de uma versão -- nascer, ser experimentada, avisar,
-ser medida, ser desligada, virar a vigente, ser de um parceiro só, virar a permanente -- foram **nove objetos declarados**, nenhum na
-aplicação. Cada decisão tem dono e status, aparece no `oc get` e se desfaz
-apagando o objeto.
+Uma versão é uma regra de rota e uma policy: nasce fechada pelo deny-all, é
+aberta por plano ou por chave, e ganha um endereço estável sem que a
+aplicação saiba que tem versão -- oito objetos declarados, nenhum na imagem
+da `travels`.
 
-[cols="1,2",options="header"]
-|===
-| decisão | objeto
-
-| a v2 existe | `HTTPRoute` com a regra `v2`
-| quem pode usá-la | `AuthPolicy` com `sectionName: v2`
-| quanto pode | `PlanPolicy` da rota
-| a v1 vai sair | três cabeçalhos na regra `v1`
-| quem ainda depende | a métrica que já existia, por destino
-| a v1 saiu | `AuthPolicy` com `sectionName: v1` e `code: 410`
-| o endereço sem versão aponta para a vigente | a regra `atual`, com reescrita ou redirect
-| uma versão para um parceiro só | uma regra por cabeçalho e `AuthPolicy` com `sectionName` e predicado na chave
-| a v2 vira a permanente | os pesos dos destinos da regra, de 50/50 a 0/100
-|===
-
-[NOTE]
-.Onde o Connectivity Link termina, e o Service Mesh começaria
+.Configuração e evidência
+[%collapsible]
 ====
-Esta parte decidiu **quem vê qual versão** e **quanto do tráfego que entra**
-vai a cada uma -- inclusive por percentual, no passo 9: é contrato com o
-consumidor, e mora na borda, no Gateway e nas policies do Connectivity Link.
-O Service Mesh faz a mesma divisão **lá dentro**, entre os serviços que se
-chamam uns aos outros (o tráfego leste-oeste), onde a borda não passa. A
-métrica também se divide assim: a do Gateway separa por destino (`travels` ou
-`travels-v2`), a do Service Mesh separa por serviço e por pod.
+**A rota, campo a campo** (arquivo 01). A forma é a da parte
+xref:m1-06-exposta.adoc[{p-exposta} De aberta a governada]; o que é novo:
+
+[source,yaml]
+----
+kind: Service
+metadata: {name: travels-v2, labels: {app: travels, versao: v2}}
+spec:
+  selector: {app: travels}                                  # <1>
+---
+kind: HTTPRoute
+spec:
+  rules:
+    - name: v1                                              # <2>
+      matches: [{path: {type: PathPrefix, value: /v1}}]     # <3>
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path: {type: ReplacePrefixMatch, replacePrefixMatch: /}   # <4>
+      backendRefs: [{name: travels, port: 8000}]
+    - name: v2
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            set: [{name: x-api-version, value: "2"}]        # <5>
+      backendRefs: [{name: travels-v2, port: 8000}]
+----
+
+<1> Um segundo `Service` para as mesmas pods: é por nome de destino que a
+    métrica do Gateway separa as versões.
+<2> A regra tem nome, e é o `name` que uma policy aponta com `sectionName`.
+<3> `PathPrefix` casa por elemento de caminho: `/v1` e `/v1/travels`, não `/v10`.
+<4> `ReplacePrefixMatch` troca só o trecho que casou; só com `PathPrefix`.
+<5> `set` escreve o cabeçalho; o esquema tem também `add` e `remove`.
+
+**A policy da regra** (arquivos 03 e 11): `sectionName` prende a policy a uma
+regra -- sem regra com esse nome, ela não se prende e o status diz. Na regra,
+a policy vale **no lugar** da policy da rota, por isso repete o bloco
+`authentication`. `authorization.patternMatching` é uma expressão sobre a
+identidade resolvida: o rótulo de plano do `Secret` (arquivo 03) ou o nome
+dele, `apikey-teste-gold` em `kuadrant-system` (arquivo 11). A recusa em
+`response.unauthorized` é `403` quando não se diz o código.
+
+**O redirect** (arquivo 09): `requestRedirect` com `statusCode: 302` (`301`
+deixaria o cliente guardar o endereço) e `path: {type: ReplacePrefixMatch,
+replacePrefixMatch: /v2}`; `hostname`, `scheme` e `port` saem da própria
+requisição, e a regra não tem `backendRefs`.
+
+**A escolha por cabeçalho** (arquivo 10): a regra `atual-v2` casa caminho
+**e** `headers: [{name: x-api-version, value: "2"}]`, comparação exata; duas
+regras casam a chamada com cabeçalho e vence a mais específica. A borda
+também poderia escolher a versão pela identidade, injetando esse cabeçalho a
+partir da chave -- com o cuidado de que outro cliente pode forjá-lo, e o que
+fecha é a policy do arquivo 11 na regra de destino.
+
+ifeval::["{openshift_console_url}" != ""]
+**Na console web:** Connectivity Link → Policies, no projeto
+{openshift_console_url}/kuadrant/policies/ns/travel-agency[`travel-agency`^]
+-- as três policies desta página com o mesmo `Enforced` que o `oc wait`
+esperou; na aba *YAML*, o `targetRef` com `sectionName`.
+endif::[]
 ====

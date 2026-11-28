@@ -1,7 +1,7 @@
 include::partial$numeros.adoc[]
 = Planejamento — antes de decidir
 
-**Leitura · ~5 min · nada roda no terminal**
+**Leitura · ~5 min · não muda estado**
 
 **Momento do projeto:** a avaliação, antes da escolha por adotar o Connectivity Link · **Quem lê:** plataforma, aplicação, produto e operação
 

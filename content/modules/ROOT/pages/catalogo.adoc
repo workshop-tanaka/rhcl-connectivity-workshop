@@ -8,12 +8,12 @@ include::partial$numeros.adoc[]
 
 [NOTE.antes]
 ====
-**Antes:** a parte xref:m1-02-planos.adoc[{p-planos}], que mostrou os três
-planos da sua API. Aqui você faz os **dois lados** de um contrato: pede uma
-chave como se fosse um parceiro novo e, como dono da API, aprova o pedido que
-chega na sua fila. Os três parceiros da história -- ACME Trips, Initech Voyages
-e Globex Travel -- já têm um pedido cada, pendente desde o provisionamento;
-eles ficam como estão.
+**Antes:** a parte xref:m1-02-planos.adoc[{p-planos} Nem todo cliente é igual],
+que mostrou os três planos da sua API. Aqui você faz os **dois lados** de um
+contrato: pede uma chave como se fosse um parceiro novo e, como dono da API,
+aprova o pedido que chega na sua fila. Os três parceiros da história -- ACME
+Trips, Initech Voyages e Globex Travel -- já têm um pedido cada, pendente desde
+o provisionamento; eles ficam como estão.
 ====
 
 Até aqui o parceiro era um `Secret` que a plataforma escreveu, com o plano num
@@ -22,6 +22,14 @@ no namespace da sua API, não lê a chave dos outros, e ainda assim precisa pedi
 acesso, escolher um plano e receber uma credencial. Nesta parte o pedido, a
 aprovação e a chave são objetos do Connectivity Link, e cada um fica no
 namespace de quem o escreveu.
+
+== O que você vai ver
+
+Quatro passos e três namespaces: o parceiro pede em `kuadrant-system`, o dono
+aprova em `travel-agency`, e a plataforma cunha em `kuadrant-system` o `Secret`
+que o Gateway lê. Você vai ver o pedido nascer *Pending*, a aprovação virar um
+objeto ao lado dele, a chave funcionar no plano pedido sem você ter escrito
+rótulo nenhum, e a revogação levar segundos.
 
 [cols="1,1,2",options="header"]
 |===
@@ -41,6 +49,10 @@ namespace de quem o escreveu.
 | o `Secret` de enforcement que o Gateway lê -- rotulado com o produto e o
   plano, sem ninguém o escrever
 |===
+
+**Antes de rodar, preveja:** no passo 3 você vai chamar a API catorze vezes
+seguidas com a chave nova, pedida no plano **gold**. Pela parte {p-planos},
+quantas passam?
 
 == Passo 1 -- peça a chave, como parceiro
 
@@ -85,11 +97,11 @@ oc get apikey -n kuadrant-system
 
 [source,text]
 ----
-NAME              APPROVED   API           PLAN     AGE
-acme-free                    travels-api   free     3h
-chave-nova-gold              travels-api   gold     20s
-globex-gold                  travels-api   gold     3h
-initech-silver               travels-api   silver   3h
+NAME              APPROVED   API           PLAN     USER      AGE
+acme-free                    travels-api   free     acme      20h
+chave-nova-gold              travels-api   gold               20s
+globex-gold                  travels-api   gold     globex    20h
+initech-silver               travels-api   silver   initech   20h
 ----
 
 **O que isso diz:** o pedido aponta para um produto de outro namespace, e a
@@ -130,12 +142,20 @@ oc get apikeyrequests,apikeyapprovals -n travel-agency
 
 [source,text]
 ----
-NAME                                                                  ...
-apikeyrequest.devportal.kuadrant.io/kuadrant-system-acme-free            ...
-apikeyrequest.devportal.kuadrant.io/kuadrant-system-chave-nova-gold      ...
-...
-apikeyapproval.devportal.kuadrant.io/kuadrant-system-chave-nova-gold-approval
+NAME                                                                          AGE
+apikeyrequest.devportal.kuadrant.io/kuadrant-system-acme-free-e6a6c75b        20h
+apikeyrequest.devportal.kuadrant.io/kuadrant-system-chave-nova-gold-...       40s
+apikeyrequest.devportal.kuadrant.io/kuadrant-system-globex-gold-91a6d9d6      20h
+apikeyrequest.devportal.kuadrant.io/kuadrant-system-initech-silver-65ed161f   20h
+
+NAME                                                                            AGE
+apikeyapproval.devportal.kuadrant.io/kuadrant-system-chave-nova-gold-...        10s
 ----
+
+**O que isso diz:** quatro sombras, uma por pedido, e **uma** aprovação -- só
+o pedido que você aprovou tem par. O nome da sombra carrega o namespace de
+origem (`kuadrant-system-`): o dono vê de onde o pedido veio sem sair do
+projeto dele.
 
 [TIP]
 ====
@@ -171,20 +191,31 @@ for i in $(seq 14); do curl -s -o /dev/null -w '%{http_code} ' -H "Authorization
 200 200 200 200 200 200 200 200 200 200 200 200 200 200
 ----
 
-**O que isso diz:** 14 de 14, o plano gold, **sem você ter escrito rótulo
-nenhum**: o plano veio do pedido, e a `PlanPolicy` o leu da chave aprovada.
+**O que isso diz:** 14 de 14, o plano gold (30 a cada 10 s), **sem você ter
+escrito rótulo nenhum**: o plano veio do pedido, e a `PlanPolicy` o leu da
+chave aprovada. Uma chave free teria parado na quarta.
+
 Agora o que o Gateway de fato lê -- o `Secret` de enforcement que a plataforma
-cunhou na aprovação:
+cunhou na aprovação, ao lado dos que ela escreveu no provisionamento:
 
 [source,bash,role="execute"]
 ----
 oc get secret -n kuadrant-system -l devportal.kuadrant.io/apiproduct=travels-api --show-labels
 ----
 
-A chave é **do produto**: os rótulos `devportal.kuadrant.io/apiproduct` e
-`devportal.kuadrant.io/apiproduct-namespace` dizem para qual API ela vale, e a
-`AuthPolicy` da sua rota é quem os exige. Uma chave cunhada para outro produto
-não abre a sua API, e você não precisou escrever esse rótulo.
+[source,text]
+----
+NAME                    TYPE     DATA   AGE   LABELS
+apikey-free-acme        Opaque   1      20h   app=partner,authorino.kuadrant.io/managed-by=authorino,devportal.kuadrant.io/apiproduct=travels-api,kuadrant.io/plan-id=free
+apikey-gold-globex      Opaque   1      20h   app=partner,authorino.kuadrant.io/managed-by=authorino,devportal.kuadrant.io/apiproduct=travels-api,kuadrant.io/plan-id=gold
+...
+chave-nova-gold-...     Opaque   1      60s   authorino.kuadrant.io/managed-by=authorino,devportal.kuadrant.io/apiproduct=travels-api,devportal.kuadrant.io/apiproduct-namespace=travel-agency,kuadrant.io/plan-id=gold
+----
+
+**O que isso diz:** a chave nova não tem `app=partner` -- e abre a API mesmo
+assim. Os rótulos `devportal.kuadrant.io/apiproduct` e `apiproduct-namespace`
+dizem para qual API ela vale, e é a segunda identidade da `AuthPolicy` da sua
+rota que os exige. Uma chave cunhada para outro produto não abre a sua API.
 
 [NOTE]
 ====
@@ -238,44 +269,42 @@ com um papel predefinido para cada lado: `api-consumer` no projeto do parceiro,
 `api-owner` no projeto da API, e `api-catalog-browser` para enxergar o catálogo
 do cluster inteiro -- que, por desenho, não se restringe a namespaces.
 
-== Configuração
+== Desafio
 
-O que faz a sua API **existir no catálogo** é um objeto de dez linhas:
+Peça uma segunda chave, `chave-nova-free`, no tier **free**, aprove-a e repita
+o laço de catorze chamadas do passo 3 com ela.
 
-[source,bash,role="execute"]
-----
-oc get apiproduct travels-api -n travel-agency -o yaml
-----
+**Antes de rodar, preveja:** quantos `200` e quantos `429`? E o que muda no
+`--show-labels` do `Secret` cunhado?
 
-Três campos importam:
+Depois, **negue** um pedido em vez de aprovar: em *API Key Approvals*, menu
+**⋮ → Deny**. A linha em *My API Keys* deixa de ser *Pending*, e nenhum `Secret`
+de enforcement é cunhado -- confira com o mesmo `oc get secret ... --show-labels`.
+Apague a chave no fim (`oc delete apikey chave-nova-free -n kuadrant-system`).
 
-* `publishStatus: Published` -- sem ele o produto não aparece na lista de
-  ninguém;
-* `approvalMode: manual` -- cada pedido espera o dono. Com `automatic` a chave
-  sai na hora, sem fila: é o modo do `echo-api`, e o modo para APIs internas,
-  em que todo consumidor é de confiança. A Travels API fica no manual porque o
-  momento "o dono aprova" é o que esta parte mostra;
-* `targetRef` -- a `HTTPRoute`. O resto o Connectivity Link descobre sozinho: em
-  `status`, os planos (`discoveredPlans`, lidos do `PlanPolicy`) e o esquema de
-  autenticação (lido da `AuthPolicy`).
+== Se algo não bater
 
-E a `AuthPolicy` tem uma **segunda identidade** ao lado da que lê as chaves
-por rótulo `app: partner`: a que reconhece a chave que o catálogo cunha, pelos
-rótulos do produto e do namespace dele.
-
-[source,bash,role="execute"]
-----
-oc get authpolicy travel-agency-authpolicy -n travel-agency -o jsonpath='{.spec.rules.authentication}' | python3 -m json.tool
-----
+* **A fila de aprovação aparece vazia ou com *Access Denied*** → o seletor de
+  projeto não está em `travel-agency` → escolha o projeto no alto da página;
+  pelo terminal, `oc get apikeyrequests -n travel-agency` lista os pedidos.
+* **A chave aprovada devolve `401`** → a aprovação ainda não virou `Secret`
+  de enforcement, ou o `APIKeyApproval` nasceu com `approved: false` →
+  `oc get apikeyapprovals -n travel-agency -o yaml | grep -E 'approved|message'`
+  e `oc get secret -n kuadrant-system -l devportal.kuadrant.io/apiproduct=travels-api`.
+* **A chave gold voltou `429` antes da décima quarta chamada** → a cota diária
+  do plano esgotou, ou outra pessoa está chamando com a mesma chave →
+  `bash scripts/traffic.sh tiers` mostra o teto e o consumo dos três planos.
+* **O produto não aparece na lista do formulário** → `publishStatus` não é
+  `Published` → `oc get apiproduct -A` e, no `status`, a condição `Ready`.
+* **A revogação não fez efeito em 5 s** → o `Secret` de enforcement ainda não
+  foi recolhido → repita o `curl` depois de alguns segundos;
+  `oc get secret -n kuadrant-system -l devportal.kuadrant.io/apiproduct=travels-api`
+  diz se ele ainda existe.
 
 == O que isso prova
 
-O parceiro virou um **papel**, não um `Secret` que a plataforma escreve por
-ele: pede do lado dele, o dono aprova do lado dele, o Gateway lê o que a
-plataforma cunhou. O plano chegou pelo pedido, e a armadilha da parte
-{p-planos} -- o rótulo que muda e o limite que não -- não existe para esta
-chave: para mudar o plano do parceiro, ele pede de novo, no tier novo, e o dono
-aprova.
+A chave do parceiro é uma decisão de **produto**, tomada por quem é dono da API
+na fila dele -- não um chamado para quem opera o cluster escrever um `Secret`.
 
 == Para ir além
 
@@ -285,3 +314,61 @@ aprova.
   são a continuação dos papéis da borda.
 * https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/html-single/develop_apis_with_the_web_console/index#rhcl-api-management[Create, share, and consume APIs across teams^],
   no guia da 1.5.
+
+.Configuração e evidência
+[%collapsible]
+====
+**O que faz a sua API existir no catálogo** é um objeto de dez linhas:
+
+[source,bash,role="execute"]
+----
+oc get apiproduct travels-api -n travel-agency -o yaml
+----
+
+[source,yaml]
+----
+spec:
+  approvalMode: manual
+  displayName: Travels API
+  publishStatus: Published
+  targetRef: {group: gateway.networking.k8s.io, kind: HTTPRoute, name: travel-agency}
+status:
+  conditions:
+  - {type: PlanPolicyDiscovered, status: "True", message: Discovered PlanPolicy travels-plans targeting HTTPRoute travel-agency}
+  - {type: AuthPolicyDiscovered, status: "True", message: Discovered AuthPolicy travel-agency-authpolicy targeting HTTPRoute travel-agency}
+  - {type: Ready, status: "True", reason: HTTPRouteAccepted}
+  discoveredPlans:
+  - {tier: gold,   limits: {daily: 100000, custom: [{limit: 30, window: 10s}]}}
+  - {tier: silver, limits: {daily: 10000,  custom: [{limit: 10, window: 10s}]}}
+  - {tier: free,   limits: {daily: 1000,   custom: [{limit: 3,  window: 10s}]}}
+----
+
+**O que isso diz:** três campos são seus, o resto o Connectivity Link
+descobriu. `publishStatus: Published` -- sem ele o produto não aparece na lista
+de ninguém. `approvalMode: manual` -- cada pedido espera o dono; com
+`automatic` a chave sai na hora, sem fila: o modo do `echo-api`, e de APIs
+internas em que todo consumidor é de confiança. `targetRef` -- a `HTTPRoute`;
+dela o operador achou o `PlanPolicy` (os `discoveredPlans` que o formulário
+mostrou como *Tier*) e a `AuthPolicy`.
+
+**A segunda identidade da AuthPolicy.** Ao lado da regra que lê as chaves por
+rótulo `app: partner`, a que reconhece a chave que o catálogo cunha, pelos
+rótulos do produto e do namespace dele:
+
+[source,bash,role="execute"]
+----
+oc get authpolicy travel-agency-authpolicy -n travel-agency -o jsonpath='{.spec.rules.authentication}' | python3 -m json.tool
+----
+
+[source,text]
+----
+"api-key-authn":    selector.matchLabels: {app: partner, devportal.kuadrant.io/apiproduct: travels-api}
+"api-key-catalogo": selector.matchLabels: {devportal.kuadrant.io/apiproduct: travels-api,
+                                           devportal.kuadrant.io/apiproduct-namespace: travel-agency}
+----
+
+**O que isso diz:** as duas regras exigem o rótulo do produto; só a segunda
+dispensa o `app: partner`. Basta uma casar para a requisição seguir -- a chave
+do provisionamento entra pela primeira, a do catálogo pela segunda, e as duas
+chegam ao mesmo `PlanPolicy`.
+====

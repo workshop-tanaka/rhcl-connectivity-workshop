@@ -2,7 +2,7 @@ include::partial$numeros.adoc[]
 = {p-conhecer}O que precisa ser conhecido
 :navtitle: {p-conhecer}O que precisa ser conhecido
 
-**Leitura · ~10 min**
+**Leitura · ~10 min · não muda estado**
 
 **Momento do projeto:** a avaliação · **Quem lê:** plataforma e operação levantam; aplicação e produto conferem
 

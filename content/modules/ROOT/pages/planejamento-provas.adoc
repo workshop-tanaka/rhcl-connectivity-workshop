@@ -2,7 +2,7 @@ include::partial$numeros.adoc[]
 = {p-provas}O que esta edição provou, e o que ainda vai medir
 :navtitle: {p-provas}O que esta edição provou
 
-**Leitura · ~8 min**
+**Leitura · ~8 min · não muda estado**
 
 **Momento do projeto:** a avaliação · **Quem lê:** quem vai defender ou questionar a adoção
 
@@ -49,7 +49,7 @@ que acompanha o repositório do workshop.
 
 | **a v2 nasce ao lado da v1, e o painel diz quem ainda depende da v1**
 | duas versões na mesma rota, a antiga com aviso de depreciação
-| xref:versoes.adoc[{p-versoes}Uma API, duas versões]
+| xref:versoes.adoc[{p-versoes}Uma API, duas versões: lançar a v2] e xref:versoes-aposentar.adoc[aposentar a v1]
 
 | **a mudança chega por merge request, com autor, aprovador e data**
 | o limite de um plano muda sem ninguém rodar `oc apply`

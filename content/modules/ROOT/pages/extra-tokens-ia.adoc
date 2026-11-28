@@ -9,31 +9,33 @@ modelos de IA para outros times.
 
 [NOTE.antes]
 ====
-**Antes:** a parte xref:m1-02-planos.adoc[{p-planos}], que limita **requisições** por
+**Antes:** a parte xref:m1-02-planos.adoc[{p-planos} Nem todo cliente é igual], que limita **requisições** por
 plano. Esta página troca a unidade: em API de IA, o que custa é o **token**.
 ====
+
+== O que você vai ver
 
 Numa API comum, uma chamada custa mais ou menos o mesmo que a outra. Numa API
 de IA, não: uma pergunta curta gasta cinquenta tokens, um relatório gasta
 cinco mil. Limitar por número de chamadas deixa passar quem faz poucas
-chamadas caras.
+chamadas caras. O Connectivity Link tem uma policy para isso, a
+`TokenRateLimitPolicy`, e você vai vê-la cortar um plano free de 300 tokens
+por minuto -- e depois ver um backend enganá-la.
 
-O Connectivity Link tem uma policy para isso: a `TokenRateLimitPolicy`.
-
-== O que é de verdade, e o que é simulado
+**Antes de rodar, preveja:** cinco chamadas no plano free, três delas de 50
+tokens e uma de 250. Qual é a primeira que recebe `429`?
 
 [IMPORTANT]
 ====
 **O backend deste exercício é um mock.** Este ambiente não tem modelo de IA
 rodando. O mock tem umas trinta linhas de Python e responde no formato da API
-da OpenAI, com a contagem de tokens no campo `usage.total_tokens`.
-
-O resto é de verdade: o Gateway, a `AuthPolicy`, a `TokenRateLimitPolicy`, o
-Limitador. Trocar o mock por um modelo real, que responda no mesmo formato,
-não muda nenhuma policy.
+da OpenAI, com a contagem de tokens no campo `usage.total_tokens`. O resto é
+de verdade: o Gateway, a `AuthPolicy`, a `TokenRateLimitPolicy`, o Limitador.
+Trocar o mock por um modelo real, que responda no mesmo formato, não muda
+nenhuma policy.
 ====
 
-== Terminal
+== Passo 1 -- rode a prova
 
 [source,bash,role="execute"]
 ----
@@ -41,10 +43,11 @@ bash scripts/tokens-ia.sh
 ----
 
 Leva cerca de dois minutos, e remove tudo no fim. O script sobe um Gateway
-**só dele**, num namespace próprio. O cliente é um pod no mesmo namespace, que
-manda a chave em `Authorization: Bearer`, como os SDKs de IA fazem.
+**só dele**, num namespace próprio (`ia-lab`). O cliente é um pod no mesmo
+namespace, que manda a chave em `Authorization: Bearer`, como os SDKs de IA
+fazem.
 
-== A policy
+== Passo 2 -- a policy
 
 [source,yaml]
 ----
@@ -66,9 +69,114 @@ spec:
 Mesma forma de uma `RateLimitPolicy`. A diferença é o que ela soma: em vez de
 `1` por chamada, o número que o backend devolve em `usage.total_tokens`.
 
-.Mais detalhes: o que cada campo da TokenRateLimitPolicy faz
+== Passo 3 -- o free: poucas chamadas, muitos tokens
+
+[source,text]
+----
+chamada  max_tokens  http   tokens relatados  acumulado
+1        50          200    56                56
+2        50          200    56                112
+3        250         200    256               368
+4        50          429    -                 368
+5        50          429    -                 368
+----
+
+**O que isso diz:** quem recusou foi o total de tokens, não o número de
+chamadas -- três bastaram para passar de 300. E a chamada que estourou o
+limite **foi servida**: o custo de uma chamada de IA só se conhece depois da
+resposta, a policy confere o saldo na entrada e desconta na saída, e quem
+paga o estouro é a chamada seguinte.
+
+O gold, com as mesmas cinco chamadas, recebe `200` em todas: mesma API, mesma
+policy, outro plano.
+
+== Passo 4 -- o backend que mente na contagem
+
+[source,text]
+----
+modelo 'mock-mentiroso', outra chave free
+chamada  max_tokens  http   tokens relatados  acumulado
+1        250         200    0                 0
+...
+5        250         200    0                 0
+----
+
+**O que isso diz:** o mock faz o mesmo trabalho e relata **zero**: 1250
+tokens pedidos e nenhum `429`. A policy não mede tokens, ela confia no que o
+backend diz que gastou; um modelo que não preenche `usage` passa sem ser
+contado, e o status continua `Enforced=True`.
+
+== A armadilha que custou o primeiro teste
+
+A primeira versão deste exercício usava `auth.identity.metadata.labels`
+direto na policy de limite. Ela ficou `Enforced=True`, os limites apareceram
+no Limitador, e **nada foi contado**. O log do Gateway explicava:
+
+[source,text]
+----
+CelError::Resolve { NoSuchKey("identity") }
+----
+
+**O que isso diz:** o limite não enxerga a identidade que o Authorino
+resolveu. Enxerga só o que a `AuthPolicy` **exporta**:
+
+[source,yaml]
+----
+response:
+  success:
+    filters:
+      identity:
+        json:
+          properties:
+            userid: {expression: auth.identity.metadata.name}
+            plan: {expression: 'auth.identity.metadata.labels["kuadrant.io/plan-id"]'}
+----
+
+Na API do travels, ninguém vê isso porque a `PlanPolicy` exporta o plano
+sozinha. Quem escreve a policy de limite à mão precisa escrever o export
+também. Por isso, **não tente** o caminho intuitivo -- o predicado direto
+sobre `auth.identity.metadata.labels[...]`: sem o export, a policy existe,
+fica verde, e não morde.
+
+== Limpando
+
+O script remove o namespace no fim. Se o exercício for interrompido no meio:
+
+[source,bash,role="execute"]
+----
+bash scripts/tokens-ia.sh limpa
+----
+
+== Se algo não bater
+
+* O script para antes das tabelas → o Gateway do laboratório não ficou
+  `Programmed` → `oc get gateway lab -n ia-lab -o jsonpath='{.status.conditions[?(@.type=="Programmed")]}'`.
+* O free recebe `200` nas cinco chamadas → a `TokenRateLimitPolicy` ainda
+  não chegou ao proxy (o script avisa `Enforced=? -- seguindo mesmo assim`) →
+  `oc get tokenratelimitpolicy tokens -n ia-lab -o jsonpath='{.status.conditions[?(@.type=="Enforced")]}'`
+  e rode a prova de novo.
+* `Enforced=True` e mesmo assim nenhum `429` → o export da identidade não
+  está na `AuthPolicy` →
+  `oc get authpolicy chat -n ia-lab -o jsonpath='{.spec.rules.response.success.filters}'`
+  tem de mostrar `identity` com `plan` e `userid`.
+* Todas as chamadas voltam `401` → a chave não é a do namespace do exercício
+  → `oc get secret -n ia-lab -l app=ia-lab-cliente --show-labels` (três
+  chaves, com o `kuadrant.io/plan-id` de cada uma).
+* Um `ia-lab` sobrou de uma rodada anterior → `bash scripts/tokens-ia.sh limpa`
+  e rode a prova de novo.
+
+== O que isso prova
+
+A plataforma que governa a API de viagens governa a API de IA com a mesma
+peça -- um Gateway, uma chave, um plano -- mudando só a unidade da conta; e
+aqui `Enforced` depende de dois outros para valer: da `AuthPolicy`, que
+exporta a identidade, e do backend, que declara o que gastou.
+
+.Configuração e evidência
 [%collapsible]
 ====
+**A TokenRateLimitPolicy, campo a campo**
+
 [source,yaml]
 ----
 spec:
@@ -86,84 +194,12 @@ spec:
     `RateLimitPolicy`; o que se soma por chamada é o `usage.total_tokens`
     da resposta, e não `1`.
 <4> **Para quem o limite vale.** `when` seleciona pelo plano -- e
-    `auth.identity.plan` só existe porque a `AuthPolicy` o exporta (a
-    seção "A armadilha", abaixo).
+    `auth.identity.plan` só existe porque a `AuthPolicy` o exporta.
 <5> **Um contador por consumidor.** Cada valor de `auth.identity.userid`
     conta separado: o free de um parceiro não gasta o do outro.
-====
 
-== O free: poucas chamadas, muitos tokens
+**O export da AuthPolicy, campo a campo**
 
-[source,text]
-----
-chamada  max_tokens  http   tokens relatados  acumulado
-1        50          200    56                56
-2        50          200    56                112
-3        250         200    256               368
-4        50          429    -                 368
-5        50          429    -                 368
-----
-
-Duas coisas nesta tabela:
-
-* **Quem recusou foi o total de tokens, não o número de chamadas.** Três
-  chamadas bastaram para passar de 300.
-* **A chamada que estourou o limite foi servida.** A terceira pediu 256 tokens
-  com 112 já gastos, e passou. O custo de uma chamada de IA só se conhece
-  **depois** da resposta. A policy confere o saldo na entrada e desconta na
-  saída; quem paga o estouro é a chamada seguinte.
-
-O gold, com as mesmas cinco chamadas, recebe `200` em todas: mesma API, mesma
-policy, outro plano.
-
-== O backend que mente na contagem
-
-[source,text]
-----
-modelo 'mock-mentiroso', outra chave free
-chamada  max_tokens  http   tokens relatados  acumulado
-1        250         200    0                 0
-...
-5        250         200    0                 0
-----
-
-O mock faz o mesmo trabalho e relata **zero**. São 1250 tokens pedidos e
-nenhum `429`.
-
-A policy não mede tokens: ela confia no que o backend diz que gastou. Um
-modelo que não preenche `usage`, ou uma API que responde em outro formato,
-passa pela `TokenRateLimitPolicy` sem ser contado, e o status continua
-`Enforced=True`.
-
-== A armadilha que custou o primeiro teste
-
-A primeira versão deste exercício usava `auth.identity.metadata.labels`
-direto na policy de limite. Ela ficou `Enforced=True`, os limites apareceram
-no Limitador, e **nada foi contado**. O log do Gateway explicava:
-
-[source,text]
-----
-CelError::Resolve { NoSuchKey("identity") }
-----
-
-O limite não enxerga a identidade que o Authorino resolveu. Enxerga só o que a
-`AuthPolicy` **exporta**:
-
-[source,yaml]
-----
-response:
-  success:
-    filters:
-      identity:
-        json:
-          properties:
-            userid: {expression: auth.identity.metadata.name}
-            plan: {expression: 'auth.identity.metadata.labels["kuadrant.io/plan-id"]'}
-----
-
-.Mais detalhes: o que o export faz
-[%collapsible]
-====
 [source,yaml]
 ----
 response:
@@ -177,9 +213,8 @@ response:
 ----
 <1> **Dados para as outras policies.** `filters` é o que a `AuthPolicy`
     entrega aos outros filtros do Connectivity Link no Gateway -- o de
-    limite, no caso (é assim que o schema o descreve). O campo irmão
-    `headers` faz o mesmo para a aplicação, como o `x-partner` da parte
-    {p-negocio}.
+    limite, no caso. O campo irmão `headers` faz o mesmo para a aplicação,
+    como o `x-partner` da parte xref:m1-05-negocio.adoc[{p-negocio} Isso vira número].
 <2> **O nome vira a chave.** Sem `key`, o objeto é exposto com o nome da
     entrada: `identity`. Por isso a policy de limite lê `auth.identity.plan`
     e `auth.identity.userid`.
@@ -187,25 +222,3 @@ response:
     do `Secret` e o rótulo do plano. A policy de limite enxerga só isto, e
     não o `auth.identity.metadata` inteiro.
 ====
-
-Na API do travels, ninguém vê isso porque a `PlanPolicy` exporta o plano
-sozinha. Quem escreve a policy de limite à mão precisa escrever o export
-também.
-
-Por isso, **não tente** o caminho intuitivo -- o predicado direto sobre
-`auth.identity.metadata.labels[...]`: sem o export, a policy existe, fica
-verde, e não morde.
-
-TIP: Se o exercício for interrompido no meio, limpe com
-`bash scripts/tokens-ia.sh limpa`.
-
-== O que isso prova
-
-A plataforma que governa a API de viagens governa a API de IA com a mesma
-peça: um Gateway, uma chave, um plano -- o exercício sobe os dele, iguais em
-forma aos da API de viagens. Muda a unidade da conta.
-
-E vale a mesma lição do resto do workshop, com um detalhe a mais: `Enforced`
-diz que a policy foi instalada, não que ela está contando. Aqui, a conta
-depende de dois outros: da `AuthPolicy`, que exporta a identidade, e do
-backend, que declara o que gastou.

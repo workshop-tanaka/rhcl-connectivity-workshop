@@ -8,16 +8,24 @@ include::partial$numeros.adoc[]
 
 [NOTE.antes]
 ====
-**Antes:** a parte xref:m1-01-fechada.adoc[{p-fechada}] e, de preferência, a parte
-xref:extra-contextos.adoc[{p-contextos}] -- a lista aqui é aplicada
-a **um contexto**, e não à API inteira.
+**Antes:** a parte xref:m1-01-fechada.adoc[{p-fechada} Fechada por padrão] e,
+de preferência, xref:extra-contextos.adoc[Uma API, vários contextos] -- a
+lista aqui é aplicada a **um contexto**, e não à API inteira.
 ====
+
+== O que você vai ver
 
 Listas de permissão e de bloqueio -- o que se chamava _white list_ e _black
 list_ -- são o pedido mais antigo da borda. Ele chega sempre igual: *"libera
-só a faixa de IP do parceiro."* A
-resposta curta é que dá. A resposta útil começa com outra pergunta: **qual
-endereço chega até o Gateway?**
+só a faixa de IP do parceiro."* A resposta curta é que dá. A resposta útil
+começa com outra pergunta: **qual endereço chega até o Gateway?** Você vai
+descobrir que endereço sobrevive por cada caminho, aplicar uma lista por
+cabeçalho e furá-la, aplicar uma por conexão e por identidade, e ver que o
+que fecha a forja é rede, não policy.
+
+**Antes de rodar, preveja:** a API deste workshop é publicada por uma `Route`
+`passthrough`. Que endereço do cliente o Gateway vê quando você a chama do
+terminal?
 
 == Terminal
 
@@ -27,12 +35,11 @@ endereço chega até o Gateway?**
 vez e limpa no fim. O que segue é o caminho passo a passo.
 ====
 
-A parte acontece num **projeto só dela**, `listas-lab`, em sete passos. Aqui
-cada passo é um comando curto do mesmo script, e não um arquivo: as policies
-desta parte levam valores que **só existem no seu ambiente** -- o endereço com
-que você chega à borda, o IP de um pod, os endereços dos nós -- e o passo os lê
-do cluster na hora. Cada passo mostra na tela o YAML que aplica, já com esses
-valores.
+A parte acontece num **projeto só dela**, `listas-lab`. Aqui cada passo é um
+comando curto do mesmo script, e não um arquivo: as policies desta parte levam
+valores que **só existem no seu ambiente** -- o endereço com que você chega à
+borda, o IP de um pod, os endereços dos nós -- e o passo os lê do cluster na
+hora. Cada passo mostra na tela o YAML que aplica, já com esses valores.
 
 Comece montando o laboratório: o **mesmo** Gateway publicado de duas formas.
 
@@ -41,7 +48,7 @@ Comece montando o laboratório: o **mesmo** Gateway publicado de duas formas.
 bash scripts/listas.sh sobe
 ----
 
-== 1. Que endereço sobrevive
+== Passo 1 -- que endereço sobrevive
 
 Pergunte à aplicação que endereço chegou até ela, pelos três caminhos:
 
@@ -57,30 +64,20 @@ Route passthrough    {"xff": "10.233.2.2", ...}
 de dentro, direto    {"xff": "10.234.1.8", ...}
 ----
 
-Os endereços variam de cluster para cluster; o que importa é **de quem** é
-cada um.
-
-* **Com `passthrough`** -- que é como a API deste workshop é publicada -- não
-  há informação nenhuma do cliente. O router repassa bytes; o endereço que
-  aparece é o do próprio router.
-* **Com `edge`**, o router termina o TLS e escreve o `X-Forwarded-For`. O
-  primeiro endereço é o de quem chegou até o router -- e aqui esse alguém é o
-  **nó** onde o seu terminal roda, não o seu terminal. Qualquer outro pod do
-  mesmo nó chegaria com o mesmo endereço.
-* **De dentro, direto no Gateway**, sem passar pelo router, aparece o IP do
-  pod que chamou.
+**O que isso diz:** os valores variam de cluster para cluster; o que importa é
+**de quem** é cada um. Com `passthrough` (como a API deste workshop) não há
+informação nenhuma do cliente -- o endereço é o do router. Com `edge` o
+primeiro endereço é o de quem chegou ao router: aqui, o **nó** do seu
+terminal, não o terminal. De dentro, direto, aparece o IP do pod.
 
 De um notebook, pela internet, a linha `edge` muda de valor e não de natureza:
-neste tipo de ambiente, o primeiro endereço estava na faixa
-`100.64.0.0/10` (RFC 6598), a de NAT de operadora. O IP público real de quem
-chamou, conferido no mesmo instante, não apareceu em lugar nenhum. Os valores
-que você vê variam de cluster para cluster e de nó para nó; a natureza deles não.
+neste tipo de ambiente o primeiro endereço cai na faixa `100.64.0.0/10`
+(RFC 6598), a de NAT de operadora, e o IP público real de quem chamou não
+aparece em lugar nenhum. **Primeira conclusão:** nesta borda, "liberar a faixa
+do parceiro" libera *todo mundo que chega pelo mesmo NAT* -- ou, daqui do
+terminal, todo mundo que está no mesmo nó.
 
-**Primeira conclusão:** neste tipo de borda, "liberar a faixa do parceiro"
-libera *todo mundo que chega pelo mesmo NAT* -- ou, daqui do terminal, todo
-mundo que está no mesmo nó.
-
-== 2. A lista existe, e vale por contexto
+== Passo 2 -- a lista existe, e vale por contexto
 
 Aplique uma lista por endereço a **um** caminho só, e chame os dois caminhos:
 
@@ -101,43 +98,9 @@ spec:
           - predicate: 'request.headers["x-forwarded-for"].startsWith("10.10.")'   # <2>
 ----
 <1> A lista vale **só no contexto `/restrito`** -- mesma rota, mesmo hostname.
-<2> O script monta o prefixo com o que chegou na seção 1, em vez de trazer um
+<2> O script monta o prefixo com o que chegou no passo 1, em vez de trazer um
 valor escrito: a mesma lista com `100.64.` passaria de um notebook e falharia
 daqui.
-
-.Mais detalhes: o que cada campo de uma lista faz
-[%collapsible]
-====
-As três listas desta página são a mesma `AuthPolicy`, mudando só o
-predicado. O arquivo que o script aplica tem um bloco a mais que o trecho
-acima: `authentication: anonimo: {anonymous: {}}` -- a lista decide sem
-pedir chave, e por isso precisa dizer que aceita anônimo.
-
-[source,yaml]
-----
-spec:
-  targetRef: {kind: HTTPRoute, name: edge, sectionName: restrito}     # <1>
-  rules:
-    authentication:
-      anonimo: {anonymous: {}}                                        # <2>
-    authorization:
-      so-quem-vem-da-borda:
-        patternMatching:
-          patterns:
-          - predicate: 'request.headers["x-forwarded-for"].startsWith("10.10.")'   # <3>
-----
-<1> **Por contexto**: a regra `restrito` da rota, como na parte
-    xref:extra-contextos.adoc[{p-contextos}].
-<2> **Sem credencial.** Sem uma autenticação declarada, a policy não vale;
-    `anonymous` diz que qualquer um passa dessa etapa, e a decisão fica
-    toda na autorização.
-<3> **O predicado**, em CEL, sobre o que a requisição traz. As três listas
-    trocam só esta linha:
-    `request.headers[...]`, um cabeçalho (forjável por quem fala direto com
-    o Gateway); `source.address`, quem abriu a conexão (`IP:porta`); e
-    `auth.identity.metadata.name`, o nome do `Secret` da chave -- que exige
-    trocar o `anonymous` por `apiKey`, como na seção 6.
-====
 
 [source,text]
 ----
@@ -146,9 +109,10 @@ spec:
 /restrito de dentro                403
 ----
 
-Funciona. E é aqui que a conversa costuma parar -- cedo demais.
+**O que isso diz:** funciona -- `/aberto` segue público, `/restrito` só aceita
+quem vem da borda. E é aqui que a conversa costuma parar, cedo demais.
 
-== 3. Lista por cabeçalho é forjável
+== Passo 3 -- lista por cabeçalho é forjável
 
 Agora de dentro do cluster, direto no Gateway, escrevendo o cabeçalho à mão:
 
@@ -162,31 +126,26 @@ bash scripts/listas.sh forja
 /restrito de dentro, FORJANDO XFF   200
 ----
 
-Um cliente que fala **direto** com o Gateway escreve o cabeçalho que quiser. E
-não adianta trocar de campo: tentei usar o `x-envoy-external-address`, que é o
-valor que o próprio Envoy calcula, e **todas as chamadas viraram `403`** -- esse
-cabeçalho não chega à `AuthPolicy` no momento da decisão. O que existe para
-decidir é o `X-Forwarded-For` cru.
-
-Com `numTrustedProxies: 1` no Gateway, o Envoy passa a tratar o penúltimo salto
-como cliente -- e a forja **continua funcionando** para quem fala direto com
-ele, porque esse cliente é sempre "um salto antes".
+**O que isso diz:** um cliente que fala **direto** com o Gateway escreve o
+cabeçalho que quiser, e a lista o aceita. Não adianta trocar de campo: o
+`x-envoy-external-address`, que o próprio Envoy calcula, não chega à
+`AuthPolicy` no momento da decisão (tudo vira `403`); e com
+`numTrustedProxies: 1` a forja continua valendo para quem fala direto, porque
+esse cliente é sempre "um salto antes".
 
 É a mesma lição do Extra
 xref:extra-parceiro-certificado.adoc[Parceiro com certificado]: cabeçalho só
 vale quando alguém confiável o escreve.
 
-== 4. O endereço da conexão não se forja
+== Passo 4 -- o endereço da conexão não se forja
 
-Troque a lista: em vez do cabeçalho, quem abriu a conexão.
+Troque a lista: em vez do cabeçalho, quem abriu a conexão. Não é um cabeçalho,
+então o cliente não tem onde escrever:
 
 [source,bash,role="execute"]
 ----
 bash scripts/listas.sh conexao
 ----
-
-A `AuthPolicy` também enxerga **quem abriu a conexão** com o Gateway. Não é um
-cabeçalho, então o cliente não tem onde escrever:
 
 [source,yaml]
 ----
@@ -206,26 +165,23 @@ chega como `IP:porta`, daí os dois-pontos no fim.
 /restrito pelo router, FORJANDO     403
 ----
 
-Forjar o `X-Forwarded-For` deixou de adiantar: a lista não lê o cabeçalho. É
-assim que se libera **um** consumidor de dentro do cluster pelo endereço dele
--- consulta-se o IP do pod (`hostname -i`) e escreve-se na lista.
+**O que isso diz:** forjar o `X-Forwarded-For` deixou de adiantar, porque a
+lista não lê o cabeçalho -- é assim que se libera **um** consumidor de dentro
+do cluster pelo endereço dele. O limite é o do passo 1, visto do outro lado:
+pelo router quem abre a conexão é sempre o router, então na borda pública
+todos os clientes de fora são o mesmo; e o IP de um pod muda quando ele
+reinicia.
 
-O limite é o da seção 1, visto do outro lado. Pelo router, quem abre a conexão
-é sempre o router: na borda pública esta lista só sabe dizer "veio do router",
-e todos os clientes de fora são o mesmo. E o IP de um pod muda quando ele
-reinicia, então a lista envelhece junto.
+== Passo 5 -- o que fecha a forja é rede, não policy
 
-== 5. O que fecha a forja da lista por cabeçalho é rede, não policy
-
-O passo volta à lista por cabeçalho e fecha o caminho direto com uma regra de rede:
+O passo volta à lista por `X-Forwarded-For` do passo 2, que é a que serve para
+quem vem de fora, e fecha com uma regra de rede o caminho que a tornava
+forjável:
 
 [source,bash,role="execute"]
 ----
 bash scripts/listas.sh rede
 ----
-
-O script volta à lista por `X-Forwarded-For` da seção 2, que é a que serve para
-quem vem de fora, e fecha o caminho que a tornava forjável.
 
 [source,text]
 ----
@@ -236,14 +192,130 @@ so os enderecos de gerencia dos nos alcancam o Gateway:
 /restrito de dentro, FORJANDO XFF   000  (exit 28: a conexão morre no timeout)
 ----
 
-Uma `NetworkPolicy` no namespace do Gateway derruba o caminho direto. Sem
-caminho direto, não há o que forjar -- e quem vem pela borda continua entrando.
+**O que isso diz:** uma `NetworkPolicy` no namespace do Gateway derrubou o
+caminho direto. Sem caminho direto, não há o que forjar -- e quem vem pela
+borda continua entrando.
 
-.Três formas erradas de escrever essa NetworkPolicy, e por que cada uma falha
+== Passo 6 -- a lista que não depende da rede
+
+Por fim, uma lista de bloqueio por credencial. As duas chaves são sorteadas na
+hora e ficam só no `Secret`:
+
+[source,bash,role="execute"]
+----
+bash scripts/listas.sh identidade
+----
+
+[source,yaml]
+----
+authorization:
+  nao-e-da-lista:
+    patternMatching:
+      patterns:
+      - predicate: 'auth.identity.metadata.name != "chave-parceiro"'
+----
+
+[source,text]
+----
+sem chave                      401
+chave na lista de bloqueio     403
+chave liberada                 200
+----
+
+**O que isso diz:** a mesma `AuthPolicy`, decidindo por **identidade**. O
+mesmo predicado serve para bloquear por plano, por anotação da chave, por `CN`
+de certificado ou por *claim* de token -- e, como não depende do endereço, não
+muda de resposta quando o cliente troca de rede ou passa por NAT.
+
+== Se algo não bater
+
+* O `lista-ip` devolve `403` também de fora → o prefixo que o script montou
+  não casa com o seu caminho (o passo 1 mudou de nó, ou o terminal está em
+  outra rede): rode `bash scripts/listas.sh enderecos` de novo e compare com
+  o predicado em
+  `oc get authpolicy -n listas-lab -o jsonpath='{range .items[*]}{.metadata.name}: {.spec.rules.authorization}{"\n"}{end}'`.
+* Um passo devolve o resultado do passo anterior → a policy ainda não entrou
+  em vigor; o `Enforced` leva alguns segundos:
+  `oc get authpolicy -n listas-lab -o jsonpath='{range .items[*]}{.metadata.name} {.status.conditions[?(@.type=="Enforced")].status}{"\n"}{end}'`
+  e repita o comando.
+* No `rede`, o `/aberto de fora` também virou `000` → a `NetworkPolicy`
+  liberou os endereços errados (o router roda em host network e chega
+  mascarado como o `.2` da sub-rede de cada nó):
+  `oc get networkpolicy -n listas-lab -o yaml` e
+  `oc get nodes -o jsonpath='{range .items[*]}{.metadata.name} {.metadata.annotations.k8s\.ovn\.org/node-subnets}{"\n"}{end}'`.
+* O `sobe` falha em "Programmed" → o Gateway do laboratório não subiu:
+  `oc get gateway -n listas-lab -o jsonpath='{range .items[*]}{.metadata.name} {.status.conditions[*].status}{"\n"}{end}'`
+  e `oc get pods -n listas-lab`.
+* Sobrou um `listas-lab` de uma execução interrompida → `bash
+  scripts/listas.sh limpa` e comece do `sobe`.
+
+== Limpando
+
+[source,bash,role="execute"]
+----
+bash scripts/listas.sh limpa
+----
+
+== O que isso prova
+
+Lista por IP responde "de onde veio o pacote" e lista por identidade responde
+"quem é o cliente"; a única lista que não se forja é a que a rede garante --
+pelo endereço da conexão, ou pela `NetworkPolicy` que tira o caminho direto --
+e usar a lista por cabeçalho **como se fosse** identidade é o que a transforma
+em falso senso de controle.
+
+== Para ir além
+
+* A API virou produto: planos, consumo em número, regras por caminho e listas.
+  Falta tirar a configuração das suas mãos -- a esteira do
+  xref:m5-00-intro.adoc[{m5}] a leva para o repositório.
+
+.Configuração e evidência
 [%collapsible]
 ====
-As três acontecem neste cluster, e cada erro ensina algo sobre a rede do
-OpenShift:
+**O que cada campo de uma lista faz.** As três listas desta página são a
+mesma `AuthPolicy`, mudando só o predicado. O arquivo que o script aplica tem
+um bloco a mais que os trechos acima: `authentication: anonimo: {anonymous:
+{}}` -- a lista decide sem pedir chave, e por isso precisa dizer que aceita
+anônimo.
+
+[source,yaml]
+----
+spec:
+  targetRef: {kind: HTTPRoute, name: edge, sectionName: restrito}     # <1>
+  rules:
+    authentication:
+      anonimo: {anonymous: {}}                                        # <2>
+    authorization:
+      so-quem-vem-da-borda:
+        patternMatching:
+          patterns:
+          - predicate: 'request.headers["x-forwarded-for"].startsWith("10.10.")'   # <3>
+----
+<1> **Por contexto**: a regra `restrito` da rota, como em
+    xref:extra-contextos.adoc[Uma API, vários contextos].
+<2> **Sem credencial.** Sem uma autenticação declarada, a policy não vale;
+    `anonymous` diz que qualquer um passa dessa etapa, e a decisão fica
+    toda na autorização.
+<3> **O predicado**, em CEL, sobre o que a requisição traz. As três listas
+    trocam só esta linha: `request.headers[...]`, um cabeçalho (forjável por
+    quem fala direto com o Gateway); `source.address`, quem abriu a conexão
+    (`IP:porta`); e `auth.identity.metadata.name`, o nome do `Secret` da
+    chave -- que exige trocar o `anonymous` por `apiKey`, como no passo 6.
+
+**Lista de permissão por parceiro.** O mesmo bloco, invertido: em vez de negar
+um nome, aceitar alguns, com o operador `in` de CEL --
+`auth.identity.metadata.name in ["chave-acme", "chave-globex"]` -- ou sobre
+um rótulo do `Secret`, para a lista não precisar de edição a cada parceiro
+novo: `auth.identity.metadata.labels["parceiro-liberado"] == "sim"`. A forma
+`in [...]` é a mesma do passo 3 de xref:versoes.adoc[Uma API, duas versões];
+esta lista em si fica a conferir no seu ambiente. Lista por endereço vinda de
+um WAF ou CDN na frente da borda tem o mesmo problema desta página -- só vale
+se o cabeçalho for escrito por quem se confia e o caminho direto estiver
+fechado; a leitura xref:leitura-waf.adoc[Onde entra o WAF] trata disso.
+
+**Três formas erradas de escrever a NetworkPolicy do passo 5**, e por que cada
+uma falha neste cluster:
 
 [cols="1,1,2",options="header"]
 |===
@@ -267,71 +339,8 @@ OpenShift:
 O que funciona é liberar exatamente esses endereços de gerência: o `.2` da
 sub-rede de cada nó, que o cluster publica na anotação
 `k8s.ovn.org/node-subnets`. O script os descobre; nada fica escrito à mão.
-====
 
-== 6. A lista que não depende da rede
-
-Por fim, uma lista de bloqueio por credencial. As duas chaves são sorteadas na hora e ficam só no `Secret`:
-
-[source,bash,role="execute"]
-----
-bash scripts/listas.sh identidade
-----
-
-[source,text]
-----
-sem chave                      401
-chave na lista de bloqueio     403
-chave liberada                 200
-----
-
-A mesma `AuthPolicy`, decidindo por **identidade**:
-
-[source,yaml]
-----
-authorization:
-  nao-e-da-lista:
-    patternMatching:
-      patterns:
-      - predicate: 'auth.identity.metadata.name != "chave-parceiro"'
-----
-
-O mesmo predicado serve para bloquear por plano, por anotação da chave, por
-`CN` de certificado ou por *claim* de token. E, como não depende do endereço,
-não muda de resposta quando o cliente troca de rede ou passa por NAT.
-
-.Outro caso de uso: e se fosse uma lista de permissão por parceiro?
-[%collapsible]
-====
-O mesmo bloco, invertido: em vez de negar um nome, aceitar alguns. O
-operador `in` de CEL sobre o nome da chave:
-
-[source,yaml]
-----
-patterns:
-- predicate: 'auth.identity.metadata.name in ["chave-acme", "chave-globex"]'
-----
-
-ou sobre um rótulo do `Secret`, para a lista não precisar de edição a cada
-parceiro novo -- `auth.identity.metadata.labels["parceiro-liberado"] ==
-"sim"`. A forma `in [...]` é a mesma do passo 3 da parte
-xref:versoes.adoc[{p-versoes}Uma API, duas versões]; esta lista em si fica
-a conferir no seu ambiente.
-
-Lista por endereço vinda de um WAF ou CDN na frente da borda é outro caso, e
-tem o mesmo problema desta página: só vale se o cabeçalho for escrito por
-quem se confia e o caminho direto estiver fechado -- a leitura
-xref:leitura-waf.adoc[{p-waf}onde entra o WAF] trata disso.
-====
-
-== Limpando
-
-[source,bash,role="execute"]
-----
-bash scripts/listas.sh limpa
-----
-
-== E se eu precisar mesmo do IP do cliente?
+**E se eu precisar mesmo do IP do cliente?**
 
 [cols="1,3",options="header"]
 |===
@@ -344,11 +353,11 @@ bash scripts/listas.sh limpa
 
 | `Route` `edge` em vez de `passthrough`
 | passa a existir um `X-Forwarded-For`. O preço é mover a terminação TLS para
-  o router, e a parte xref:m1-08-certificado.adoc[{p-certificado}] deixa de valer como
-  está. Por padrão o router **acrescenta** ao cabeçalho que o cliente mandou,
-  e o valor forjado segue na frente: quem lê o primeiro endereço precisa da
-  anotação `haproxy.router.openshift.io/set-forwarded-headers: replace` na
-  `Route`
+  o router, e a parte xref:m1-08-certificado.adoc[{p-certificado} O
+  certificado tem dono?] deixa de valer como está. Por padrão o router
+  **acrescenta** ao cabeçalho que o cliente mandou, e o valor forjado segue
+  na frente: quem lê o primeiro endereço precisa da anotação
+  `haproxy.router.openshift.io/set-forwarded-headers: replace` na `Route`
 
 | `Route` `reencrypt`
 | o mesmo `X-Forwarded-For`, com o trecho router -> Gateway cifrado. O
@@ -364,23 +373,4 @@ bash scripts/listas.sh limpa
 | funciona, sobre o IP da **conexão** -- que neste desenho é sempre o router.
   É lista de rede, não de consumidor
 |===
-
-== O que isso prova
-
-Lista por IP responde "de onde veio o pacote". Lista por identidade responde
-"quem é o cliente". São perguntas diferentes, e só a segunda não depende do
-caminho que o pacote fez -- NAT, nuvem ou troca de operadora.
-
-A primeira ainda tem lugar -- como cerca, no nível da rede, onde o endereço é
-da conexão e não de um cabeçalho. O que não funciona é usá-la **como se fosse**
-identidade: é aí que ela vira uma lista que envelhece e um falso senso de
-controle.
-
-TIP: Se o exercício for interrompido, `bash scripts/listas.sh limpa` remove o
-namespace.
-
-== Para ir além
-
-* A API virou produto: planos, consumo em número, regras por caminho e listas.
-  Falta tirar a configuração das suas mãos -- a esteira do
-  xref:m5-00-intro.adoc[{m5}] a leva para o repositório.
+====

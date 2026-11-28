@@ -2,7 +2,7 @@ include::partial$numeros.adoc[]
 = {p-decisoes}As decisões que a adoção vai pedir
 :navtitle: {p-decisoes}As decisões que a adoção vai pedir
 
-**Leitura · ~12 min**
+**Leitura · ~12 min · não muda estado**
 
 **Momento do projeto:** a avaliação · **Quem lê:** plataforma e produto, com aplicação e operação ao lado
 
@@ -55,7 +55,7 @@ ficam no padrão do produto até um sinal aparecer.
 | **Como o consumidor se identifica?** chave de API · token OIDC · certificado
   de cliente
 | chave e token lado a lado (parte {p-identidade}); certificado só por
-  contorno, por cabeçalho (Extra xref:extra-parceiro-certificado.adoc[]);
+  contorno, por cabeçalho (Extra xref:extra-parceiro-certificado.adoc[Parceiro com certificado]);
   parceiro como sistema entrando por OIDC **não foi exercitado**
 | chave: nada a instalar, mas cadastro, rotação e revogação são seus. Token:
   um provedor em que os parceiros existam. Desfazer é **alto**: a identidade
@@ -66,7 +66,7 @@ ficam no padrão do produto até um sinal aparecer.
 | **Como uma versão nasce e como morre?** versão no caminho · no hostname · em
   cabeçalho; prazo de aviso; quem decide o fim
 | a v2 ao lado da v1 no caminho, a antiga com aviso, o painel medindo quem
-  ainda depende dela (parte xref:versoes.adoc[{p-versoes}Uma API, duas versões])
+  ainda depende dela (xref:versoes-aposentar.adoc[Uma API, duas versões: aposentar a v1])
 | no caminho: um hostname, uma rota, e a URL faz parte do contrato. No
   hostname: nome, certificado e DNS por versão. Em cabeçalho: invisível no
   log. Desfazer é **alto** em qualquer um: muda o cliente. Sinal: a primeira v2

@@ -55,7 +55,7 @@ oc delete -f passos/exposta/ --ignore-not-found
 bash scripts/dns-nome.sh limpa
 ----
 
-=== xref:versoes.adoc[]
+=== xref:versoes.adoc[Uma API, duas versões: lançar a v2] e xref:versoes-aposentar.adoc[aposentar a v1]
 
 [source,bash,role="execute"]
 ----

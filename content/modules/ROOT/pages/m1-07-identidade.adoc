@@ -8,8 +8,9 @@ include::partial$numeros.adoc[]
 
 [NOTE.antes]
 ====
-**Antes: a parte {p-fechada}.** Ela mostrou a chave de API funcionando. Esta responde
-a pergunta que sobra: **e se o consumidor não for um programa?**
+**Antes:** a parte xref:m1-01-fechada.adoc[{p-fechada} Fechada por padrão].
+Ela mostrou a chave de API funcionando. Esta responde a pergunta que sobra:
+**e se o consumidor não for um programa?**
 ====
 
 Tudo que você fez até aqui identifica o consumidor por **chave de API**. Faz
@@ -21,23 +22,13 @@ cliente no aplicativo, um parceiro cujo limite é *por usuário* e não por
 contrato -- nesses casos a pergunta muda de "qual sistema é esse?" para **"quem
 é essa pessoa?"**.
 
-São credenciais diferentes, e o Connectivity Link trata as duas. Este ambiente
-já tem as duas no ar, em **dois Gateways da mesma classe**, um por público: a
-API de viagens no `prod-web`, e uma segunda aplicação, bem menor, no
-`echo-web`: a `echo-api`, que devolve o que recebe e existe só para este
-contraste -- autenticação por **identidade** (OIDC) em vez de chave de API.
+== O que você vai ver
 
-== Terminal
-
-[NOTE]
-====
-**Atalho:** `bash scripts/identidade.sh` roda os dois primeiros passos de uma
-vez. O que segue é o caminho passo a passo.
-====
-
-São três passos. Os dois primeiros usam uma ferramenta pequena, por um motivo
-só: a senha do usuário de teste e o token **não podem aparecer na tela**, e um
-`curl` escrito na página os mostraria. O terceiro é leitura direta.
+Duas APIs, dois Gateways da mesma classe, uma credencial para cada: a API de
+viagens no `prod-web`, por chave; e a `echo-api`, no `echo-web`, por
+**identidade** (OIDC, com o Keycloak do ambiente). Você vai ler o que um token
+diz sobre a pessoa, comparar como cada borda recusa quem chega sem credencial,
+e contar quantas policies existem por causa da **única** que alguém escreveu.
 
 include::partial$diagrama.adoc[]
 
@@ -57,12 +48,24 @@ flowchart TB
   end
 ....
 
-== O que a saída mostra
+Os dois primeiros passos usam um script pequeno, por um motivo só: a senha do
+usuário de teste e o token **não podem aparecer na tela**, e um `curl` escrito
+na página os mostraria. O terceiro é leitura direta.
 
-=== Uma credencial que diz quem você é
+**Antes de rodar, preveja:** a `echo-api` sem credencial responde com qual
+código? E a API de viagens? Se os dois forem diferentes, qual deles é o mais
+útil para um navegador -- e qual para um programa?
 
-**Passo 1.** Peça um token ao provedor de identidade, como o usuário de teste
-do seu ambiente, e leia o que ele diz:
+[NOTE]
+====
+**Atalho:** `bash scripts/identidade.sh` roda os dois primeiros passos de uma
+vez. O que segue é o caminho passo a passo.
+====
+
+== Passo 1 -- uma credencial que diz quem você é
+
+Peça um token ao provedor de identidade, como o usuário de teste do seu
+ambiente, e leia o que ele diz:
 
 [source,bash,role="execute"]
 ----
@@ -80,16 +83,14 @@ bash scripts/identidade.sh token
     sub                  af24aa17-377c-447a-83ac-f33450037f0e
 ----
 
-O token **carrega** a identidade. A chave de API não carrega nada -- ela é um
-identificador opaco, e quem é o dono está num `Secret` no cluster, não na
-credencial.
+**O que isso diz:** o token **carrega** a identidade -- nome, e-mail, um
+identificador estável. A chave de API não carrega nada: é um identificador
+opaco, e quem é o dono está num `Secret` no cluster, não na credencial. E o
+token expira em minutos; a chave vale até alguém revogá-la.
 
-Há uma segunda diferença, que não aparece na tela mas muda a operação: o token
-expira em minutos, e a chave vale até alguém revogá-la.
+== Passo 2 -- a mesma borda, dois comportamentos
 
-=== A mesma borda, dois comportamentos
-
-**Passo 2.** Chame as duas APIs, cada uma sem credencial e com a dela:
+Chame as duas APIs, cada uma sem credencial e com a dela:
 
 [source,bash,role="execute"]
 ----
@@ -105,9 +106,16 @@ bash scripts/identidade.sh compara
   o travels, governado por AuthPolicy com chave:
     sem chave ....... 401
     com chave ....... 200
+
+  e a chave do travels serve no echo?
+    echo com a chave do travels: 302
 ----
 
-Olhe a coluna da esquerda: **`302` e `401` são recusas diferentes de propósito.**
+**O que isso diz:** `302` e `401` são recusas diferentes **de propósito**. O
+`404` com token é resposta da aplicação, que não tem aquela rota: a requisição
+passou. E a chave do travels no echo não é recusada -- é **ignorada**: o mesmo
+`302` de quem não mandou nada, porque aquela credencial não é a moeda que este
+produto aceita.
 
 [cols="1,1,2",options="header"]
 |===
@@ -126,46 +134,34 @@ Olhe a coluna da esquerda: **`302` e `401` são recusas diferentes de propósito
 
 [TIP]
 ====
-O `404` **com** token é a prova de que passou: é resposta da **aplicação**, que
-não tem aquela rota. Uma requisição barrada nunca chega no app -- e a parte
-xref:m3-03-negado.adoc[{p-negado}] usa exatamente essa distinção para dizer onde uma
-chamada morreu.
+Uma requisição barrada nunca chega no app -- e a parte
+xref:m3-03-negado.adoc[{p-negado} Onde a requisição morreu] usa exatamente
+essa distinção para dizer onde uma chamada morreu.
 ====
 
-=== A chave não é recusada. É ignorada.
-
-[source,text]
-----
-  e a chave do travels serve no echo?
-    echo com a chave do travels: 302
-----
-
-Não é `401`. É o mesmo `302` de quem não mandou nada: aquela credencial não é
-a moeda que este produto aceita, então ela sequer é avaliada.
-
-== O que você declarou, e o que apareceu
+== Passo 3 -- o que você declarou, e o que apareceu
 
 Esta é a parte que separa uma plataforma de API de um gateway configurável.
-
-**Passo 3.** Liste a policy que foi declarada, e as que existem por causa dela:
+Liste a policy que foi declarada, e as que existem por causa dela:
 
 [source,bash,role="execute"]
 ----
 oc get oidcpolicy -n echo-api
-oc get authpolicy -n echo-api -o custom-columns=POLICY:.metadata.name,DONO:.metadata.ownerReferences[0].name
+oc get authpolicy -n echo-api -o 'custom-columns=POLICY:.metadata.name,DONO:.metadata.ownerReferences[0].name'
 ----
 
 [source,text]
 ----
 NAME            AGE
-echo-api-oidc   ...
+echo-api-oidc   20h
 POLICY                   DONO
 echo-api-oidc            echo-api-oidc
 echo-api-oidc-callback   echo-api-oidc
 ----
 
 **O que isso diz:** alguém declarou **uma** `OIDCPolicy`, e o operador
-materializou **duas** `AuthPolicy`, com dono. Dentro da segunda há regras que
+materializou **duas** `AuthPolicy`, com dono. A segunda é o **callback**: o
+endereço onde o navegador aterrissa depois do login. Dentro dela há regras que
 ninguém digitou:
 
 [source,bash,role="execute"]
@@ -178,13 +174,11 @@ oc get authpolicy echo-api-oidc-callback -n echo-api -o jsonpath='{.spec.overrid
 deny, location
 ----
 
-A segunda AuthPolicy é o **callback**: o endereço onde o navegador aterrissa
-depois do login. Ele precisa de regra própria -- sem ela, seria uma porta sem
-tranca no Gateway -- e uma das regras geradas monta o redirecionamento de volta
-lendo um cookie, para o usuário voltar à página que pediu **antes** do login em
-vez de cair na raiz.
-
-Você não escreveu nada disso. Veio junto com a intenção.
+**O que isso diz:** o callback precisa de regra própria -- sem ela, seria uma
+porta sem tranca no Gateway --, e a regra `location` monta o redirecionamento
+de volta lendo um cookie, para o usuário voltar à página que pediu **antes** do
+login em vez de cair na raiz. Você não escreveu nada disso: veio junto com a
+intenção.
 
 .Mais detalhes: por que isso não é só conveniência
 [%collapsible]
@@ -196,8 +190,9 @@ mão.
 
 Quando a intenção -- "este produto usa OIDC, com este provider" -- é o objeto
 declarado, o fluxo correto é **derivado**, e derivado igual para todo mundo. É
-a mesma lógica da parte xref:m5-01-colheita.adoc[{p-colheita}]: o valor não é digitar
-menos, é não conseguir nascer errado.
+a mesma lógica da parte xref:m5-01-colheita.adoc[{p-colheita} Leitura: do
+repositório ao formulário]: o valor não é digitar menos, é não conseguir
+nascer errado.
 
 Ver
 https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.4[a
@@ -225,7 +220,36 @@ documentação do Connectivity Link^] para a referência da `OIDCPolicy`.
 
 Não é uma escolha de plataforma tomada uma vez para todo mundo: é **por
 produto de API**, e os dois convivem na mesma borda, com o mesmo operator e as
-mesmas policies -- que é exatamente o que você acabou de medir.
+mesmas policies -- que é o que você acabou de ver.
+
+== Desafio
+
+Abra a `echo-api` **no navegador**, sem token:
+https://echo-travels.{cluster_domain}/[https://echo-travels.{cluster_domain}/^].
+
+**Antes de abrir, preveja:** o que aparece -- a tela em branco da parte
+{p-fechada}, ou outra coisa? Depois do login (o usuário `sistema-teste`, em
+xref:acessos.adoc[Seus acessos]), para qual endereço o navegador volta? Compare com o `302` do passo 2: é o mesmo redirecionamento, agora com
+alguém do outro lado para segui-lo.
+
+== Se algo não bater
+
+* **`identidade.sh token` falha ao obter o token** → o Keycloak do ambiente
+  não respondeu, ou o usuário `sistema-teste` não existe nele →
+  `oc get pods -n keycloak` e, no Keycloak, o realm `sso`; o script usa esse
+  usuário (ou o Secret `identidade-teste` em `echo-api`, quando existe).
+* **O echo-api sem token devolve `401` em vez de `302`** → a `OIDCPolicy` não
+  está em vigor e o teto do Gateway é quem responde →
+  `oc get oidcpolicy echo-api-oidc -n echo-api -o jsonpath='{.status.conditions}'`
+  e `oc get authpolicy -n echo-api`.
+* **O echo-api com token devolve `302` também** → o token expirou (vale
+  minutos) → rode `bash scripts/identidade.sh compara` de novo; ele pede um
+  token novo a cada execução.
+* **`oc get authpolicy -n echo-api` lista uma só** → o operador ainda não
+  derivou o callback → `oc get oidcpolicy echo-api-oidc -n echo-api -o yaml`
+  e, no `status`, a condição `Enforced`.
+* **O travels com chave devolve `429`** → não é desta parte: é a cota do plano
+  → `bash scripts/traffic.sh tiers`.
 
 == Onde a credencial viaja
 
@@ -250,24 +274,57 @@ policy -- o `Secret`, o `selector` e o plano são os mesmos nos três:
 | a chave na URL (`?APIKEY=<chave>`). Entra em log de acesso, histórico e
   trace. Não é aceita neste ambiente. O caso em que se justifica é o do
   cliente que não consegue mandar header -- como a API de WebSocket do
-  navegador, ver xref:leitura-websocket.adoc[WebSocket].
+  navegador, ver xref:leitura-websocket.adoc[WebSocket e conexão longa].
 |===
 
 == O que isso prova
 
-A mesma borda atende dois tipos de consumidor sem que a aplicação saiba de
-nenhum dos dois. O que muda é **qual policy** está anexada à rota -- e, com
-ela, o que a recusa significa: `401` para quem programa, `302` para quem
-navega.
-
-Credencial de sistema e credencial de pessoa não competem: respondem a
-perguntas diferentes, e a plataforma precisa das duas.
+O tipo de credencial é uma decisão **por API**, declarada na policy anexada à
+rota -- e com ela muda o que a recusa significa: `401` para quem programa,
+`302` para quem navega, sem que a aplicação saiba de nenhum dos dois.
 
 == Para ir além
 
 * xref:extra-parceiro-certificado.adoc[Parceiro com certificado] -- a terceira
   credencial: o parceiro que se identifica por certificado.
-
 * Chave ou token, toda credencial desta parte viajou dentro de TLS -- e o
   certificado que protege essa viagem ninguém olhou ainda. A parte
-  xref:m1-08-certificado.adoc[{p-certificado}] pergunta quem é o dono dele.
+  xref:m1-08-certificado.adoc[{p-certificado} O certificado tem dono?] pergunta
+  quem é o dono dele.
+
+.Configuração e evidência
+[%collapsible]
+====
+**A OIDCPolicy inteira**, o único objeto que alguém escreveu para a `echo-api`:
+
+[source,bash,role="execute"]
+----
+oc get oidcpolicy echo-api-oidc -n echo-api -o yaml
+----
+
+Repare em `spec.targetRef` (a `HTTPRoute` da `echo-api`), em `provider`
+(`issuerURL` do Keycloak do ambiente, realm `sso`, e o `clientID`), em
+`auth.tokenSource` (o token viaja em `Authorization: Bearer`) e no `status`:
+`Accepted` e `Enforced`.
+
+**As duas AuthPolicy derivadas**, lado a lado:
+
+[source,bash,role="execute"]
+----
+oc get authpolicy echo-api-oidc -n echo-api -o jsonpath='{.spec.overrides.rules.authentication}' | python3 -m json.tool
+oc get authpolicy echo-api-oidc-callback -n echo-api -o jsonpath='{.spec.overrides.rules.authorization}' | python3 -m json.tool
+----
+
+A primeira tem, em `overrides`, uma regra `oidc` com `jwt.issuerUrl` do
+Keycloak -- a mesma forma que o "Outro caso de uso" da parte {p-fechada}
+mostrou à mão, agora derivada. A segunda tem
+o `deny` e a `location` do passo 3, com a expressão que lê o cookie de retorno.
+
+**O par da API de viagens**, para comparar: `oc get authpolicy
+travel-agency-authpolicy -n travel-agency -o yaml`, com `apiKey` no lugar de
+`jwt`, e nenhuma policy derivada -- chave de API não tem callback.
+
+**Na console:** Connectivity Link → Policies, projeto `echo-api`, lista a
+`OIDCPolicy` e as duas `AuthPolicy`; o `ownerReferences` de cada `AuthPolicy`
+aponta para a `OIDCPolicy`.
+====

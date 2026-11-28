@@ -8,14 +8,22 @@ include::partial$numeros.adoc[]
 
 [NOTE.antes]
 ====
-**Antes:** a parte {p-fechada} (a frase que este aprofunda), a parte {p-precedencia} (precedência) e a parte {p-papeis}
-(os papéis). Aqui você vai publicar uma API, e é bom já saber o que
-esperar dela.
+**Antes:** a parte xref:m1-01-fechada.adoc[{p-fechada} Fechada por padrão] (a
+frase que esta aprofunda), a xref:m1-03-precedencia.adoc[{p-precedencia}
+Precedência de policies] e a xref:m1-04-papeis.adoc[{p-papeis} Quem pode o
+quê]. Aqui você vai publicar uma API, e é bom já saber o que esperar dela.
 ====
 
 Até agora você observou uma borda que **já estava** governada. Aqui você
-publica uma API do zero e a leva, um passo por vez, de completamente aberta a
-governada. Cada passo aplica **um arquivo**, e cada arquivo é uma decisão.
+publica uma API do zero e a leva, um passo por vez, de aberta a governada:
+cada passo aplica **um arquivo**, e cada arquivo é a decisão de um dono.
+
+== O que você vai ver
+
+Seis arquivos, em `passos/exposta/`, e quatro códigos de resposta que contam a
+história: `200` para qualquer um, `403` do teto da plataforma, `401`/`200`
+quando a sua policy vence o teto, e `429` quando o plano morde. Nenhum deles
+vem da aplicação.
 
 include::partial$diagrama.adoc[]
 
@@ -27,19 +35,22 @@ flowchart LR
   M3 --> M4["<b>6</b> PlanPolicy<br/>429 acima da cota"]
 ....
 
-Os seis arquivos estão no seu repositório, em `passos/exposta/`. Vale abrir
-cada um antes de aplicar: nenhum tem mais de quarenta linhas.
-
 [source,bash,role="execute"]
 ----
-ls passos/exposta/
+ls passos/exposta/; cat passos/exposta/README.md
 ----
+
+Um arquivo por passo, nenhum com mais de quarenta linhas; o `README.md` diz
+de quem é cada um -- cinco da aplicação, um (o `04`) da plataforma.
+
+**Antes de rodar, preveja:** no passo 4 a sua API vai estar presa ao Gateway,
+publicada, e **sem nenhuma policy sua**. Ela responde `200` ou é negada? E se
+for negada, quem escreveu a negativa?
 
 == Passo 1 -- a aplicação
 
 O que uma equipe de aplicação entrega no primeiro dia: um Deployment e o
-Service dele. Nada no arquivo fala de segurança, de limite ou de quem pode
-chamar.
+Service dele. Nada ali fala de segurança, de limite ou de quem pode chamar.
 
 [source,bash,role="execute"]
 ----
@@ -52,40 +63,19 @@ oc rollout status deploy/echo -n echo-exposta --timeout=120s
 deployment "echo" successfully rolled out
 ----
 
+**O que isso diz:** a "aplicação" é um `httpd` de prateleira servindo um
+arquivo estático -- o suficiente para responder `200`. Nenhum passo seguinte
+vai exigir mudar esta imagem.
+
 .Mais detalhes: o que há no arquivo da aplicação -- e o que não há
 [%collapsible]
 ====
-Três objetos comuns do Kubernetes, sem nada do Connectivity Link:
-
-[source,yaml]
-----
-kind: ConfigMap
-data:
-  index.html: '{"servico":"echo-exposta", ...}'   # <1>
----
-kind: Deployment
-spec:
-  template:
-    spec:
-      containers:
-        - image: registry.access.redhat.com/ubi9/httpd-24:latest  # <2>
-          ports: [{name: http, containerPort: 8080}]
----
-kind: Service
-spec:
-  selector: {app: echo}
-  ports: [{name: http, port: 8000, targetPort: 8080}]      # <3>
-----
-
-<1> **A resposta da API.** Um arquivo estático servido por um `httpd`: a
-    "aplicação" é só o suficiente para responder `200`.
-<2> **Uma imagem de prateleira**, sem código seu. É de propósito: nada do que
-    vem nos passos seguintes vai exigir mudar esta imagem.
-<3> **A porta que a rota vai apontar.** O `Service` expõe `8000` e entrega em
-    `8080` no contêiner; a `HTTPRoute` do passo 3 fala em `port: 8000`.
-
-Repare no que não existe: nenhuma anotação de ingresso, nenhum segredo,
-nenhuma referência a chave, plano ou certificado.
+Três objetos comuns do Kubernetes, sem nada do Connectivity Link: um
+`ConfigMap` com a resposta (um JSON estático), um `Deployment` com a imagem
+`registry.access.redhat.com/ubi9/httpd-24` na porta `8080`, e um `Service`
+que expõe `8000` e entrega em `8080` -- é a porta que a `HTTPRoute` do passo
+3 vai apontar. Nenhuma anotação de ingresso, nenhum segredo, nenhuma
+referência a chave, plano ou certificado.
 ====
 
 == Passo 2 -- a `Route` que você já sabe usar
@@ -104,13 +94,10 @@ curl -s -o /dev/null -w '%{http_code}\n' https://$(oc get route echo-solto -n ec
 ----
 
 **O que isso diz:** sem chave, sem limite, sem registro de quem chamou. **E não
-há nada de errado com esse YAML** -- ele está correto, e é exatamente por isso
-que passaria em qualquer revisão de código.
-
-O que falta não está no arquivo, e sim no formato: uma `Route` carrega
-hostname, TLS e destino num objeto só. Não há onde a plataforma pendurar uma
-regra, nem um segundo dono para a porta -- é a diferença que a
-xref:leitura-ingresso.adoc[leitura sobre Route, Ingress e Gateway API] descreve.
+há nada de errado com esse YAML** -- ele passaria em qualquer revisão de
+código. O que falta não está no arquivo, e sim no formato: uma `Route` carrega
+hostname, TLS e destino num objeto só, e não há onde a plataforma pendurar
+uma regra.
 
 .Mais detalhes: o que cada campo da Route faz
 [%collapsible]
@@ -123,18 +110,15 @@ spec:
   tls: {termination: edge}          # <3>
 ----
 
-<1> **O destino.** Um `Service` do mesmo namespace; a `Route` não sabe de
+<1> **O destino**: um `Service` do mesmo namespace; a `Route` não sabe de
     Gateway nenhum.
-<2> **Qual porta do Service**, pelo nome (`http`, a de `8000` do passo 1).
-<3> **Onde o TLS termina.** `edge`: o router do OpenShift abre o TLS e fala
-    HTTP com o pod. As outras opções do campo são `passthrough` (o router não
-    abre nada; é o que o passo 4 usa) e `reencrypt` (abre e cifra de novo até
-    o pod).
+<2> **Qual porta do Service**, pelo nome (`http`, a de `8000`).
+<3> **Onde o TLS termina**: `edge`, o router abre o TLS. As outras opções são
+    `passthrough` (o passo 4 usa) e `reencrypt`.
 
-Não há `host`: o router inventa um
-(`echo-solto-echo-exposta.<domínio>`), e é esse que o `curl` acima leu do
-objeto. Tudo o que a `Route` decide cabe nessas três linhas -- e é por isso
-que não há onde a plataforma pendurar uma regra.
+Não há `host`: o router inventa um, e é esse que o `curl` leu do objeto. A
+diferença de formato está em xref:leitura-ingresso.adoc[Route, Ingress e
+Gateway API].
 ====
 
 == Passo 3 -- a mesma API, pela porta da plataforma
@@ -145,10 +129,18 @@ que **não** está nele: nenhuma regra de acesso.
 [source,bash,role="execute"]
 ----
 oc apply -f passos/exposta/03-httproute.yaml
+oc get httproute echo-exposta -n echo-exposta -o jsonpath='{range .status.parents[0].conditions[*]}{.type}={.status} {.reason}{"\n"}{end}'
 ----
 
-A rota existe, mas o hostname novo ainda não chega até o Gateway. Falta quem
-cuida da plataforma publicá-lo.
+[source,text]
+----
+Accepted=True Accepted
+ResolvedRefs=True ResolvedRefs
+----
+
+**O que isso diz:** o Gateway aceitou a rota (`Accepted`) e achou o `Service`
+(`ResolvedRefs`). Mas o hostname novo ainda não chega até ele de fora: falta
+quem cuida da plataforma publicá-lo.
 
 .Mais detalhes: o que cada campo da HTTPRoute faz
 [%collapsible]
@@ -165,19 +157,13 @@ spec:
         - {name: echo, port: 8000}                   # <3>
 ----
 
-<1> **A quem a rota se prende.** O Gateway mora em outro namespace, o da
-    plataforma; a rota mora no da aplicação. Quem decide se uma rota de fora
-    pode se prender é o listener do Gateway (`allowedRoutes`), que a parte
-    xref:m1-04-papeis.adoc[{p-papeis}] leu.
-<2> **O nome pelo qual a rota responde.** Precisa caber no hostname do
-    listener (aqui, um curinga `*.{cluster_domain}`); fora dele, a rota não
-    se prende.
-<3> **Para onde vai.** O `Service` do passo 1 e a porta que ele expõe. Uma
-    regra sem `matches` casa qualquer caminho.
-
-O que não está aqui: nenhum filtro, nenhuma regra de acesso. A rota só diz
-*de onde* e *para onde*; quem entra e quanto pode são policies, nos passos 5
-e 6 -- e é por isso que elas podem ter outro dono.
+<1> **A quem a rota se prende**: o Gateway, em outro namespace. Quem deixa
+    uma rota de fora se prender é o `allowedRoutes` do listener (parte
+    {p-papeis}).
+<2> **O nome pelo qual responde**; precisa caber no curinga do listener.
+<3> **Para onde vai**: o `Service` do passo 1. Sem `matches`, casa qualquer
+    caminho. Quem entra e quanto pode são policies, nos passos 5 e 6 -- por
+    isso podem ter outro dono.
 ====
 
 == Passo 4 -- a plataforma publica o hostname
@@ -198,26 +184,15 @@ curl -s -o /dev/null -w 'sem chave: %{http_code}\n' https://echo-exposta.{cluste
 sem chave: 403
 ----
 
-**O que isso diz:** `403` -- e a API é sua, e você não escreveu nenhuma
-negativa.
+**O que isso diz:** `403` -- a API é sua, e você não escreveu nenhuma
+negativa. O Gateway carrega a `AuthPolicy` `prod-web-deny-all`, escrita por
+quem cuida da plataforma, e **toda rota anexada herda esse teto**. O padrão não
+é "aberto até alguém fechar": é o contrário.
 
-O Gateway carrega a AuthPolicy `prod-web-deny-all`, escrita por quem cuida da
-plataforma. **Toda rota anexada herda esse teto.** O padrão da plataforma não é
-"aberto até alguém fechar": é o contrário. É a mesma borda fechada da parte
-xref:m1-01-fechada.adoc[{p-fechada}], agora impedindo a **sua** API de ir ao ar
-sem ninguém olhando.
-
-O `sleep` está ali porque o router leva alguns segundos para conhecer um
-hostname novo, e até lá responde `503`. Se ainda vier `503`, repita só o `curl`.
-
-[WARNING]
-====
-**Se a resposta for `200`, repita o `curl`.** O teto leva alguns segundos para
-alcançar uma rota recém-criada: neste ambiente, a primeira chamada logo
-depois do `apply` passou, e a seguinte, três segundos depois, já foi negada.
-Vale guardar: uma rota nova fica **aberta por alguns segundos**, e quem publica
-algo sensível espera o `403` antes de divulgar o endereço.
-====
+WARNING: **Se a resposta for `200`, repita o `curl`.** O teto leva alguns
+segundos para alcançar uma rota recém-criada: uma rota nova fica **aberta por
+alguns segundos**, e quem publica algo sensível espera o `403` antes de
+divulgar o endereço. `503` é o router que ainda não conhece o hostname.
 
 .Mais detalhes: o que cada campo da Route de publicação faz
 [%collapsible]
@@ -225,32 +200,22 @@ algo sensível espera o `403` antes de divulgar o endereço.
 [source,yaml,subs="attributes+"]
 ----
 metadata:
-  name: echo-exposta-gateway
   namespace: ingress-gateway                   # <1>
 spec:
   host: echo-exposta.{cluster_domain}          # <2>
   to: {kind: Service, name: prod-web-istio}    # <3>
-  port: {targetPort: 443}
   tls: {termination: passthrough}              # <4>
 ----
 
-<1> **O namespace do Gateway**, não o da aplicação: por isso é um arquivo de
-    outro dono.
-<2> **O mesmo hostname da `HTTPRoute`.** O router só encaminha o que tem
-    `Route`; sem esta linha o nome existe no Gateway e responde `503` de
-    fora -- o que o `sleep` espera é o router aprender este `host`.
-<3> **O destino é o Gateway**, pelo `Service` que o provedor criou para ele
-    (`<gateway>-istio`), e não a aplicação. A aplicação continua atrás do
-    Gateway.
-<4> **`passthrough`**: o router não abre o TLS. Quem termina a conexão é o
-    Gateway, com o certificado dele -- o que a parte
-    xref:m1-08-certificado.adoc[{p-certificado}] examinou. É o que permite
-    o Gateway ler o header `Authorization` da requisição e aplicar as policies.
+<1> **O namespace do Gateway**: por isso é um arquivo de outro dono.
+<2> **O mesmo hostname da `HTTPRoute`**; sem ele, `503` de fora.
+<3> **O destino é o Gateway**, pelo `Service` que o provedor criou
+    (`<gateway>-istio`), não a aplicação.
+<4> **`passthrough`**: quem termina o TLS é o Gateway, com o certificado dele
+    (parte {p-certificado}) -- é o que lhe permite ler o `Authorization`.
 
-Num cluster com balanceador próprio para o Gateway, este passo não existe: o
-hostname aponta direto para ele. Aqui ele existe porque o Gateway recebe o
-tráfego pelo router do OpenShift (ver
-xref:ambiente-atalhos.adoc[O que aqui é atalho de laboratório]).
+Num cluster com balanceador próprio para o Gateway este passo não existe
+(ver xref:ambiente-atalhos.adoc[O que aqui é atalho de laboratório]).
 ====
 
 == Passo 5 -- uma chave, e a policy que a aceita nesta rota
@@ -276,7 +241,8 @@ com chave: 200
 ----
 
 **O que isso diz:** o `403` virou `401` sem chave e `200` com chave. A sua
-policy venceu o teto. E o teto registrou isso:
+policy venceu o teto: ela mira a `HTTPRoute`, ele mira o `Gateway`, e o mais
+específico prevalece. E o teto registrou isso:
 
 [source,bash,role="execute"]
 ----
@@ -288,32 +254,23 @@ oc get authpolicy prod-web-deny-all -n ingress-gateway -o jsonpath='{.status.con
 AuthPolicy is overridden by [echo-exposta/echo-exposta-authpolicy ...]
 ----
 
-**O próprio teto declara que cedeu, e nomeia quem o sobrepôs.** São dois alvos
-diferentes: ele mira o `Gateway`, a sua mira a `HTTPRoute`. O mais específico
-prevalece. A parte xref:m1-03-precedencia.adoc[{p-precedencia}] mostrou isso
-numa policy que outra pessoa escreveu; aqui o `overridden` tem o nome da que
-**você** acabou de criar.
+**O que isso diz:** o próprio teto declara que cedeu, e nomeia quem o sobrepôs.
+A parte {p-precedencia} mostrou isso numa policy que outra pessoa escreveu;
+aqui o `overridden` tem o nome da que **você** acabou de criar.
 
 .Mais detalhes: o que cada campo do Secret e da AuthPolicy faz
 [%collapsible]
 ====
-A `AuthPolicy` é a mesma forma da parte xref:m1-01-fechada.adoc[{p-fechada}]
-(o "Mais detalhes" de lá explica `targetRef`, `selector` e `credentials`). O
-que é novo aqui é a **chave**, e uma decisão na policy:
-
 [source,yaml]
 ----
 kind: Secret
 metadata:
-  name: apikey-echo-exposta
   labels:
     authorino.kuadrant.io/managed-by: authorino   # <1>
     app: echo-exposta                             # <2>
     kuadrant.io/plan-id: experimental             # <3>
   annotations:
     secret.kuadrant.io/user-id: "quem-testou"     # <4>
-stringData:
-  api_key: ...                                    # <5>
 ---
 kind: AuthPolicy
 spec:
@@ -322,65 +279,31 @@ spec:
     authentication:
       api-key-authn:
         apiKey:
-          allNamespaces: true                     # <6>
+          allNamespaces: true                     # <5>
           selector: {matchLabels: {app: echo-exposta}}
         credentials: {authorizationHeader: {prefix: APIKEY}}
 ----
 
-<1> **O rótulo que faz do `Secret` uma credencial.** É por ele que o Authorino
-    sabe que deve observar este objeto.
-<2> **O rótulo que o `selector` da policy procura.** É o contrato entre a
-    chave e a rota: um `Secret` com este rótulo vale para esta API, e só.
-<3> **O plano**, que o passo 6 vai ler. A chave carrega o plano; a policy do
-    plano só decide o que cada plano pode.
-<4> **Um nome legível para a chave.** A policy pode levá-lo às métricas, como
-    o `x-partner` da parte xref:m1-05-negocio.adoc[{p-negocio}] faz.
-<5> **A credencial em si.** `stringData` aceita o valor em texto; o cluster o
-    guarda em base64. É o que o `oc get secret ... | base64 -d` do bloco
-    acima leu.
-<6> **`allNamespaces: true`**, porque a chave mora no namespace da API, e não
-    no do Authorino. O preço: um `Secret` com o rótulo <2>, em qualquer
-    namespace, valeria como chave. Quem fecha isso é a plataforma: o RBAC
-    sobre quem cria `Secret` -- e, num cluster com vários times, uma regra de
-    admissão que impede o rótulo de um time de servir a outro.
-====
+<1> **O rótulo que faz do `Secret` uma credencial** para o Authorino.
+<2> **O rótulo que o `selector` procura**: o contrato entre chave e rota.
+<3> **O plano**, que o passo 6 vai ler.
+<4> **Um nome legível para a chave**, que pode ir às métricas (parte
+    {p-negocio}).
+<5> **`allNamespaces: true`**, porque a chave mora no namespace da API. O
+    preço: um `Secret` com o rótulo <2> em qualquer namespace valeria; quem
+    fecha isso é o RBAC sobre `Secret` e, com vários times, admissão.
 
-.Outro caso de uso: e se um consumidor só souber mandar na URL?
-[%collapsible]
-====
-A policy acima lê a chave do header `Authorization`. Um consumidor que só
-sabe montar a chave na URL (`?APIKEY=<chave>`) não precisa de outra policy:
-basta uma **segunda regra** de autenticação na mesma, com as mesmas chaves e
-outro `credentials`:
-
-[source,yaml]
-----
-rules:
-  authentication:
-    api-key-authn:                                  # a principal
-      apiKey: {allNamespaces: true, selector: {matchLabels: {app: echo-exposta}}}
-      credentials: {authorizationHeader: {prefix: APIKEY}}
-    api-key-legado:                                 # so para quem ainda manda na URL
-      apiKey: {allNamespaces: true, selector: {matchLabels: {app: echo-exposta}}}
-      credentials: {queryString: {name: APIKEY}}
-----
-
-O Authorino avalia as regras de autenticação e **basta uma casar** para a
-requisição seguir. É assim que uma migração real se faz: a borda aceita os
-dois formatos enquanto o consumidor legado não muda, e a regra antiga sai
-quando o último mudar -- nada mais na policy muda. Neste ambiente a
-travel-agency passou por isso: os três portais de parceiro montavam a chave
-na URL, e tiveram uma regra assim até a imagem deles passar a mandar o header.
-
-O campo `credentials` ainda aceita `customHeader` (um header próprio, como
-`X-API-Key`) e `cookie`. O resto -- o `Secret`, o `selector`, o plano -- é o
-mesmo em qualquer dos casos.
+Um consumidor que só sabe mandar a chave na URL não precisa de outra policy:
+uma segunda regra na mesma, com `credentials: {queryString: {name: APIKEY}}`.
+Basta uma regra casar. O campo ainda aceita `customHeader` e `cookie`.
 ====
 
 == Passo 6 -- quem entra está resolvido; falta quanto pode
 
 Uma `PlanPolicy` com um plano `experimental`, de 3 chamadas a cada 10 segundos.
 O laço faz seis chamadas seguidas com a mesma chave.
+
+**Antes de rodar, preveja:** quantos `200` e quantos `429` nas seis?
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -398,10 +321,8 @@ planpolicy.extensions.kuadrant.io/echo-exposta-plans condition met
 
 **O que isso diz:** as três primeiras passaram, e a quarta já voltou `429`. O
 limite não está na aplicação nem no Gateway: está num objeto que você
-escreveu, preso à sua rota.
-
-Se vierem seis `200`, espere dez segundos e repita o laço: a janela é de 10 s
-e o limite pode levar alguns segundos a mais para chegar ao Gateway.
+escreveu, preso à sua rota. Se vierem seis `200`, espere dez segundos e repita
+o laço: o limite pode levar alguns segundos a mais para chegar ao Gateway.
 
 .Mais detalhes: o que cada campo da PlanPolicy faz
 [%collapsible]
@@ -415,91 +336,140 @@ spec:
       predicate: '... == "experimental"'              # <3>
       limits:
         daily: 500                                    # <4>
-        custom:
-          - limit: 3
-            window: 10s                               # <5>
+        custom: [{limit: 3, window: 10s}]             # <5>
 ----
 
-<1> **A sua rota**, como na `AuthPolicy`. O plano vale para o que entra por
-    ela.
-<2> **O nome do plano.** É o `tier`, e é ele que aparece como `plan` nas
-    métricas da parte xref:m1-05-negocio.adoc[{p-negocio}].
-<3> **Quem está neste plano.** Uma expressão sobre a identidade que a
-    `AuthPolicy` resolveu -- aqui, o rótulo `kuadrant.io/plan-id` do
-    `Secret` (ou a anotação equivalente, que o portal do desenvolvedor usa).
-    A identidade cai no **primeiro** plano da lista que casa.
-<4> **A cota do período.** O esquema aceita `daily`, `weekly`, `monthly` e
-    `yearly`.
-<5> **A rajada.** `custom` são limites por janela curta, na mesma forma de
-    uma `RateLimitPolicy`: aqui, 3 a cada 10 s -- o `429` na quarta chamada.
-
-A `PlanPolicy` é uma forma de escrever: por baixo, o operador gera uma
-`RateLimitPolicy` com o mesmo nome, que é a que aparece sobrepondo o limite
-do Gateway na parte xref:m1-03-precedencia.adoc[{p-precedencia}].
+<1> **A sua rota**, como na `AuthPolicy`.
+<2> **O nome do plano**, o `plan` das métricas da parte {p-negocio}.
+<3> **Quem está nele**: uma expressão sobre o `kuadrant.io/plan-id` da chave.
+    A identidade cai no **primeiro** plano que casa.
+<4> **A cota do período** (`daily`, `weekly`, `monthly`, `yearly`).
+<5> **A rajada**, na forma de uma `RateLimitPolicy`. Por baixo o operador gera
+    uma com o mesmo nome -- a que sobrepõe o Gateway na parte {p-precedencia}.
 ====
 
-ifeval::["{openshift_console_url}" != ""]
-**Ou pela console web, no lugar do terminal:** as duas policies que você criou, numa tela só --
-Connectivity Link → Policies, no projeto {openshift_console_url}/kuadrant/policies/ns/echo-exposta[`echo-exposta`^]
-(abre em aba nova): a `AuthPolicy` e a `PlanPolicy`, cada uma com o estado que
-o `oc wait` esperou.
-
-.Navegando, passo a passo
-[%collapsible]
-====
-. Abra o link e entre com o login `{usuario_console}`.
-. A aba *All Policies* mostra **três** linhas, as três *Enforced*: a
-  `AuthPolicy` e a `PlanPolicy` que você aplicou, e uma `RateLimitPolicy`
-  também chamada `echo-exposta-plans` -- é o que o operador gerou da sua
-  `PlanPolicy`, e é ela que o Gateway executa. Nos primeiros minutos depois
-  do `oc apply` a lista pode vir com menos linhas; recarregue a página.
-. O desenho das peças -- a rota presa ao Gateway, e as duas policies presas à
-  rota -- sai do terminal, com o `bash scripts/topologia.sh` da parte
-  {p-precedencia}. A *Policy Topology* da console responde *Access Denied*
-  ao seu login: ela desenha o mapa do cluster inteiro, que é de quem opera a
-  plataforma (parte {p-papeis}).
-. Sem o link: no menu da console, *Connectivity Link → Policies*, e escolha o
-  projeto `echo-exposta`.
-====
-endif::[]
-
-== E o que ainda falta
+== O que a sua API tem, e o que não tem
 
 [source,bash,role="execute"]
 ----
 bash scripts/exposta-checklist.sh echo-exposta
 ----
 
-É um inventário do que a sua API tem e do que não tem. Seis arquivos depois,
-ainda faltam telemetria por plano, pipeline e o registro no catálogo.
-E, atrás da borda, identidade de serviço e canário, que são do Service Mesh.
-E nada disso falhou: simplesmente não existe.
+[source,text]
+----
+    O que a sua API tem, e o que nao tem
+
+    quem pode chamar?                        ✓ authpolicy
+    quanto pode chamar, por tier?            ✓ planpolicy
+    aparece por plano na metrica?            ✗ nao aparece
+    exige mTLS no Service Mesh?              ✗ nao
+    quem pode chamar de dentro?              ✗ qualquer servico
+    esta no catalogo como produto?           ✗ nao existe
+    publicada para fora?                     ✓ route
+    tem pipeline?                            ✗ nenhuma
+    esta no Service Mesh?                    ✗ fora do Service Mesh (sem sidecar)
+----
+
+**O que isso diz:** seis arquivos depois, a API tem quem entra, quanto pode e
+publicação -- e ainda faltam telemetria por plano, pipeline, o registro no
+catálogo e, atrás da borda, identidade de serviço e canário, que são do Service
+Mesh. Nada disso falhou: simplesmente não existe.
+
+== Desafio
+
+O plano `experimental` ficou apertado. Mude o limite da rajada de 3 para 5 e
+aplique de novo:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+sed 's/limit: 3/limit: 5/' passos/exposta/06-plano.yaml | oc apply -f -
+sleep 5
+for i in 1 2 3 4 5 6; do curl -s -o /dev/null -w '%{http_code} ' -H "Authorization: APIKEY $CHAVE" "https://echo-exposta.{cluster_domain}/"; done; echo
+----
+
+**Antes de rodar, preveja:** quantos `200` nas seis, e quanto tempo depois do
+`apply` o limite novo vale? (Se a primeira rodada ainda vier `200 200 200 429
+429 429`, a janela anterior não fechou: espere dez segundos e repita.)
+Nenhum pod reiniciou, nenhuma chave mudou: o limite é uma linha num objeto da
+rota.
 
 == Limpando
 
-Um comando desfaz os seis arquivos:
+Um comando desfaz os seis arquivos (e o desafio, que só mudou um deles):
 
 [source,bash,role="execute"]
 ----
 oc delete -f passos/exposta/ --ignore-not-found
 ----
 
+== Se algo não bater
+
+* **Passo 4 responde `503`** → o router ainda não conhece o hostname → espere
+  e repita só o `curl`; `oc get route echo-exposta-gateway -n ingress-gateway`
+  confirma que a `Route` de publicação existe.
+* **Passo 4 responde `200`** → o teto ainda não alcançou a rota nova → repita
+  o `curl` alguns segundos depois;
+  `oc get authpolicy prod-web-deny-all -n ingress-gateway -o jsonpath='{.status.conditions}'`.
+* **O `oc wait` do passo 5 ou 6 estoura o tempo** → a policy foi aceita mas
+  não aplicada, em geral por um `targetRef` que não casa com a rota →
+  `oc get authpolicy,planpolicy -n echo-exposta -o yaml | grep -A3 'type: Enforced'`
+  e `oc get httproute -n echo-exposta`.
+* **Com chave, `401`** → a chave lida do `Secret` não é a que a policy
+  seleciona → `oc get secret apikey-echo-exposta -n echo-exposta --show-labels`
+  (precisa de `app=echo-exposta` e `authorino.kuadrant.io/managed-by=authorino`).
+* **Passo 6 devolve seis `200`** → a janela de 10 s ainda não fechou, ou a
+  `RateLimitPolicy` gerada não chegou ao Gateway → espere dez segundos e
+  repita; `oc get ratelimitpolicy -n echo-exposta` deve listar
+  `echo-exposta-plans` como `Enforced`.
+
 == O que isso prova
 
-Seis arquivos, nenhuma linha da aplicação. A mesma API foi de aberta a
-governada só por declaração, e cada estado tem um objeto que diz quem decidiu o
-quê. E o que impediu a API de ir ao ar sem ninguém olhando foi o teto que outra
-pessoa tinha escrito antes.
+A rota ficou governada sem que ninguém tocasse na aplicação: tudo o que você
+escreveu foram policies presas à **sua** rota -- e o que impediu a API de ir ao
+ar sem ninguém olhando foi o teto que outra pessoa tinha escrito antes.
 
 == Para ir além
 
-* Você aplicou seis arquivos à mão e levou dez minutos. A **mesma** API nasce
-  de um formulário pelo caminho que a plataforma oferece; a comparação está na
-  leitura xref:m5-01-colheita.adoc[{p-colheita}], no {m5}, e vale os oito
-  minutos.
-* Se a diferença entre `Route`, `Ingress` e `Gateway` ainda não ficou clara, a
-  leitura xref:leitura-ingresso.adoc[Route, Ingress e Gateway API] é sobre
-  isso.
-* As duas partes seguintes tratam do que fica em volta da chave: a
-  xref:m1-07-identidade.adoc[{p-identidade} Chave ou identidade] e a
-  xref:m1-08-certificado.adoc[{p-certificado} O certificado tem dono?].
+* Seis arquivos à mão, dez minutos. A **mesma** API nasce de um formulário
+  pelo caminho que a plataforma oferece:
+  xref:m5-01-colheita.adoc[{p-colheita} Leitura: do repositório ao formulário],
+  no {m5}.
+* xref:leitura-ingresso.adoc[Route, Ingress e Gateway API], se a diferença
+  entre os três formatos ainda não ficou clara.
+* O que fica em volta da chave: xref:m1-07-identidade.adoc[{p-identidade}
+  Chave ou identidade] e xref:m1-08-certificado.adoc[{p-certificado} O
+  certificado tem dono?].
+
+.Configuração e evidência
+[%collapsible]
+====
+**Os três objetos que você criou, lidos do cluster** (com os passos 5 e 6
+aplicados):
+
+[source,bash,role="execute"]
+----
+oc get httproute,authpolicy,planpolicy,ratelimitpolicy -n echo-exposta
+----
+
+A `RateLimitPolicy` `echo-exposta-plans` você não escreveu: é o que o operador
+gerou da sua `PlanPolicy`, e é ela que o Gateway executa.
+
+**O desenho das peças** -- a rota presa ao Gateway, e as duas policies presas
+à rota -- sai do terminal, com o `bash scripts/topologia.sh` da parte
+{p-precedencia}.
+
+ifeval::["{openshift_console_url}" != ""]
+**Ou pela console web:** Connectivity Link → Policies, no projeto
+{openshift_console_url}/kuadrant/policies/ns/echo-exposta[`echo-exposta`^]
+(abre em aba nova; login `{usuario_console}`). A aba *All Policies* mostra
+**três** linhas *Enforced*: a `AuthPolicy`, a `PlanPolicy` e a
+`RateLimitPolicy` gerada -- se vierem menos, recarregue. A *Policy Topology*
+responde *Access Denied* ao seu login: é o mapa do cluster inteiro, de quem
+opera a plataforma (parte {p-papeis}).
+endif::[]
+
+**Evidência no Grafana:** depois do passo 6, o painel de recusas por código
+em {grafana_url}/d/rhcl-evidencia[Evidência das partes^] conta também os
+`429` que você acabou de produzir -- recusados na borda, como os `401` da
+parte {p-fechada}, sem que a sua aplicação fosse acordada.
+====

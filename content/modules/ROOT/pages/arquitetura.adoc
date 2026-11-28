@@ -2,7 +2,7 @@ include::partial$numeros.adoc[]
 = Leitura: a arquitetura do Connectivity Link
 :navtitle: Leitura: a arquitetura
 
-**Leitura, com comandos que só leem · ~12 min · não muda estado**
+**Leitura · ~12 min · não muda estado** (os comandos só leem)
 
 **Momento do projeto:** dia 0 · **Quem lê:** Arquitetura e o time de plataforma
 

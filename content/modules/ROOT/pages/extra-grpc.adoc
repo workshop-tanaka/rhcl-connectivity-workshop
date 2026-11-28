@@ -8,12 +8,21 @@ include::partial$numeros.adoc[]
 
 [NOTE.antes]
 ====
-**Antes:** a parte {p-fechada}, que mostra a `AuthPolicy` sobre HTTP. Esta página é a
-comparação com ela.
+**Antes:** a parte xref:m1-01-fechada.adoc[{p-fechada} Fechada por padrão], que
+mostra a `AuthPolicy` sobre HTTP. Esta página é a comparação com ela.
 ====
 
+== O que você vai ver
+
 *"Funciona com gRPC?"* é a primeira pergunta de quem tem serviço interno em
-gRPC -- e a resposta honesta tem **duas metades que não são iguais**.
+gRPC -- e a resposta honesta tem **duas metades que não são iguais**. Você
+sobe um serviço gRPC atrás do mesmo Gateway `prod-web`, com uma `AuthPolicy`
+e uma `RateLimitPolicy` da mesma forma das do `travels`, e compara o que cada
+uma faz.
+
+**Antes de rodar, preveja:** a `AuthPolicy` sobre `GRPCRoute` vai recusar a
+chamada sem chave? E a `RateLimitPolicy`, com teto de 5 por janela, vai
+cortar a sexta chamada?
 
 [NOTE]
 .O que a 1.5 traz
@@ -21,11 +30,12 @@ gRPC -- e a resposta honesta tem **duas metades que não são iguais**.
 Na 1.4 deste ambiente, policy sobre `GRPCRoute` é *Technology Preview*
 (https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.4/html/release_notes[notas da 1.4^]): funciona como esta página mostra, sem
 suporte de produção. Na 1.5 (https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/html/release_notes[notas de lançamento da 1.5^]) a `AuthPolicy` e a `RateLimitPolicy` sobre `GRPCRoute` são
-declaradas GA; a leitura {p-previas}reúne o resto. O que esta página faz na 1.4 não muda; muda o que se pode
+declaradas GA; a leitura xref:leitura-previas.adoc[Prévias e o que vem na 1.5]
+reúne o resto. O que esta página faz na 1.4 não muda; muda o que se pode
 prometer em produção.
 ====
 
-== Terminal
+== Passo 1 -- a camada gRPC sobe
 
 O serviço gRPC deste Extra não vem no ar: é uma camada à parte, em
 `base/grpc/`, que você aplica agora. São três arquivos -- o serviço, a
@@ -45,24 +55,27 @@ grpcroute.gateway.networking.k8s.io/bookings-grpc created
 deployment "bookings-grpc-v1" successfully rolled out
 ----
 
-Com a camada no ar, a prova:
+**O que isso diz:** a rota é uma `GRPCRoute`, não uma `HTTPRoute`, e está
+presa ao mesmo `prod-web`. Nenhum Gateway novo, nenhuma porta nova.
+
+== Passo 2 -- a prova
 
 [source,bash,role="execute"]
 ----
 bash scripts/grpc.sh
 ----
 
-O comando roda três movimentos: a autenticação, a comparação entre as duas
-policies, e o limite. Leva cerca de dois minutos.
+O comando roda três movimentos: a autenticação (`auth`), a comparação entre
+as duas policies (`compara`) e o limite (`limite`). Leva cerca de dois
+minutos; cada subcomando também roda sozinho.
 
 [NOTE]
 ====
 As chamadas gRPC rodam **dentro de um pod**, com a imagem oficial do
 `grpcurl` -- o terminal do workshop não traz essa ferramenta, e instalar um
-binário na sua máquina seria pedir demais.
-
-Efeito colateral útil: a chamada sai de dentro do cluster, o que prova que o
-exercício não depende de rota publicada nem de DNS externo.
+binário na sua máquina seria pedir demais. Efeito colateral útil: a chamada
+sai de dentro do cluster, o que prova que o exercício não depende de rota
+publicada nem de DNS externo.
 ====
 
 == A primeira metade: a autenticação vem de graça
@@ -86,17 +99,14 @@ campo a campo:
 
 **Duas diferenças, e as duas são do protocolo.** Em gRPC a credencial viaja
 em _metadata_, que é o equivalente do header HTTP -- por isso `customHeader`,
-com o nome que o cliente gRPC usa. Nada mais muda.
-
-Não há porta nova, não há Gateway novo, não há operador novo. É por isso que a
-resposta curta a *"funciona com gRPC?"* é **"é a mesma policy"**.
+com o nome que o cliente gRPC usa. Nada mais muda. É por isso que a resposta
+curta a *"funciona com gRPC?"* é **"é a mesma policy"**.
 
 == A segunda metade: o limite não morde
 
-Aqui o material podia esconder, e não vai.
-
-A `RateLimitPolicy` do `GRPCRoute` reporta `Accepted=True` e `Enforced=True`.
-O teto está declarado. E as chamadas **passam todas**.
+Aqui o material podia esconder, e não vai. A `RateLimitPolicy` do
+`GRPCRoute` reporta `Accepted=True` e `Enforced=True`. O teto está declarado.
+E as chamadas **passam todas**.
 
 [source,text]
 ----
@@ -109,12 +119,13 @@ Enforced=True
   4: passou    8: passou
 ----
 
-No mesmo cluster e no mesmo minuto, o limite de HTTP corta no quarto request.
-É específico de `GRPCRoute`.
+**O que isso diz:** oito chamadas contra um teto de cinco, nenhum `429`, e o
+status verde. No mesmo cluster e no mesmo minuto, o limite de HTTP corta no
+quarto request: é específico de `GRPCRoute`.
 
 [IMPORTANT]
 ====
-Isto vale para o RHCL 1.4.3, que é a versão corrente, e se repete a cada
+Isto vale para o Connectivity Link 1.4, a versão deste ambiente, e se repete a cada
 rodada.
 ====
 
@@ -125,19 +136,28 @@ rodada.
 oc delete -f base/grpc/ --ignore-not-found
 ----
 
+== Se algo não bater
+
+* `oc rollout status` expira → a imagem do `bookings-grpc` ainda está sendo
+  puxada → `oc get pods -n travel-agency -l app=bookings-grpc` e espere o
+  `2/2 Running`.
+* O `grpc.sh` fala em `CreateContainerError` → a imagem do `grpcurl` é
+  distroless e não tem shell; é ruído do pod descartável → rode de novo só
+  `bash scripts/grpc.sh auth`.
+* `Unauthenticated` mesmo com a chave → a `AuthPolicy` da `GRPCRoute` ainda
+  não está valendo → `oc get authpolicy -n travel-agency -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.conditions[?(@.type=="Enforced")].status}{"\n"}{end}'`
+  e espere `True` na `bookings-grpc`.
+* A `GRPCRoute` sem `Accepted=True` → o listener não aceitou a rota →
+  `oc get grpcroute bookings-grpc -n travel-agency -o jsonpath='{.status.parents[0].conditions}'`.
+* O limite **mordeu** → a versão do Connectivity Link mudou →
+  `oc get csv -n kuadrant-system` e anote: o que esta página descreve é o
+  comportamento da 1.4.3.
+
 == O que isso prova
 
-Duas coisas, e a segunda é a mais valiosa.
-
-**A policy é do protocolo, não do produto.** Trocar HTTP por gRPC não exigiu
-arquitetura nova. O mesmo Gateway, o mesmo listener, o mesmo mecanismo de
-credencial — só o transporte mudou.
-
-**E `Enforced=True` não é promessa de efeito.** A policy foi aceita, foi
-programada, e o campo de status diz que está valendo. O contador diz que não
-está. **Quem confia no status sem medir o comportamento acredita num limite
-que não existe.**
-
-Essa segunda lição já apareceu no {m3}, na parte
-xref:m3-05-alerta.adoc[{p-alerta}]: a proteção caindo com tudo verde. Aqui é o
-caso extremo -- nada caiu, e o limite nunca existiu.
+A policy é do protocolo, não do produto: trocar HTTP por gRPC não exigiu
+arquitetura nova -- e `Enforced=True` não é promessa de efeito, porque a
+policy de limite foi aceita, programada e dita em vigor, e o contador diz
+que não está. A parte xref:m3-05-alerta.adoc[{p-alerta} O alerta] mostra a
+proteção caindo com tudo verde; aqui é o caso extremo -- nada caiu, e o
+limite nunca existiu.

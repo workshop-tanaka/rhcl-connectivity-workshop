@@ -47,8 +47,10 @@
 :p-portal: 5.9
 // Sem numero: aprofundamentos do Modulo 1, Extras, Leituras de apoio, Planejamento
 :p-versoes:
+:p-versoes-aposentar:
 :p-dns:
 :p-contextos:
+:p-contextos-estrategia:
 :p-prefixos:
 :p-listas:
 :p-bateria:

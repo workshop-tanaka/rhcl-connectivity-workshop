@@ -1,0 +1,152 @@
+include::partial$numeros.adoc[]
+= Uma API, vários contextos: a outra estratégia
+:navtitle: Vários contextos: a outra estratégia
+
+**Leitura · ~8 min · não muda estado**
+
+**Para quem:** Arquitetura e Engenheiro de Plataforma -- quem acabou de montar cinco policies e se pergunta se não cabia tudo numa.
+
+[NOTE.antes]
+====
+**Antes:** o aprofundamento xref:extra-contextos.adoc[Uma API, vários contextos],
+que governa quatro caminhos da mesma rota com uma policy por regra nomeada.
+Esta leitura é a alternativa a ele, e os dois casos que ficaram de lado lá:
+regra por método HTTP e dois hostnames no mesmo Gateway.
+====
+
+Em xref:extra-contextos.adoc[Uma API, vários contextos] cada contexto ganhou um
+objeto: uma `AuthPolicy` para o caminho público, outra para o administrativo,
+uma `RateLimitPolicy` para o caminho caro. O Connectivity Link aceita o outro
+desenho -- **uma policy só**, com a regra escrita em CEL -- e a escolha entre
+os dois é de arquitetura, não de capacidade.
+
+== A outra estratégia: uma policy com predicados
+
+O efeito do passo 5 de lá (5 chamadas a cada 10 s só no
+`/catalogo/listbestsellers`) cabe num limite da policy da **rota**, sem
+`sectionName`:
+
+[source,yaml]
+----
+kind: RateLimitPolicy
+spec:
+  targetRef: {group: gateway.networking.k8s.io, kind: HTTPRoute, name: api1}
+  limits:
+    rota:
+      rates: [{limit: 30, window: 10s}]
+    premium:
+      rates: [{limit: 5, window: 10s}]                                   # <1>
+      when:
+      - predicate: 'request.path.startsWith("/catalogo/listbestsellers")' # <2>
+      counters:
+      - expression: auth.identity.userid                                  # <3>
+----
+<1> **A taxa**, como no passo 5.
+<2> **Quando o limite vale.** `when` é uma lista de predicados em CEL sobre
+    a requisição -- `request.path`, `request.headers`, `source.address` e os
+    demais atributos que o Envoy expõe. Todos precisam ser verdadeiros, e a
+    rota ainda precisa casar: é uma condição a mais, não uma rota.
+<3> **Quantos contadores.** Cada valor distinto da expressão ganha um
+    contador: com `auth.identity.userid`, um por consumidor. Sem `counters`,
+    um só para todos -- é o caso do exercício, e é por isso que lá todos os
+    clientes do `premium` dividem os mesmos 5 por 10 s. O `auth.identity.userid`
+    só existe se a `AuthPolicy` o **exportar**: o Extra
+    xref:extra-tokens-ia.adoc[Limite por token (IA)] mostra o export, e o que
+    acontece sem ele.
+
+No `Gateway`, a mesma policy aceita `defaults` e `overrides` em vez de
+`limits` direto: o que a parte {p-precedencia} e a leitura
+xref:leitura-multitenancy.adoc[Multi-tenancy] chamam de teto.
+
+A `AuthPolicy` tem o mesmo recurso: um bloco `when` na policy inteira, ou em
+cada regra de autenticação e autorização, decide em que requisições ela se
+aplica. "Público em `/catalogo/listall`, chave no resto" fica numa policy só,
+com a regra `anonymous` condicionada ao caminho.
+
+== Os dois desenhos, lado a lado
+
+[cols="1,2,2",options="header"]
+|===
+| | uma policy por regra | uma policy com predicados
+
+| legibilidade
+| o `oc get` mostra o alvo de cada uma
+| a regra vive dentro do CEL
+
+| status
+| `Enforced` por contexto (`partially` na rota, `successfully` na regra)
+| um status só, para tudo
+
+| quantidade de objetos
+| mais
+| menos
+
+| quem pode mudar
+| dá para dar RBAC por policy
+| quem edita a policy muda tudo
+
+| contador por consumidor
+| só com `counters`, igual
+| só com `counters`, igual
+|===
+
+Não há resposta certa: é decisão de desenho. O critério que eu usaria é **quem
+precisa enxergar a regra** -- se a exceção de um caminho precisa ser óbvia para
+quem opera, ela merece objeto próprio. Se a exceção é detalhe de implementação
+da mesma equipe, o predicado poupa objetos.
+
+== Regra por método, não por caminho
+
+A regra de uma `HTTPRoute` também casa por **método** (`matches` aceita
+`method`, além de `path`, `headers` e `queryParams`). "Leitura pública,
+escrita com chave" no mesmo caminho fica em duas regras nomeadas:
+
+[source,yaml]
+----
+rules:
+  - name: leitura
+    matches: [{path: {type: PathPrefix, value: /catalogo}, method: GET}]
+  - name: escrita
+    matches: [{path: {type: PathPrefix, value: /catalogo}}]
+----
+
+e uma policy `anonymous` presa à regra `leitura`, com a da rota exigindo
+chave para o resto -- a mesma mecânica dos passos 2 e 3 de
+xref:extra-contextos.adoc[Uma API, vários contextos]. Fica a conferir no seu
+ambiente: o campo está no schema da `HTTPRoute` (`oc explain
+httproute.spec.rules.matches`).
+
+== Dois hostnames no mesmo Gateway
+
+No laboratório, `api1.ctx.lab` e `api2.ctx.lab` publicam **o mesmo caminho**,
+no mesmo Gateway, para o mesmo backend -- com políticas diferentes. Como isso
+funciona:
+
+* o **listener** aceita `*.ctx.lab`, então um hostname novo **não exige
+  listener novo** -- nem mexer no Gateway, que é do Engenheiro de Plataforma;
+* cada hostname é uma `HTTPRoute` própria, e a policy é presa **à rota**, não ao
+  caminho. Times diferentes podem ser donos de cada uma (parte
+  xref:m1-04-papeis.adoc[{p-papeis}]);
+* o Envoy casa primeiro pelo `Host`, depois pelo caminho -- não há ambiguidade
+  entre as duas.
+
+Se duas rotas disputassem o **mesmo** hostname, valeriam as regras de
+precedência da Gateway API, não da policy: vence o casamento mais específico
+e, em empate, a rota mais antiga. A nota do passo 7 de
+xref:versoes.adoc[Uma API, duas versões] diz como isso acontece na prática.
+
+== O que isso prova
+
+A granularidade do contexto não depende do número de objetos: a mesma regra
+cabe num `sectionName` ou num predicado, e o que decide entre os dois é quem
+precisa ler a regra depois -- a operação, num `oc get`, ou a equipe dona da
+policy, no CEL.
+
+== Para ir além
+
+* xref:extra-contextos.adoc[Uma API, vários contextos] -- a prática de onde
+  esta leitura saiu.
+* xref:extra-prefixos.adoc[Um hostname, várias APIs] -- várias equipes sob o
+  mesmo hostname, e a janela em que uma rota esquecida fica sem policy.
+* xref:extra-tokens-ia.adoc[Limite por token (IA)] -- `counters` por
+  consumidor, com o `userid` exportado pela `AuthPolicy`.
