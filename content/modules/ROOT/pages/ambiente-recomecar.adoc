@@ -62,9 +62,9 @@ bash scripts/dns-nome.sh limpa
 oc delete -f passos/versoes/ --ignore-not-found
 ----
 
-=== xref:extra-contextos.adoc[]
+=== xref:extra-contextos.adoc[] e xref:extra-prefixos.adoc[]
 
-Os dois laboratórios da página:
+Os laboratórios das duas páginas (`ctx-lab`, e os três projetos `pfx-*`):
 
 [source,bash,role="execute"]
 ----

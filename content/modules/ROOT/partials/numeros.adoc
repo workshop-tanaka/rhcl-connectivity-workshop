@@ -49,6 +49,7 @@
 :p-versoes:
 :p-dns:
 :p-contextos:
+:p-prefixos:
 :p-listas:
 :p-bateria:
 :p-parceiros:

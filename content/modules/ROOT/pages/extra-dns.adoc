@@ -2,7 +2,7 @@ include::partial$numeros.adoc[]
 = {p-dns}O nome da API também é policy
 :navtitle: O nome também é policy (DNS)
 
-**Prática · ~7 min · cria e remove um namespace próprio**
+**Prática · ~8 min · cria e remove um projeto próprio**
 
 **Para quem:** Engenheiro de Plataforma e Arquitetura -- quem opera a borda, e quem vai desenhar mais de um cluster.
 
@@ -38,14 +38,44 @@ vem na 1.5.
 
 == Terminal
 
+[NOTE]
+====
+**Atalho:** `bash scripts/dns-nome.sh`, sem argumento, faz os cinco passos de
+uma vez e limpa no fim (~2 min). O que segue é o caminho à mão.
+====
+
+A parte acontece num **projeto só dela**, `dns-lab`, com uma zona de mentira
+(`dns-lab.rhcl.internal`) servida por um CoreDNS do próprio laboratório. Os
+quatro arquivos estão em `passos/dns/`.
+
+Monte o laboratório. O primeiro arquivo é uma permissão de cluster: o CoreDNS
+do laboratório lê os `DNSRecord` do cluster inteiro, e sem essa leitura ele
+sobe e serve a zona vazia, sem erro -- você é o administrador, então ela é sua
+para dar. O segundo sobe o CoreDNS da zona, uma aplicação, um pod cliente e o
+Gateway; os três comandos seguintes esperam cada peça ficar pronta.
+
 [source,bash,role="execute"]
 ----
-bash scripts/dns-nome.sh
+oc new-project dns-lab --skip-config-write
+oc apply -f passos/dns/00-permissao-de-cluster.yaml
+oc apply -f passos/dns/01-laboratorio.yaml
+oc rollout status deploy/coredns -n dns-lab --timeout=180s
+oc wait --for=condition=Programmed gateway/lab -n dns-lab --timeout=120s
+oc wait --for=condition=Ready pod/cliente -n dns-lab --timeout=180s
 ----
 
-Leva cerca de dois minutos, e remove tudo no fim. O script sobe uma zona de
-mentira (`dns-lab.rhcl.internal`) servida por um CoreDNS do próprio laboratório,
-um Gateway próprio, e o cliente é um pod.
+[source,text]
+----
+clusterrole.rbac.authorization.k8s.io/coredns-kuadrant-dns-lab created
+clusterrolebinding.rbac.authorization.k8s.io/coredns-kuadrant-dns-lab created
+deployment "coredns" successfully rolled out
+gateway.gateway.networking.k8s.io/lab condition met
+pod/cliente condition met
+----
+
+Abra o arquivo e repare no que **não** está nele: nenhum registro de DNS. O
+Gateway declara que responde por `api.dns-lab.rhcl.internal`, e ninguém criou esse
+nome.
 
 [IMPORTANT]
 ====
@@ -55,6 +85,15 @@ nomes do workshop seguem intocados.
 ====
 
 == 1. O Gateway está pronto, e ninguém o encontra
+
+Pergunte o nome ao CoreDNS do laboratório. O terminal não tem `dig`, e a zona
+só existe dentro do cluster: a consulta sai do pod cliente, por uma ferramenta
+pequena.
+
+[source,bash,role="execute"]
+----
+bash scripts/dns-nome.sh resolve
+----
 
 [source,text]
 ----
@@ -70,6 +109,20 @@ Falta o nome -- e **isso é trabalho de outra equipe**, na maioria das empresas,
 com outro chamado e outro prazo.
 
 == 2. Uma policy, e os registros aparecem
+
+Aplique a policy, espere ela entrar em vigor, e leia o que apareceu. O `sleep`
+dá ao operador os segundos que ele leva para criar os registros.
+
+[source,bash,role="execute"]
+----
+oc apply -f passos/dns/02-dnspolicy.yaml
+oc wait --for=condition=Enforced dnspolicy/lab -n dns-lab --timeout=90s
+sleep 10
+oc get dnspolicy lab -n dns-lab -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.message}{"\n"}{end}'
+bash scripts/dns-nome.sh registros
+----
+
+O arquivo traz a policy abaixo e o `Secret` do provedor:
 
 [source,yaml]
 ----
@@ -143,6 +196,13 @@ registro) e `delegate`, a conferir no seu ambiente.
 
 == 3. O nome resolve, e responde
 
+A mesma pergunta de antes, agora com resposta:
+
+[source,bash,role="execute"]
+----
+bash scripts/dns-nome.sh resolve
+----
+
 [source,text]
 ----
 pergunta: api  (zona dns-lab.rhcl.internal, ao CoreDNS do laboratorio)
@@ -181,6 +241,17 @@ spec:
     defaultGeo: true
     geo: GEO-NA
     weight: 120
+----
+
+O terceiro arquivo é a mesma policy com esses três campos. Aplique, espere, e
+leia os registros e a resolução de novo:
+
+[source,bash,role="execute"]
+----
+oc apply -f passos/dns/03-geografia-e-peso.yaml
+sleep 20
+bash scripts/dns-nome.sh registros
+bash scripts/dns-nome.sh resolve
 ----
 
 a estrutura muda inteira:
@@ -247,6 +318,17 @@ geografia sem peso, nem peso sem região.
 
 == 5. O nome tem dono
 
+Apague a policy -- só ela, o Gateway e o CoreDNS ficam -- e pergunte o nome de
+novo:
+
+[source,bash,role="execute"]
+----
+oc delete dnspolicy lab -n dns-lab
+oc wait --for=delete dnsrecords.kuadrant.io --all -n dns-lab --timeout=90s
+bash scripts/dns-nome.sh registros
+bash scripts/dns-nome.sh resolve
+----
+
 [source,text]
 ----
 (nenhum DNSRecord: sem DNSPolicy, ninguem cria o nome)
@@ -259,6 +341,18 @@ ela -- o dono deles era a policy -- e o nome deixou de existir em segundos
 (cerca de 3 s). É o outro lado da seção 2: quem publica o nome é a
 declaração, e quem o retira também. Não sobra registro órfão apontando para um
 Gateway que já não atende.
+
+== Limpando
+
+[source,bash,role="execute"]
+----
+bash scripts/dns-nome.sh limpa
+----
+
+A limpeza é um script, e não um `oc delete project`, por um motivo concreto: os
+registros precisam ser finalizados **antes** de o projeto sumir, senão ele fica
+preso em `Terminating`. O script apaga a policy (se ainda houver), espera os
+registros saírem, e só então remove o projeto.
 
 == A parte honesta
 

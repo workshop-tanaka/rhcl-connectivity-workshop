@@ -1,0 +1,440 @@
+include::partial$numeros.adoc[]
+= {p-prefixos}Um hostname, várias APIs
+:navtitle: Um hostname, várias APIs
+
+**Prática · ~12 min · cria e remove três projetos próprios**
+
+**Para quem:** Engenheiro de Plataforma e Arquitetura -- quem dá um hostname a várias equipes e precisa saber quem governa cada caminho.
+
+[NOTE.antes]
+====
+**Antes:** a parte xref:m1-04-papeis.adoc[{p-papeis}], que separa quem cuida do
+Gateway de quem cuida da rota, e o aprofundamento
+xref:extra-contextos.adoc[Uma API, vários contextos], que dá nome às regras de
+uma rota. Aqui a delegação atravessa namespaces.
+====
+
+O aprofundamento xref:extra-contextos.adoc[Uma API, vários contextos] tratou
+de uma API com vários caminhos. A outra metade da pergunta é o contrário:
+**várias APIs, de equipes diferentes, sob o mesmo hostname** -- e quem governa
+cada caminho quando ninguém escreveu policy para ele.
+
+== Terminal
+
+[NOTE]
+====
+**Atalho:** `bash scripts/prefixos.sh`, sem argumento, faz os cinco passos de
+uma vez e limpa no fim. O que segue é o caminho à mão, para você ver a tabela
+mudar a cada arquivo.
+====
+
+O laboratório tem **três projetos**, e a divisão entre eles é a lição:
+`pfx-gw` é da plataforma e guarda o Gateway; `pfx-equipe-a` e `pfx-equipe-b`
+são das equipes, cada uma com a própria aplicação. São cinco passos, e cada um
+lê a mesma **tabela**: oito chamadas ao hostname `api.pfx.lab`, com o código
+da resposta e, quando há resposta, qual aplicação atendeu e qual caminho ela
+recebeu.
+
+=== Passo 1 -- a plataforma monta a porta, e ela nasce fechada
+
+O arquivo cria o Gateway `borda`, o teto que nega tudo (`borda-deny-all`), as
+duas aplicações e duas chaves. Nenhuma rota ainda.
+
+O trecho que importa de `passos/prefixos/01-laboratorio.yaml` -- o Gateway da
+plataforma e o teto dele:
+
+[source,yaml]
+----
+kind: Gateway
+metadata: {name: borda, namespace: pfx-gw}
+spec:
+  gatewayClassName: istio
+  listeners:
+    - name: http
+      hostname: "api.pfx.lab"
+      port: 80
+      protocol: HTTP
+      allowedRoutes: {namespaces: {from: All}}
+---
+kind: AuthPolicy
+metadata: {name: borda-deny-all, namespace: pfx-gw}
+spec:
+  targetRef: {group: gateway.networking.k8s.io, kind: Gateway, name: borda}
+  rules:
+    authorization:
+      deny: {opa: {rego: "allow = false"}}
+----
+
+[source,bash,role="execute"]
+----
+oc new-project pfx-gw --skip-config-write
+oc new-project pfx-equipe-a --skip-config-write
+oc new-project pfx-equipe-b --skip-config-write
+oc apply -f passos/prefixos/01-laboratorio.yaml
+oc rollout status deploy/app -n pfx-equipe-a --timeout=180s
+oc rollout status deploy/app -n pfx-equipe-b --timeout=180s
+oc wait --for=condition=Programmed gateway/borda -n pfx-gw --timeout=120s
+oc wait --for=condition=Ready pod/cliente -n pfx-gw --timeout=180s
+bash scripts/prefixos.sh tabela
+oc get authpolicy borda-deny-all -n pfx-gw -o jsonpath='{.status.conditions[?(@.type=="Enforced")].message}{"\n"}'
+----
+
+[source,text]
+----
+    caminho                    codigo quem atendeu
+    /api1/listall (sem chave)  404
+    /api1/listall (free)       404
+    /api2/listall (sem chave)  404
+    /api/getinfo (sem chave)   404
+    /api/getinfo (free)        404
+    /api/getinfo (gold)        404
+    /api2/getinfo (sem chave)  404
+    /outro (sem rota)          404
+AuthPolicy is not in the path to any existing routes
+----
+
+**O que isso diz:** tudo `404`, e não `403`. O teto existe, mas uma policy só
+age **sobre uma rota**: sem rota que case, não há o que negar. A última linha é
+o próprio teto dizendo isso no status -- é a estação 2 da parte
+xref:m3-03-negado.adoc[{p-negado}] aparecendo aqui.
+
+.Mais detalhes: o que cada campo do Gateway e do teto faz
+[%collapsible]
+====
+[source,yaml]
+----
+kind: Gateway
+spec:
+  gatewayClassName: istio                               # <1>
+  listeners:
+    - name: http
+      hostname: "api.pfx.lab"                           # <2>
+      port: 80
+      protocol: HTTP
+      allowedRoutes: {namespaces: {from: All}}          # <3>
+---
+kind: AuthPolicy
+spec:
+  targetRef: {kind: Gateway, name: borda}               # <4>
+  rules:
+    authorization:
+      deny: {opa: {rego: "allow = false"}}              # <5>
+----
+<1> **Quem implementa o Gateway**: a classe do provedor deste ambiente (a
+    leitura xref:leitura-instalacao.adoc[Como a plataforma foi instalada]
+    diz qual é).
+<2> **Um listener, um hostname.** As rotas das equipes só podem usar
+    `api.pfx.lab`; a divisão entre elas é por prefixo de caminho.
+<3> **Quem pode se prender ao Gateway.** `All` aceita rota de qualquer
+    projeto; `Same`, só do projeto do Gateway; `Selector`, os projetos com
+    um rótulo. É a delegação da parte xref:m1-04-papeis.adoc[{p-papeis}].
+<4> **Alvo `Gateway`**: a policy vale para toda rota presa a ele -- é o
+    "teto" das partes {p-fechada} e {p-precedencia}.
+<5> **Nega tudo**, em Rego: uma rota sem policy própria herda esta e responde
+    `403`. Com policy própria, a da rota prevalece naquele trecho.
+====
+
+=== Passo 2 -- a equipe A publica a API dela
+
+Uma `HTTPRoute` para o prefixo `/api1` e uma `AuthPolicy` que exige chave, as
+duas **no namespace da equipe**. No Gateway, ninguém toca.
+
+[source,yaml]
+----
+kind: HTTPRoute
+metadata: {name: api1, namespace: pfx-equipe-a}
+spec:
+  parentRefs: [{name: borda, namespace: pfx-gw}]
+  hostnames: ["api.pfx.lab"]
+  rules:
+    - name: tudo
+      matches: [{path: {type: PathPrefix, value: /api1}}]
+      filters: [{type: URLRewrite, urlRewrite: {path: {type: ReplacePrefixMatch, replacePrefixMatch: /}}}]
+---
+kind: AuthPolicy
+metadata: {name: api1-chave, namespace: pfx-equipe-a}
+spec:
+  targetRef: {group: gateway.networking.k8s.io, kind: HTTPRoute, name: api1}
+  rules:
+    authentication:
+      chave:
+        apiKey: {allNamespaces: true, selector: {matchLabels: {app: pfx-gw}}}
+        credentials: {authorizationHeader: {prefix: APIKEY}}
+----
+
+[source,bash,role="execute"]
+----
+oc apply -f passos/prefixos/02-equipe-a.yaml
+oc wait --for=condition=Enforced authpolicy/api1-chave -n pfx-equipe-a --timeout=120s
+sleep 5
+bash scripts/prefixos.sh tabela
+----
+
+[source,text]
+----
+    (o Gateway voltou a responder depois de 12s)
+    caminho                    codigo quem atendeu
+    /api1/listall (sem chave)  401
+    /api1/listall (free)       200    backend=api1  recebeu=/listall
+    /api2/listall (sem chave)  404
+    /api/getinfo (sem chave)   404
+    /api/getinfo (free)        404
+    /api/getinfo (gold)        404
+    /api2/getinfo (sem chave)  404
+    /outro (sem rota)          404
+----
+
+A primeira linha pode não aparecer, ou trazer outro tempo: é o Gateway
+reiniciando com a primeira policy -- uns cinco segundos depois da **primeira**
+policy num Gateway novo, o Envoy baixa o módulo Wasm do Connectivity Link e
+reinicia, e por uns trinta segundos toda rota dele recusa conexão. A
+ferramenta espera o Gateway voltar e diz quanto esperou.
+
+**O que isso diz:** só as duas primeiras linhas mudaram. E repare no
+`recebeu=/listall`: a aplicação recebeu o caminho **sem o prefixo**. Quem o
+tira é o filtro `URLRewrite` da rota, com `ReplacePrefixMatch`. A aplicação não
+sabe que está atrás de um prefixo.
+
+.O que deixa a equipe publicar sem pedir nada?
+[%collapsible]
+====
+O listener do Gateway declara `allowedRoutes: {namespaces: {from: All}}`, e a
+rota aponta para ele com `parentRefs: [{name: borda, namespace: pfx-gw}]`. É a
+delegação da parte xref:m1-04-papeis.adoc[{p-papeis}], agora entre namespaces.
+
+Neste laboratório os três projetos são seus. Num cluster real, cada equipe
+teria permissão só no próprio namespace -- e é isso que impede a equipe A de
+editar a policy da equipe B.
+====
+
+.Mais detalhes: o que cada campo da rota da equipe faz
+[%collapsible]
+====
+[source,yaml]
+----
+spec:
+  parentRefs: [{name: borda, namespace: pfx-gw}]                       # <1>
+  hostnames: ["api.pfx.lab"]
+  rules:
+    - name: tudo
+      matches: [{path: {type: PathPrefix, value: /api1}}]              # <2>
+      filters: [{type: URLRewrite, urlRewrite: {path: {type: ReplacePrefixMatch, replacePrefixMatch: /}}}]   # <3>
+----
+<1> **Gateway de outro projeto**: o `namespace` no `parentRefs`. Só funciona
+    porque o listener aceita (`allowedRoutes`, no bloco acima).
+<2> **O prefixo da equipe.** `/api1`, `/api1/` e `/api1/listall` casam;
+    `/api10` não.
+<3> **O que a aplicação recebe.** `URLRewrite` com `ReplacePrefixMatch`
+    troca o trecho que casou pelo valor dado: `/api1/listall` vira
+    `/listall`. Só é válido junto de um `PathPrefix`. A policy `api1-chave`
+    é a da parte {p-fechada}, com o seletor das chaves deste laboratório.
+====
+
+=== Passo 3 -- a equipe B publica a dela, e decide outra coisa
+
+Mesmo hostname, prefixo `/api2`, e a policy da equipe B diz que a API dela é
+**aberta**.
+
+[source,yaml]
+----
+kind: HTTPRoute
+metadata: {name: api2, namespace: pfx-equipe-b}
+spec:
+  parentRefs: [{name: borda, namespace: pfx-gw}]
+  rules:
+    - name: tudo
+      matches: [{path: {type: PathPrefix, value: /api2}}]
+---
+kind: AuthPolicy
+metadata: {name: api2-anonima, namespace: pfx-equipe-b}
+spec:
+  targetRef: {group: gateway.networking.k8s.io, kind: HTTPRoute, name: api2}
+  rules:
+    authentication:
+      anonimo: {anonymous: {}}
+----
+
+[source,bash,role="execute"]
+----
+oc apply -f passos/prefixos/03-equipe-b.yaml
+oc wait --for=condition=Enforced authpolicy/api2-anonima -n pfx-equipe-b --timeout=120s
+sleep 5
+bash scripts/prefixos.sh tabela
+----
+
+[source,text]
+----
+    caminho                    codigo quem atendeu
+    /api1/listall (sem chave)  401
+    /api1/listall (free)       200    backend=api1  recebeu=/listall
+    /api2/listall (sem chave)  200    backend=api2  recebeu=/listall
+    /api/getinfo (sem chave)   404
+    /api/getinfo (free)        404
+    /api/getinfo (gold)        404
+    /api2/getinfo (sem chave)  200    backend=api2  recebeu=/getinfo
+    /outro (sem rota)          404
+----
+
+**O que isso diz:** um hostname, duas equipes, duas decisões. `/api1` exige
+chave, `/api2` não, e nenhuma das duas mexeu no que é da outra. A abertura da
+`/api2` está **escrita**: sem a policy `api2-anonima`, a rota herdaria o teto e
+responderia `403`.
+
+=== Passo 4 -- um endpoint solto, com contrato próprio
+
+A equipe B publica **um caminho só**, `/api/getinfo`, fora do prefixo dela: um
+`matches` do tipo `Exact`, o caminho inteiro reescrito (`ReplaceFullPath`) e
+uma policy que só deixa passar o plano gold. O segundo comando pergunta ao
+Gateway qual policy governa cada caminho.
+
+[source,yaml]
+----
+kind: HTTPRoute
+metadata: {name: getinfo, namespace: pfx-equipe-b}
+spec:
+  rules:
+    - name: getinfo
+      matches: [{path: {type: Exact, value: /api/getinfo}}]
+      filters: [{type: URLRewrite, urlRewrite: {path: {type: ReplaceFullPath, replaceFullPath: /getinfo}}}]
+---
+kind: AuthPolicy
+metadata: {name: getinfo-gold, namespace: pfx-equipe-b}
+spec:
+  targetRef: {group: gateway.networking.k8s.io, kind: HTTPRoute, name: getinfo}
+  rules:
+    authorization:
+      so-gold:
+        patternMatching:
+          patterns:
+            - predicate: 'auth.identity.metadata.labels["kuadrant.io/plan-id"] == "gold"'
+----
+
+[source,bash,role="execute"]
+----
+oc apply -f passos/prefixos/04-endpoint-solto.yaml
+oc wait --for=condition=Enforced authpolicy/getinfo-gold -n pfx-equipe-b --timeout=120s
+sleep 5
+bash scripts/prefixos.sh tabela
+bash scripts/prefixos.sh quem-governa
+----
+
+[source,text]
+----
+    caminho                    codigo quem atendeu
+    /api1/listall (sem chave)  401
+    /api1/listall (free)       200    backend=api1  recebeu=/listall
+    /api2/listall (sem chave)  200    backend=api2  recebeu=/listall
+    /api/getinfo (sem chave)   401
+    /api/getinfo (free)        403
+    /api/getinfo (gold)        200    backend=api2  recebeu=/getinfo
+    /api2/getinfo (sem chave)  200    backend=api2  recebeu=/getinfo
+    /outro (sem rota)          404
+      request.url_path == '/api/getinfo'           <- pfx-equipe-b/getinfo-gold
+      request.url_path.startsWith('/api1')         <- pfx-equipe-a/api1-chave
+      request.url_path.startsWith('/api2')         <- pfx-equipe-b/api2-anonima
+----
+
+**O que isso diz:** um endpoint pode ter contrato próprio sem que a API dele
+mude de endereço -- `401`, `403` e `200` no mesmo caminho, conforme quem chama.
+
+Agora a linha do `/api2/getinfo`: **o mesmo destino continua respondendo sem
+chave**, pelo prefixo aberto do passo 3. O contrato "só gold" vale no caminho
+`/api/getinfo`. A policy governa a **rota**, e não a aplicação atrás dela: quem
+publica um endpoint com contrato próprio precisa fechar o outro caminho até
+ele. Aqui isso é decisão da equipe B, na rota `/api2` dela -- com uma regra
+nomeada e uma policy por regra, como em
+xref:extra-contextos.adoc[Uma API, vários contextos].
+
+E as três últimas linhas saem da configuração que o Connectivity Link escreve
+no Envoy: não é documentação, é o que está valendo. Respondem "qual policy pega
+este caminho?" sem depender de quem leu o quê.
+
+.Mais detalhes: o que muda na rota de um endpoint só
+[%collapsible]
+====
+Dois campos novos em relação à rota da equipe A:
+
+* **`type: Exact`** casa o caminho inteiro, e só ele: `/api/getinfo/x` não
+  entra nesta rota;
+* **`ReplaceFullPath`** troca o caminho inteiro, e não um prefixo: seja qual
+  for o que casou, a aplicação recebe `/getinfo`.
+
+A policy `getinfo-gold` repete a forma do passo 4 de
+xref:extra-contextos.adoc[Uma API, vários contextos]: autenticação por chave e
+autorização por predicado sobre o plano.
+====
+
+=== Passo 5 -- a rota nova herda o teto, mas não na hora
+
+A equipe B publica mais uma rota, `/api3`, e **esquece a policy**. O comando
+chama a rota a cada segundo, por até três minutos, até o teto do Gateway
+assumir, e imprime uma linha a cada mudança de código.
+
+[source,yaml]
+----
+kind: HTTPRoute
+metadata: {name: api3, namespace: pfx-equipe-b}
+spec:
+  parentRefs: [{name: borda, namespace: pfx-gw}]
+  hostnames: ["api.pfx.lab"]
+  rules:
+    - name: tudo
+      matches: [{path: {type: PathPrefix, value: /api3}}]
+      backendRefs: [{name: app, port: 8080}]
+----
+
+E nenhuma `AuthPolicy`: é esse o esquecimento.
+
+[source,bash,role="execute"]
+----
+oc apply -f passos/prefixos/05-rota-sem-policy.yaml
+bash scripts/prefixos.sh acompanha /api3/qualquer
+bash scripts/prefixos.sh quem-governa
+----
+
+[source,text]
+----
+httproute.gateway.networking.k8s.io/api3 created
+        1s  200
+        7s  403
+    ✓ o teto do Gateway assumiu a rota em ~7s
+      request.url_path == '/api/getinfo'           <- pfx-equipe-b/getinfo-gold
+      request.url_path.startsWith('/api1')         <- pfx-equipe-a/api1-chave
+      request.url_path.startsWith('/api2')         <- pfx-equipe-b/api2-anonima
+      request.url_path.startsWith('/api3')         <- pfx-gw/borda-deny-all
+----
+
+**O que isso diz:** a rota esquecida acaba negada, e a última linha mostra quem
+a nega: o teto da plataforma. Mas houve uma chamada com `200` antes. Os seus
+tempos vão ser outros -- a janela já foi de `~1s`, `~7s`, `~13s` a mais de um minuto,
+quando o operador estava reconciliando outras mudanças. **A janela existe e o
+tamanho varia.**
+
+A janela também **pode não aparecer** na sua execução: se o teto chegar antes
+da primeira chamada, a primeira resposta já é `403`, e o script diz *"nao houve
+janela nesta execucao"*. Não é o teto que ficou mais rápido para sempre -- é
+esta corrida que ele ganhou.
+
+Enquanto ela dura, a rota responde sem policy nenhuma. É o argumento mais
+concreto a favor do caminho pavimentado da parte
+xref:m5-01-colheita.adoc[{p-colheita}]: lá, a rota e a policy dela nascem no mesmo
+commit -- e não há janela.
+
+== Limpando
+
+[source,bash,role="execute"]
+----
+oc delete project pfx-gw pfx-equipe-a pfx-equipe-b
+----
+
+== O que isso prova
+
+Um hostname pode ser de várias equipes sem que nenhuma toque no Gateway: a
+plataforma monta a porta e o teto, cada equipe pendura a rota e a policy dela
+no próprio namespace, e o Gateway sabe dizer qual policy governa cada caminho.
+O que o desenho não evita sozinho é a **janela** entre a rota nascer e o teto
+alcançá-la -- e é isso que o caminho pavimentado do {m5} fecha, fazendo rota e
+policy nascerem no mesmo commit.
+
+TIP: Se o exercício for interrompido, `bash scripts/prefixos.sh limpa` remove os
+três namespaces.

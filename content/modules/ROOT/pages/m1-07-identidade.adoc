@@ -29,10 +29,15 @@ contraste -- autenticação por **identidade** (OIDC) em vez de chave de API.
 
 == Terminal
 
-[source,bash,role="execute"]
-----
-bash scripts/identidade.sh
-----
+[NOTE]
+====
+**Atalho:** `bash scripts/identidade.sh` roda os dois primeiros passos de uma
+vez. O que segue é o caminho passo a passo.
+====
+
+São três passos. Os dois primeiros usam uma ferramenta pequena, por um motivo
+só: a senha do usuário de teste e o token **não podem aparecer na tela**, e um
+`curl` escrito na página os mostraria. O terceiro é leitura direta.
 
 include::partial$diagrama.adoc[]
 
@@ -56,6 +61,14 @@ flowchart TB
 
 === Uma credencial que diz quem você é
 
+**Passo 1.** Peça um token ao provedor de identidade, como o usuário de teste
+do seu ambiente, e leia o que ele diz:
+
+[source,bash,role="execute"]
+----
+bash scripts/identidade.sh token
+----
+
 [source,text]
 ----
 ✓ token obtido (1477 caracteres, prefixo eyJhbGciOiJS...)
@@ -75,6 +88,13 @@ Há uma segunda diferença, que não aparece na tela mas muda a operação: o to
 expira em minutos, e a chave vale até alguém revogá-la.
 
 === A mesma borda, dois comportamentos
+
+**Passo 2.** Chame as duas APIs, cada uma sem credencial e com a dela:
+
+[source,bash,role="execute"]
+----
+bash scripts/identidade.sh compara
+----
 
 [source,text]
 ----
@@ -127,18 +147,35 @@ a moeda que este produto aceita, então ela sequer é avaliada.
 
 Esta é a parte que separa uma plataforma de API de um gateway configurável.
 
+**Passo 3.** Liste a policy que foi declarada, e as que existem por causa dela:
+
+[source,bash,role="execute"]
+----
+oc get oidcpolicy -n echo-api
+oc get authpolicy -n echo-api -o custom-columns=POLICY:.metadata.name,DONO:.metadata.ownerReferences[0].name
+----
+
 [source,text]
 ----
-  voce declarou UMA policy:
-    OIDCPolicy/echo-api-oidc
+NAME            AGE
+echo-api-oidc   ...
+POLICY                   DONO
+echo-api-oidc            echo-api-oidc
+echo-api-oidc-callback   echo-api-oidc
+----
 
-  e o operador materializou DUAS AuthPolicy, com dono:
-    AuthPolicy/echo-api-oidc              <- echo-api-oidc
-    AuthPolicy/echo-api-oidc-callback     <- echo-api-oidc
+**O que isso diz:** alguém declarou **uma** `OIDCPolicy`, e o operador
+materializou **duas** `AuthPolicy`, com dono. Dentro da segunda há regras que
+ninguém digitou:
 
-  e o que o operador escreveu dentro do callback:
-    2 trechos de Rego (OPA), gerados -- nenhum digitado por voce
-    regras de authorization: deny, location
+[source,bash,role="execute"]
+----
+oc get authpolicy echo-api-oidc-callback -n echo-api -o jsonpath='{.spec.overrides.rules.authorization}' | python3 -c 'import sys,json; print(", ".join(json.load(sys.stdin).keys()))'
+----
+
+[source,text]
+----
+deny, location
 ----
 
 A segunda AuthPolicy é o **callback**: o endereço onde o navegador aterrissa
@@ -231,8 +268,6 @@ perguntas diferentes, e a plataforma precisa das duas.
 * xref:extra-parceiro-certificado.adoc[Parceiro com certificado] -- a terceira
   credencial: o parceiro que se identifica por certificado.
 
-== Falta uma camada
-
-Chave ou token, toda credencial desta parte viajou dentro de TLS -- e o
-certificado que protege essa viagem ninguém olhou ainda. A parte
-xref:m1-08-certificado.adoc[{p-certificado}] pergunta quem é o dono dele.
+* Chave ou token, toda credencial desta parte viajou dentro de TLS -- e o
+  certificado que protege essa viagem ninguém olhou ainda. A parte
+  xref:m1-08-certificado.adoc[{p-certificado}] pergunta quem é o dono dele.

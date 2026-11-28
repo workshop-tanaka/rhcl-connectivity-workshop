@@ -80,10 +80,14 @@ pressupõe.
 | {p-fechada}
 
 | xref:extra-contextos.adoc[Uma API, vários contextos]
-| uma API com muitos caminhos, vários hostnames e **várias APIs sob o mesmo
-  hostname**: até onde a policy desce, quem governa cada caminho, e o que o
-  status diz quando uma policy cede para a outra
+| uma API com muitos caminhos e vários hostnames: até onde a policy desce, e
+  o que o status diz quando uma policy cede para a outra
 | {p-precedencia} e {p-exposta}
+
+| xref:extra-prefixos.adoc[Um hostname, várias APIs]
+| **várias APIs, de equipes diferentes, sob o mesmo hostname**: quem governa
+  cada caminho, e a janela em que uma rota esquecida fica sem policy
+| {p-papeis} e o aprofundamento acima
 |===
 
 == Quanto custa cada um

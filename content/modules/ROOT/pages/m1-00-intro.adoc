@@ -61,10 +61,11 @@ parar ao fim de qualquer um. Se o tempo for curto, o primeiro -- as partes
 | a {p-certificado} cria e remove um namespace próprio
 |===
 
-Quatro aprofundamentos ficam no menu logo abaixo das partes, sem número e
+Cinco aprofundamentos ficam no menu logo abaixo das partes, sem número e
 opcionais: xref:versoes.adoc[Uma API, duas versões],
 xref:extra-dns.adoc[O nome também é policy (DNS)],
-xref:extra-contextos.adoc[Uma API, vários contextos] e
+xref:extra-contextos.adoc[Uma API, vários contextos],
+xref:extra-prefixos.adoc[Um hostname, várias APIs] e
 xref:extra-listas.adoc[Listas de permissão e bloqueio]. Cada um parte do que
 uma parte deixou e diz qual.
 
