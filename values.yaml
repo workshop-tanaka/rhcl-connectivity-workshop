@@ -75,6 +75,14 @@ workshop:
   # Desligado por padrao -- o Modulo 4 que as usaria ainda nao existe e elas
   # custam o que a secao 2.1 do CONHECIMENTO da demo mede.
   pesadas: "0"
+  # So em 'unica': "1" instala a cadeia de suprimento -- SonarQube, Nexus e
+  # ACS -- e liga as abas delas no portal. E o que o template 5 do golden path
+  # (API como produto, imagem propria) usa, e nenhuma pagina do guia usa hoje.
+  # Desligada por padrao desde 2026-11-28 (pedido 8zq2q): so o ACS reserva
+  # 18 Gi e 8 cores, e a cadeia inteira custa uns 15 min de Job. O Tekton fica
+  # sempre -- a pipeline valida-policies e a esteira do guia. Volta a "1" por
+  # padrao quando o Modulo 5 existir na pratica.
+  cadeia: "0"
 
 ansible:
   repository:

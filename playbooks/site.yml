@@ -28,6 +28,8 @@
     _demo_dir: /tmp/work/demo
     _showroom_ns: "showroom-{{ showroom_guid }}"
     _unica: "{{ (workshop_modo | default('turma')) == 'unica' }}"
+    # a cadeia de suprimento (SonarQube, Nexus, ACS): values workshop.cadeia
+    _cadeia: "{{ (workshop_cadeia | default('0')) == '1' }}"
     # o ambiente que toda etapa do provision.sh recebe
     _amb:
       DOMAIN: "{{ cluster_domain }}"
@@ -209,8 +211,13 @@
       ansible.builtin.command:
         cmd: "bash scripts/provision.sh {{ item }}"
         chdir: "{{ _demo_dir }}"
-      environment: "{{ _amb }}"
-      loop: "{{ ['cicd', 'security', 'credenciais', 'samples']
+      # 'cicd' sempre: e o Tekton, e a pipeline valida-policies e a esteira do
+      # guia. Sem a cadeia (workshop.cadeia=0), SEM_CADEIA=1 deixa Nexus e
+      # SonarQube de fora dessa etapa e 'security' (ACS) nem roda.
+      environment: "{{ _amb | combine({} if (_cadeia | bool) else {'SEM_CADEIA': '1'}) }}"
+      loop: "{{ ['cicd']
+                + (['security'] if (_cadeia | bool) else [])
+                + ['credenciais', 'samples']
                 + (['registry', 'pacotes', 'entrega', 'interconnect']
                    if (workshop_pesadas | default('0')) == '1' else []) }}"
       when: _unica | bool
@@ -228,8 +235,8 @@
     # Uma passada so, com todas as credenciais no lugar. As flags WITH_* do
     # setup-plugins.sh tem como default O QUE JA ESTA LIGADO na ConfigMap --
     # num cluster novo, nada -- entao aqui elas sao EXPLICITAS, e a lista e a
-    # do que este modo instala: Kiali, Tekton, ACS, Nexus, SonarQube, Jaeger,
-    # Grafana; Quay so com as camadas pesadas. O plugin da comunidade do
+    # do que este modo instala: Kiali, Tekton, Jaeger, Grafana; ACS, Nexus e
+    # SonarQube so com a cadeia (workshop.cadeia); Quay so com as pesadas. O plugin da comunidade do
     # Kuadrant fica fora de proposito: o connectivity-link-ops e o proprio.
     - name: "instancia unica -- plugins (flags explicitas) e catalogo"
       ansible.builtin.command:
@@ -238,9 +245,9 @@
       environment:
         WITH_KIALI: "true"
         WITH_TEKTON: "true"
-        WITH_ACS: "true"
-        WITH_NEXUS: "true"
-        WITH_SONARQUBE: "true"
+        WITH_ACS: "{{ 'true' if (_cadeia | bool) else 'false' }}"
+        WITH_NEXUS: "{{ 'true' if (_cadeia | bool) else 'false' }}"
+        WITH_SONARQUBE: "{{ 'true' if (_cadeia | bool) else 'false' }}"
         WITH_JAEGER: "true"
         WITH_GRAFANA: "true"
         WITH_QUAY: "{{ 'true' if (workshop_pesadas | default('0')) == '1' else 'false' }}"
@@ -399,6 +406,30 @@
         name: uiplugins.observability.openshift.io
       register: r_coo
 
+    # INSTANCIA UNICA: o participante e o admin do cluster, e o RHDP ja entrega
+    # usuario e senha no user_data do Showroom que ele mesmo publica
+    # (deploy_showroom: true, chaves openshift_cluster_admin_*). O role abaixo
+    # substitui esse ConfigMap pelo nosso, entao a leitura vem ANTES. Na turma
+    # a credencial do console continua vindo de fora (pagina do pedido).
+    - name: "instancia unica -- o admin do cluster, do user_data do RHDP"
+      kubernetes.core.k8s_info:
+        api_version: v1
+        kind: ConfigMap
+        name: showroom-userdata
+        namespace: "{{ _showroom_ns }}"
+      register: r_ud_rhdp
+      when: _unica | bool
+      no_log: true
+
+    - name: "instancia unica -- usuario e senha do console"
+      ansible.builtin.set_fact:
+        _admin_console: >-
+          {{ ((r_ud_rhdp.resources | default([])) | map(attribute='data') | map('default', {}) | list + [{}])
+             | first | dict2items | selectattr('key', 'equalto', 'user_data.yml') | map(attribute='value')
+             | list | first | default('') | from_yaml | default({}, true) }}
+      when: _unica | bool
+      no_log: true
+
     - name: Atributos que o conteudo vai usar
       ansible.builtin.set_fact:
         _user_data:
@@ -471,8 +502,8 @@
           # FORA do cluster (a pagina do pedido no RHDP), entao fica vazia de
           # proposito e a pagina aponta para lá. Preencher so faz sentido no dia
           # em que o provisionamento criar um usuario de console proprio.
-          usuario_console: ""
-          senha_console: ""
+          usuario_console: "{{ (_admin_console | default({})).openshift_cluster_admin_username | default('') }}"
+          senha_console: "{{ (_admin_console | default({})).openshift_cluster_admin_password | default('') }}"
           usuario_persona: "{{ 'plat-eng' if _cred['rhcl-identity-secrets'] else '' }}"
           senha_persona: >-
             {{ _cred['rhcl-identity-secrets']['KC_PERSONA_PASSWORD'] | default('') | b64decode }}
