@@ -288,6 +288,47 @@ e dos skeletons, do `applicationset-golden-path.template.yaml`, do
   campo de destino do template 1, que ainda diz "Destino no GitHub" no
   `template.yaml` (corrigir na demo ou escrever como aparece).
 
+## 5. Estrutura do guia: uma organização só
+
+Diagnóstico de 25 itens (em `94c3d5d`, no relatório da revisão editorial) e a
+decisão que recomendo e já comecei a aplicar:
+
+- [ ] **5.1 Uma organização, por módulos.** O guia carregava duas: o menu
+  completo por módulos e a sessão de Connectivity Link por "fases 1 a 8", com
+  as mesmas páginas renumeradas, mais sete trilhas da turma. Consequências
+  medidas: páginas inteiras sem entrada no menu completo (esteira, versões,
+  três leituras), atributos de numeração vazios produzindo "a parte  explica",
+  xrefs "Fase N" que só valem numa sessão, e texto factualmente errado para
+  este cluster na sessão rhcl ("sem Service Mesh por baixo"). Na instância
+  única o ambiente é um só; o guia também. **O que sai:** `foco_rhcl`,
+  `foco_ossm`, `foco_rhsi`, as sete `trilha_*`, a segunda tabela de
+  `numeros.adoc`, `percurso-rhcl`, `nav-fase8`.
+- [ ] **5.2 O nav novo** (no relatório, pronto para colar): Comece aqui →
+  Módulo 1 (com o catálogo como 1.6 e os aprofundamentos opcionais) → Módulo
+  2 → Módulo 3 (tempo sobe para 3.4, auditoria fecha como opcional) → Módulo 4
+  → Módulo 5 = esteira (5.1 a 5.4) + caminho pavimentado (5.5 a 5.9) → Extras
+  → Planejamento → Leituras de apoio → Ambiente → Para fechar.
+- [ ] **5.3 Páginas a aposentar:** `fase-3..7-resumo`, `extras-resumo`,
+  `trilhas` e o partial `trilha`, `papel-rhcl`; **a fundir:** `papel-ossm` em
+  m2-00 (a tabela de sobreposição), `papel-rhsi` em m4-00, `papel-rhdh` em
+  m5-00, `fase-esteira` em m5-00; a seção duplicada de `m1-08` (250 linhas
+  repetidas só para mudar a numeração dos passos).
+- [ ] **5.4 Vocabulário:** "módulo" e "parte" em todo o guia; "fase",
+  "bloco", "sessão", "percurso" saem; "estação" fica só na 3.3, onde é termo
+  técnico; "trilha" sai do nome dos recortes de tempo do index.
+- [ ] **5.5 Padrão de profundidade de uma parte prática** (aplicado nos
+  cabeçalhos; falta o corpo em m2-01..03 e m3-01..06): cabeçalho de duas
+  linhas, "antes" de uma a três linhas, abertura de até 8 linhas, "O que
+  você vai ver" com a aposta, 3 a 6 passos cada um com saída e uma linha "O
+  que isso diz", "O que isso prova" com uma frase-tese, "Se algo não bater",
+  e opcionalmente "Desafio". Tamanho-alvo 150 a 300 linhas: `extra-contextos`
+  (1153), `versoes` (857), `leitura-instalacao` (833), `m1-08` (563) e
+  `m1-06` (544) são candidatas a dividir.
+- [ ] **5.6 Já aplicado** (`94c3d5d`): as cinco introduções no mesmo
+  esqueleto; cabeçalho padrão em 30 páginas; tese só em `historia`, `index`
+  como "como usar o guia"; `fronteiras` sem os quatro avisos por sessão;
+  xrefs por título em vez de "Fase N" e "página anterior".
+
 ## 4. Recomendações que ficam para a próxima onda
 
 Em ordem do que eu faria primeiro.
