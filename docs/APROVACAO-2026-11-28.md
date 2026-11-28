@@ -293,9 +293,22 @@ e dos skeletons, do `applicationset-golden-path.template.yaml`, do
   do portal estava sem `signIn.resolvers`, e o RHDH 1.49 casa o usuário pela
   anotação `user-id`, que as personas não têm. Conserto na demo (`9425016`):
   `usernameMatchingUserEntityName` no `setup-gitlab.sh`, aplicado no 27zfm;
-  os templates deixam de dizer "GitHub" e "topic". A validação dos templates
-  2 e 3 e as capturas do Argo, da console e do Kiali para `reservas` seguem
-  pendentes de o fluxo passar desse ponto (em curso).
+  os templates deixam de dizer "GitHub" e "topic".
+- [ ] **3.3.11 Módulo 5 executado de ponta a ponta** (`6a9088a`), com o
+  resolver no ar: template 1 até Application Synced, policies Enforced, 401 e
+  `verify.sh`; template 2 com o MR, `Pending/AwaitingApproval`, `200 200 200
+  429 429 429` e o Approve na console; template 3 com o MR, o `reservas-v2`
+  e o Revert. Onze capturas novas. As páginas foram corrigidas pelo que a
+  tela mostrou (Descrição sem dois-pontos, a árvore do repositório, a
+  sequência do Revert, `pilot-agent` em vez de `curl` no sidecar, a limpeza
+  por `manifests/`, a Tela 2 sem a entidade API `reservas`). **Três defeitos
+  reais dos templates da demo, em correção agora:** (a) a Descrição vai sem
+  aspas para o `catalog-info.yaml` e um dois-pontos quebra o registro no
+  catálogo; (b) o template 2 diz "crie o Secret antes do merge" quando o
+  Secret vai no próprio arquivo; (c) **o canário do template 3 não funciona
+  na borda**: o peso 75/25 está no VirtualService, e o Gateway roteia pela
+  HTTPRoute, sem pesos (200 chamadas deram 57/43). A correção é dois
+  Services e `backendRefs` com `weight` na HTTPRoute.
 
 ## 5. Estrutura do guia: uma organização só
 
