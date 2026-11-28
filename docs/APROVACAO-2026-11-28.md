@@ -1,5 +1,42 @@
 # Aprovação — onda do cluster dedicado (2026-11-28)
 
+## Resumo executivo
+
+Em um dia, com três clusters Dedicated do pedido 8zq2q como bancada:
+
+1. **O Job do RHDP passou a provisionar o ambiente inteiro sem ninguém
+   olhar**: três causas de falha achadas e consertadas (yq ausente, Showroom
+   duplicado, Argo com 2 Gi), mais a esteira da Fase 5, antes só da turma.
+   Falta a prova final com a tag pushada: `workshop-v0.144`, pronta nos dois
+   repositórios.
+2. **O guia virou um workshop de um participante admin de um cluster
+   completo**: sem turma, userN, perfis ou instrutor; cinco módulos práticos
+   (Service Mesh, Service Interconnect e Developer Hub deixaram de ser
+   "em breve"); uma organização só, por módulos; o participante faz, prevê,
+   observa e desfaz, e o `demo.sh` virou atalho declarado.
+3. **Tudo o que afirma saída foi executado no 27zfm**, inclusive o Módulo 5
+   pelo navegador, o que expôs e corrigiu três defeitos dos templates da
+   demo (o canário da borda não funcionava) e um do portal (login do GitLab).
+4. **Desperdício cortado onde não havia uso**: SonarQube, Nexus e ACS viram
+   opcionais; o Service Interconnect entra barato; o pedido compact fica
+   para medir.
+
+Prévia local do guia: `http://127.0.0.1:8765/modules/index.html` (build do
+Antora a partir de `main`; os atributos de hostname aparecem como placeholder).
+
+### O que fazer depois das 18h, em ordem
+
+1. Ler este arquivo e marcar `[x]`/`[-]`; o que for `[-]` eu reverto.
+2. Autorizar o push: `main` + `workshop-v0.144` nos dois repositórios, a
+   Release dos plugins da tag (do registry do dcrth, já com o plugin 0.16.1),
+   e o sync do 27zfm para a tag. O Job leva ~40 min; o portão é o
+   `preflight.sh` completo mais o do Showroom.
+3. Com o 27zfm verde, apontar 2gc5b e pd5gg para a mesma tag (um deles com
+   `workshop.cadeia=1`, para medir a diferença) e fazer o pedido compact.
+4. Destruir os três no fim do dia do teste.
+
+---
+
 Um item por linha: `[ ]` aguarda decisão, `[x]` aprovado, `[-]` omitido. Cada
 item diz **o que** mudou, **onde**, e **por quê** (a justificativa é o que
 você aprova ou recusa; o texto você pode mandar reescrever depois).
@@ -309,6 +346,20 @@ e dos skeletons, do `applicationset-golden-path.template.yaml`, do
   na borda**: o peso 75/25 está no VirtualService, e o Gateway roteia pela
   HTTPRoute, sem pesos (200 chamadas deram 57/43). A correção é dois
   Services e `backendRefs` com `weight` na HTTPRoute.
+- [ ] **3.3.12 Os três defeitos corrigidos e testados** (demo `562f4fb`,
+  workshop `2499084`). O template 1 gera dois Services (`<nome>` para o
+  Service Mesh, `<nome>-v1` para a borda) e a HTTPRoute aponta para o `-v1`;
+  o template 3 gera o Service `-v2` e reescreve a HTTPRoute com dois
+  `backendRefs` e pesos, além da DestinationRule e do VirtualService para o
+  leste-oeste (parâmetro novo `appsDomain`). Testado com a API `pacotes` no
+  27zfm: 300 chamadas pela borda deram 225/75; o Revert devolveu 100/0 em
+  5 s; AuthPolicy e PlanPolicy seguiram valendo. A descrição com dois-pontos
+  registrou no catálogo sem erro (`dump` do nunjucks em todo campo livre). O
+  texto da assinatura diz o que acontece. O card *Conectividade* do plugin
+  passou a casar a rota pelo Service `-vN` e pelo rótulo `app` (plugin
+  0.16.1, três testes novos; build e publicação no registry do dcrth em
+  curso para entrar na Release da onda). A 5.8 ensina o canário onde ele
+  vale: na HTTPRoute.
 
 ## 5. Estrutura do guia: uma organização só
 
