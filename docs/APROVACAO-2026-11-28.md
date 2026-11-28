@@ -106,13 +106,22 @@ saiu; o que era conteúdo ficou.
   chama 14 vezes, vê o Secret do produto e revoga. Entra no menu de todas as
   sessões sem o atributo `catalogo` da turma. **A conferir num cluster:** o
   nome e a chave do Secret que a console gera para um APIKey novo (l.157).
-- [ ] **2.6 Fase 5 (esteira) com WARNING no topo das cinco páginas**: ela
-  depende da esteira que só o `gitlab-turma.sh` criava. **Em curso:** uma
-  frente está construindo `scripts/esteira-seed.sh` e a etapa
-  `provision.sh esteira` para a instância única (projeto
-  `rhcl/esteira/ambiente`, Application `esteira-local`, namespace
-  `esteira-ci`), testando no 27zfm. Se ficar pronto hoje, os WARNINGs saem e
-  as páginas ganham os nomes definitivos.
+- [ ] **2.6 Fase 5 (esteira) provisionada na instância única** (demo
+  `a5f2b95`, workshop `f753f9c`). `scripts/esteira-seed.sh` e a etapa
+  `provision.sh esteira` criam o projeto privado `rhcl/esteira/ambiente`
+  (pasta `esteira/` com o PlanPolicy, `.tekton/confere.yaml`, main protegido,
+  merge só com pipeline verde), as personas no GitLab (`app-dev` Developer com
+  PAT em `golden-path-personas`; `plat-eng` Maintainer), a Application
+  `esteira-local`, o namespace `esteira-ci` com a conferência do Pipelines as
+  Code e os webhooks. **Testado de ponta a ponta no 27zfm:** push direto
+  recusado; MR do app-dev → `confere` Succeeded em 35 s; app-dev não aceita o
+  próprio MR; plat-eng aceita → aplicado em 13 s; revert por MR em 4 s; MR com
+  arquivo fora de `esteira/` recusado. O Job ganhou a etapa, o clone em
+  `~/ambiente` no terminal com a credencial do app-dev, e o atributo
+  `repo_esteira`. **Armadilha achada no cluster dedicado:** o
+  application-controller do Argo do RHDP vem com 2Gi e ficou 40 min sem Ready;
+  o Job agora aplica o patch da turma (CSV fora do cache + 4Gi). As cinco
+  páginas estão sendo reescritas com os nomes novos (em curso).
 - [ ] **2.7 leitura-governanca reescrita em parte**: a seção das regras de
   admissão (VAP `rhcl-tenant-tetos`) era a camada da turma e a demo não tem
   nenhuma VAP; virou "o que uma plataforma compartilhada governa sobre cada
