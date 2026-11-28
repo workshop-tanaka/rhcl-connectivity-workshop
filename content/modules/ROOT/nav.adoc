@@ -192,6 +192,10 @@ endif::[]
 * xref:esteira-confere.adoc[5.3 A esteira confere antes]
 * xref:esteira-desvio.adoc[5.4 Desvio e reversão]
 * xref:m5-01-colheita.adoc[5.5 Leitura: do repositório ao formulário]
+* xref:m5-02-produto.adoc[5.6 A API nasce pronta]
+* xref:m5-03-assinatura.adoc[5.7 Assinar é um merge request]
+* xref:m5-04-v2.adoc[5.8 A v2 ao lado da v1]
+* xref:m5-05-portal.adoc[5.9 O catálogo sabe o que existe]
 
 .Fase 6 — Operação
 * xref:m3-00-intro.adoc[O que muda nesta fase]
@@ -422,6 +426,10 @@ endif::[]
 * xref:esteira-confere.adoc[5.3 A esteira confere antes]
 * xref:esteira-desvio.adoc[5.4 Desvio e reversão]
 * xref:m5-01-colheita.adoc[5.5 Leitura: do repositório ao formulário]
+* xref:m5-02-produto.adoc[5.6 A API nasce pronta]
+* xref:m5-03-assinatura.adoc[5.7 Assinar é um merge request]
+* xref:m5-04-v2.adoc[5.8 A v2 ao lado da v1]
+* xref:m5-05-portal.adoc[5.9 O catálogo sabe o que existe]
 
 .Fase 6 — Operação
 * xref:m3-00-intro.adoc[O que muda nesta fase]
@@ -513,9 +521,13 @@ ifndef::foco_rhcl,foco_ossm[]
 endif::[]
 
 ifndef::foco_ossm,foco_rhsi[]
-.O caminho pavimentado (em preparação)
-* xref:m5-00-intro.adoc[A proposta do módulo]
+.O caminho pavimentado
+* xref:m5-00-intro.adoc[Introdução]
 * xref:m5-01-colheita.adoc[5.1 Leitura: o caminho pavimentado]
+* xref:m5-02-produto.adoc[5.2 A API nasce pronta]
+* xref:m5-03-assinatura.adoc[5.3 Assinar é um merge request]
+* xref:m5-04-v2.adoc[5.4 A v2 ao lado da v1]
+* xref:m5-05-portal.adoc[5.5 O catálogo sabe o que existe]
 endif::[]
 
 ifndef::foco_ossm,foco_rhsi[]

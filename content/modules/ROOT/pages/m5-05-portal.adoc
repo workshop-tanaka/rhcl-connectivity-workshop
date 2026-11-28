@@ -1,0 +1,176 @@
+include::partial$numeros.adoc[]
+= {p-portal} O catálogo sabe o que existe
+:navtitle: {p-portal} O catálogo sabe o que existe
+:page-trilhas: Avançado · Desenvolvedor
+
+**Navegação · ~8 min · não muda estado** (a seção final, opcional, limpa o que o módulo criou)
+
+include::partial$trilha.adoc[]
+
+[WARNING.antes]
+====
+**Antes:** as partes xref:m5-02-produto.adoc[{p-produto}] e
+xref:m5-03-assinatura.adoc[{p-assinatura}]: é o que você criou nelas que vai
+aparecer aqui. A parte {p-v2} ajuda, mas não é necessária.
+====
+
+Três partes atrás, o Developer Hub era o lugar de preencher um formulário. Ele
+é, antes disso, o lugar de **saber o que existe**: de quem é esta API, quem a
+consome, em qual plano, com quais policies -- e de onde cada uma dessas
+informações veio. Esta parte é uma volta pelo catálogo, com uma pergunta por
+tela.
+
+== O que você vai ver
+
+* o serviço que o template criou, com as abas que o repositório trouxe;
+* a mesma API duas vezes -- como **código** e como **produto** -- e por que
+  isso não é duplicata;
+* o consumidor da parte {p-assinatura}, com o plano dele;
+* policies que **ninguém cadastrou** e mesmo assim estão lá;
+* o atalho para a console do Connectivity Link, quando é hora de mudar algo.
+
+== Tela 1 -- o serviço, de quem é, de que depende
+
+No Developer Hub, **Catalog**, procure por `reservas`. Abra o *Component*
+`reservas` (tipo *service*).
+
+* No card **About**: o dono (`platform-team`), o ciclo de vida
+  (`experimental`) e os links -- *Endpoint* (a API no `prod-web`) e *Planos
+  (PlanPolicy)*, que abre o `31-planpolicy.yaml` no GitLab.
+* Em **Relations**: `providesApis` → `reservas-api`, e `dependsOn` →
+  `prod-web`, o Gateway compartilhado. Não é enfeite de grafo: é o que faz a
+  pergunta *"o que mais está atrás do `prod-web`?"* ter resposta na tela.
+* A aba **Kubernetes** mostra a cadeia inteira -- pods, `Service`,
+  `Deployment` e os objetos de policy (`HTTPRoute`, `AuthPolicy`,
+  `PlanPolicy`) --, porque todos nasceram com o mesmo rótulo `app: reservas`.
+  A aba **Docs** vem do `mkdocs.yml` do repositório.
+
+Repare na anotação `backstage.io/source-template`: `template:default/rhcl-api-product`.
+É a procedência -- e é o que permite perguntar ao catálogo *"quantos serviços
+nasceram pelo golden path?"*.
+
+**O que isso diz:** o `catalog-info.yaml` que o template gerou é o que você
+está lendo. Nada aqui foi digitado no portal.
+
+== Tela 2 -- a mesma API, duas vezes
+
+Ainda na busca por `reservas`, há **duas** entidades do tipo *API*:
+
+[cols="1,2,2",options="header"]
+|===
+| entidade | de onde nasce | o que traz
+
+| `reservas-api`
+| do repositório (`catalog-info.yaml` + `openapi.yaml`)
+| a API como **código**: o contrato versionado, com a aba *Definition*. Existe
+  mesmo com o cluster desligado
+
+| `reservas`
+| do cluster: o plugin do Connectivity Link ingere o `APIProduct`
+| a API como **produto**: as abas *API Keys* e *API Product Info*, os planos
+  descobertos da `PlanPolicy` e o fluxo de aprovação de chave
+|===
+
+Não é erro nem conflito: são duas perguntas diferentes. *"O que esta API
+promete?"* é o contrato. *"Quem a consome, em qual plano, e o que ela
+cobra?"* é o produto. Abra o `reservas` (produto): em **API Keys** está o
+pedido de `globex-travel`, no plano `free`, com o estado em que você o deixou
+na parte {p-assinatura}.
+
+**O que isso diz:** o consumidor é uma entidade do catálogo, não uma linha num
+`Secret`. A pergunta da parte {p-papeis} -- *de quem é esta API, e quem a
+consome* -- tem uma tela.
+
+== Tela 3 -- o que ninguém cadastrou
+
+Procure agora por `prod-web-deny-all`, a `AuthPolicy` do Gateway que a parte
+{p-fechada} leu. Ela está no catálogo, como *Resource*, com o System
+`rhcl-ingress` e uma prosa que explica por que ela importa: foi descrita **à
+mão** no material da demo. O rótulo `rhcl.demo/origem` dela é `repo`.
+
+Agora procure por `reservas-authpolicy`, a `AuthPolicy` da sua rota. Ninguém a
+descreveu em lugar nenhum -- e ela está lá. O rótulo `rhcl.demo/origem` é
+`cluster`: um *provider* do portal lê as rotas e as policies do cluster
+periodicamente e cria a entidade de tudo o que ainda não tem uma, ligada por
+`dependsOn` ao alvo que ela governa.
+
+A regra é **quem foi descrito à mão manda, o resto é descoberto**: a entidade
+curada carrega dono, System e explicação; a descoberta não inventa nada disso,
+mas garante que nenhuma policy fique fora do inventário. Se alguém criar uma
+policy fora do template -- por `oc apply`, como na parte {p-exposta} --, ela
+aparece na próxima passada.
+
+[NOTE]
+====
+O vocabulário é o mesmo para tudo o que está no catálogo, e vale para filtrar:
+`rhcl.demo/camada` (`borda`, `aplicacao`, `consumidor`, `plataforma`),
+`rhcl.demo/escopo-policy` (`gateway` -- vale para toda rota; `rota` -- vale
+só para uma API) e `rhcl.demo/origem` (`repo`, `cluster`, `template`). O seu
+`reservas` tem `origem: template`; a policy descoberta, `origem: cluster`; o
+que a demo descreveu, `origem: repo`.
+====
+
+**O que isso diz:** a objeção que vem depois do golden path -- *"e quando
+alguém criar uma policy fora dele?"* -- tem resposta: ela não fica invisível.
+
+== Tela 4 -- quando é hora de mudar algo
+
+No menu do Developer Hub há uma entrada do **Connectivity Link**: o inventário
+de Gateways, rotas e policies, visto de dentro do portal, com o estado de cada
+uma. Duas regras valem desde a primeira tela: o que não é mensurável aparece
+como *indisponível*, nunca como zero; e, quando faltar permissão, a tela diz
+qual verbo falta, em vez de um erro genérico.
+
+O que o portal **não** faz é editar policy. Para isso ele manda para a console
+do OpenShift -- Connectivity Link → Policies --, por link direto, em vez de
+reimplementar a tela. O portal é onde se encontra e se entende; a console é
+onde se muda; e a mudança que vale é a que passa pelo repositório.
+
+ifeval::["{openshift_console_url}" != ""]
+O destino desses links, para a sua API:
+{openshift_console_url}/kuadrant/policies/ns/reservas[Connectivity Link → Policies, projeto `reservas`^]
+(abre em aba nova).
+endif::[]
+
+== O que isso prova
+
+**O desenvolvedor acompanha a própria API sem acesso ao cluster.** Dono,
+contrato, consumidores, planos, policies e procedência estão numa tela só --
+e o que ele não cadastrou também está, porque o catálogo não depende de
+alguém lembrar. A documentação do produto está em
+https://docs.redhat.com/en/documentation/red_hat_developer_hub[Red Hat Developer Hub^]
+e a do Connectivity Link 1.4 em
+https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.4[Red Hat Connectivity Link^].
+
+== Limpando (opcional)
+
+Se quiser devolver o cluster ao estado anterior ao módulo. A ordem importa:
+o projeto no GitLab sai **primeiro**, senão o `ApplicationSet` recria a
+`Application` na próxima passada.
+
+. No GitLab, em `rhcl/apis/reservas`: *Settings → General → Advanced → Delete
+  project*.
+. No Developer Hub, na entidade `reservas` (*Component*): menu ⋮ →
+  *Unregister entity*.
+. No terminal:
+
+[source,bash,role="execute"]
+----
+oc delete application reservas -n openshift-gitops --ignore-not-found
+oc delete apikey,secret -n kuadrant-system -l devportal.kuadrant.io/apiproduct=reservas
+oc delete route reservas-gateway -n ingress-gateway --ignore-not-found
+oc delete ns reservas
+rm -rf /tmp/reservas
+----
+
+A `Application` do golden path não apaga recursos ao ser removida (`prune`
+desligado), por isso o namespace e a `Route` saem à mão.
+
+ifndef::foco_rhcl[]
+Fim do Módulo 5. O xref:99-encerramento.adoc[encerramento] junta o que os
+cinco módulos provaram.
+endif::[]
+ifdef::foco_rhcl[]
+Fim do caminho pavimentado. A xref:m3-00-intro.adoc[fase 6] opera o que as
+fases anteriores construíram.
+endif::[]

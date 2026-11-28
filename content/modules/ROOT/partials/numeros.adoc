@@ -30,6 +30,10 @@ ifndef::foco_rhcl[]
 :p-observar: 3.7
 :p-tempo-borda: 3.8
 :p-colheita: 5.1
+:p-produto: 5.2
+:p-assinatura: 5.3
+:p-v2: 5.4
+:p-portal: 5.5
 :p-bateria:
 :p-dns:
 :p-contextos:
@@ -89,6 +93,10 @@ ifdef::foco_rhcl[]
 :p-observar: 6.5
 :p-auditoria: 6.6
 :p-colheita: 5.5
+:p-produto: 5.6
+:p-assinatura: 5.7
+:p-v2: 5.8
+:p-portal: 5.9
 :p-dns: 3.2{sp}
 // O CATALOGO DA 1.5 (atributo 'catalogo', ligado pelo tenant.sh showroom em
 // cluster com as ClusterRoles do catalogo): a Fase 4 ganha a parte "O vizinho

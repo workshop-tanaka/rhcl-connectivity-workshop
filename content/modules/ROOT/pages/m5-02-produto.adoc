@@ -1,0 +1,383 @@
+include::partial$numeros.adoc[]
+= {p-produto} A API nasce pronta
+:navtitle: {p-produto} A API nasce pronta
+:page-trilhas: Avançado · Desenvolvedor
+
+**Prática · ~20 min, parte deles esperando · muda estado**
+
+include::partial$trilha.adoc[]
+
+[WARNING.antes]
+====
+**Antes:** a parte {p-exposta} (a mesma API, à mão) e a leitura
+xref:m5-01-colheita.adoc[{p-colheita}] (o formulário e o repositório, no
+papel). Esta parte cria o serviço que as partes {p-assinatura} e {p-v2} usam:
+guarde o nome que escolher.
+====
+
+Na parte {p-exposta} você publicou uma API em {n-exposta} arquivos, um a um, e
+o checklist no fim listava o que ainda faltava. Aqui a mesma API nasce de um
+formulário no Developer Hub -- e o que chega ao cluster chega pelo Argo CD,
+sem `oc apply` em lugar nenhum.
+
+== O que você vai ver
+
+include::partial$diagrama.adoc[]
+
+[mermaid]
+....
+flowchart LR
+  F["Create no Developer Hub<br/>template 1"] -->|"publish"| G["projeto novo em<br/>rhcl/apis no GitLab"]
+  G -->|"o ApplicationSet varre<br/>o grupo a cada 180 s"| A["Application<br/>no Argo CD"]
+  A -->|"sync"| C["namespace, rota, AuthPolicy,<br/>PlanPolicy, APIProduct..."]
+  C --> R["401 no prod-web<br/>(fechada, com plano)"]
+....
+
+Quatro momentos: o formulário, o repositório, o Argo CD adotando, a API
+respondendo. Em cada um há algo a conferir no terminal.
+
+O guia usa o nome **`reservas`** daqui até o fim do módulo. Pode escolher outro
+-- um rótulo DNS, minúsculo --, mas use o mesmo nome no formulário e nos
+comandos.
+
+== Passo 1 -- como está hoje: nada
+
+O grupo `rhcl/apis` do GitLab nasce vazio, e o Argo CD não tem nenhuma
+`Application` do golden path:
+
+[source,bash,role="execute"]
+----
+oc get application -n openshift-gitops -l app.kubernetes.io/part-of=rhcl-golden-path
+----
+
+[source,text]
+----
+No resources found in openshift-gitops namespace.
+----
+
+ifdef::repo_apis[]
+ifeval::["{repo_apis}" != ""]
+No navegador, o grupo vazio: {repo_apis}[rhcl/apis^] (abre em aba nova).
+endif::[]
+endif::[]
+
+**O que isso diz:** o `ApplicationSet` está lá, observando um grupo em que não
+há nada. Tudo o que aparecer a partir daqui veio do formulário.
+
+== Passo 2 -- o formulário
+
+Abra o Developer Hub (o endereço e o login estão em
+xref:acessos.adoc[Seus acessos]) e, no menu, **Create**. Escolha o template
+**1. API como produto — projeto, Service Mesh e Connectivity Link**.
+
+include::partial$entrar-rhdh.adoc[]
+
+O formulário tem cinco seções. A leitura {p-colheita} já disse o que cada
+campo vira; aqui, o que preencher:
+
+[cols="1,2,3",options="header"]
+|===
+| seção | campo | o que colocar
+
+.3+| **Identidade do servico**
+| *Nome*
+| `reservas`
+
+| *Descricao*
+| o que vier -- aparece no catálogo e no produto
+
+| *Dono*
+| deixe o padrão (`platform-team`)
+
+.4+| **Exposicao no gateway**
+| *Namespace*
+| **vazio**: vira o nome do serviço
+
+| *Dominio de apps do cluster*
+| `{cluster_domain}` -- o campo **não tem default** de propósito; um domínio
+  de outro cluster geraria uma rota que o Gateway aceita e nunca serve
+
+| *Imagem do container* e *Porta*
+| deixe o padrão: um serviço de eco que devolve em JSON a requisição que
+  recebeu
+
+| *Replicas*
+| `1`
+
+.5+| **O produto (Connectivity Link)**
+| *Versao do produto*
+| `v1`
+
+| *Emissao de chave*
+| **manual (o dono aprova no portal)**
+
+| *Planos comerciais*
+| **tres tiers (free / silver / gold) + catch-all** -- os mesmos planos da
+  parte {p-planos}
+
+| *Como o plano e lido da chave*
+| **defensivo** -- leia o quadro abaixo antes de escolher
+
+| *Grupo de chaves*
+| `partner`
+
+.3+| **Service Mesh**
+| *Exigir mTLS no namespace*
+| marcado
+
+| *Quem pode chamar este servico*
+| deixe `ingress-gateway/prod-web-istio`: só o Gateway
+
+| *Ja declarar subsets e VirtualService*
+| marcado -- é o que a parte {p-v2} vai usar
+
+.3+| **Repositorio e GitOps**
+| *Destino* (host, owner, repositório)
+| o host é o GitLab deste ambiente e o owner já vem travado em `rhcl/apis`;
+  no repositório, **o mesmo nome do serviço**: `reservas`
+
+| popup de autorização
+| ao preencher o destino, uma janela do GitLab pede para autorizar o
+  Developer Hub a escrever em seu nome -- **autorize**; é com o seu token que
+  o projeto vai nascer
+
+| *Como o cluster recebe estes manifestos*
+| **ApplicationSet descobre (nada a aplicar)**
+|===
+
+[IMPORTANT]
+.O campo que vale a parte: *Como o plano e lido da chave*
+====
+São duas formas de escrever a mesma `PlanPolicy`. A **simples** lê o rótulo
+`kuadrant.io/plan-id` da chave direto; se uma chave não tiver o rótulo, a
+expressão **erra** -- e erro não é "não casou": aborta a classificação inteira,
+inclusive o plano catch-all. A requisição passa **sem limite nenhum**, e nada
+registra erro. A **defensiva** confere se o rótulo existe antes de lê-lo e
+aceita também a anotação que o console grava ao aprovar uma chave.
+
+O formulário não esconde a opção que falha aberto: ele a nomeia (*"falha
+ABERTO"*) e recomenda a outra. É a diferença entre uma convenção num wiki e um
+padrão que o caminho impõe.
+====
+
+Clique em **Review** e **Create**. Os três passos do template (gerar, publicar
+no GitLab, registrar no catálogo) levam menos de um minuto. No fim, três
+links: o repositório, a entidade no catálogo e o endpoint -- *"401 até existir
+chave"*.
+
+[NOTE]
+====
+**Se o popup não aparecer**, pode ser que você já tenha autorizado antes: a
+ausência dele não é falha. Se a publicação terminar com *Unauthorized*, foi a
+janela: bloqueador de popup ou fechada antes de autorizar. Repita o template.
+====
+
+== Passo 3 -- o repositório que nasceu
+
+ifdef::repo_apis[]
+ifeval::["{repo_apis}" != ""]
+Abra {repo_apis}/reservas[rhcl/apis/reservas^] no GitLab, ou clone-o no
+terminal para ler os arquivos e rodar o script de conferência dele:
+endif::[]
+ifeval::["{repo_apis}" == ""]
+Clone o projeto no terminal para ler os arquivos e rodar o script de
+conferência dele:
+endif::[]
+endif::[]
+ifndef::repo_apis[]
+Clone o projeto no terminal para ler os arquivos e rodar o script de
+conferência dele:
+endif::[]
+
+[source,bash,role="execute",subs="attributes+"]
+----
+API=reservas
+git clone -q {gitlab_url}/rhcl/apis/$API.git /tmp/$API && ls /tmp/$API /tmp/$API/manifests
+----
+
+[source,text]
+----
+/tmp/reservas:
+README.md  catalog-info.yaml  consumers  docs  gitops  manifests  mkdocs.yml  openapi.yaml  verify.sh
+
+/tmp/reservas/manifests:
+00-namespace.yaml  11-deployment.yaml  20-httproute.yaml  30-authpolicy.yaml  40-apiproduct.yaml  51-authorizationpolicy.yaml  53-virtualservice.yaml
+01-podmonitor.yaml  12-service.yaml  21-route.yaml  31-planpolicy.yaml  50-peerauthentication.yaml  52-destinationrule.yaml  kustomization.yaml
+----
+
+**O que isso diz:** é a árvore da leitura {p-colheita}, agora com o seu nome e
+o seu domínio. O primeiro commit já é o serviço completo -- e tem autor: você.
+
+.Mais detalhes: duas decisões do formulário, lidas nos arquivos
+[%collapsible]
+====
+[source,bash,role="execute"]
+----
+grep -n 'predicate' /tmp/reservas/manifests/31-planpolicy.yaml | head -4
+grep -n -A3 'matchLabels' /tmp/reservas/manifests/30-authpolicy.yaml
+----
+
+No `31-planpolicy.yaml`, cada `predicate` traz a forma defensiva que você
+escolheu: `has(...)` antes de `in`, `in` antes de indexar, e a anotação como
+segunda fonte. No `30-authpolicy.yaml`, o `selector` procura **dois** rótulos
+na chave: `app: partner` (o grupo) e `devportal.kuadrant.io/apiproduct:
+reservas` (o produto). O segundo é o que impede a chave de outra API de abrir
+esta -- e, com `allNamespaces: false`, as chaves moram no namespace do
+Authorino, `kuadrant-system`, não no da aplicação. A parte {p-assinatura}
+volta a isso.
+====
+
+== Passo 4 -- o Argo CD adota
+
+Nada a aplicar. O `ApplicationSet` consulta o GitLab a cada 180 segundos e
+adota todo projeto de `rhcl/apis` que tenha um diretório `manifests/`. O
+comando abaixo espera a `Application` aparecer e ficar sincronizada -- até
+uns três minutos; saia com `Ctrl-C` quando a linha chegar.
+
+[source,bash,role="execute"]
+----
+oc get application -n openshift-gitops -l app.kubernetes.io/part-of=rhcl-golden-path -w
+----
+
+[source,text]
+----
+NAME       SYNC STATUS   HEALTH STATUS
+reservas   OutOfSync     Missing
+reservas   Synced        Progressing
+reservas   Synced        Healthy
+----
+
+ifeval::["{argocd_url}" != ""]
+**Ou pela console web:** {argocd_url}[o Argo CD^] (abre em aba nova), em
+*Applications*, filtrando por `reservas`: a árvore de recursos que o
+repositório declarou, cada um com o estado do sync.
+endif::[]
+
+**O que isso diz:** a `Application` tem o nome do repositório, e a condição de
+adoção foi **estar no grupo** `rhcl/apis` -- que o formulário já travava. Não
+havia nada a lembrar.
+
+[NOTE]
+====
+A espera é o ciclo de descoberta, não o Argo CD lento. Depois que a
+`Application` existe, as mudanças seguintes (as partes {p-assinatura} e {p-v2})
+chegam por outro ciclo, e lá o guia mostra como pedir uma atualização.
+====
+
+== Passo 5 -- o que existe agora no cluster
+
+[source,bash,role="execute"]
+----
+API=reservas
+oc wait --for=condition=Enforced authpolicy/$API-authpolicy -n $API --timeout=180s
+oc wait --for=condition=Enforced planpolicy/$API-plans -n $API --timeout=180s
+oc get httproute,authpolicy,planpolicy,apiproduct -n $API
+----
+
+[source,text]
+----
+authpolicy.kuadrant.io/reservas-authpolicy condition met
+planpolicy.extensions.kuadrant.io/reservas-plans condition met
+NAME                                                   HOSTNAMES                           AGE
+httproute.gateway.networking.k8s.io/reservas           ["reservas.apps.cluster-..."]       2m
+NAME                                             ...
+authpolicy.kuadrant.io/reservas-authpolicy       ...
+NAME                                                ...
+planpolicy.extensions.kuadrant.io/reservas-plans    ...
+NAME                                        ...
+apiproduct.devportal.kuadrant.io/reservas   ...
+----
+
+As colunas variam com a versão; o que importa é que os quatro objetos existem
+no namespace novo, e que as duas policies estão `Enforced`. Compare com a parte
+{p-exposta}: lá, cada um deles foi um `oc apply` seu.
+
+ifeval::["{openshift_console_url}" != ""]
+**Ou pela console web:** Connectivity Link → Policies, no projeto
+{openshift_console_url}/kuadrant/policies/ns/reservas[`reservas`^] (abre em
+aba nova): a `AuthPolicy`, a `PlanPolicy` e a `RateLimitPolicy` que o
+operador gerou dela, as três *Enforced*.
+endif::[]
+
+== Passo 6 -- a API responde, e responde fechada
+
+[source,bash,role="execute",subs="attributes+"]
+----
+curl -s -o /dev/null -w 'sem chave: %{http_code}\n' https://reservas.{cluster_domain}/
+----
+
+[source,text]
+----
+sem chave: 401
+----
+
+**O que isso diz:** `401`, não `403`. O teto do Gateway (`prod-web-deny-all`,
+parte {p-fechada}) cedeu para a `AuthPolicy` da rota -- a mesma precedência da
+parte {p-precedencia} --, e a rota pede chave. Ainda não existe chave nenhuma
+para este produto: emitir uma é o assunto da parte {p-assinatura}.
+
+Se vier `503`, espere alguns segundos e repita: o router leva um instante para
+conhecer um hostname novo (é a `Route` `21-route.yaml`, no namespace do
+Gateway, que o publica -- o mesmo passo 4 da parte {p-exposta}, só que gerado).
+
+== Passo 7 -- a conferência do próprio serviço
+
+O repositório nasceu com um script que percorre a cadeia inteira deste
+serviço, na mesma ordem do `preflight.sh` da plataforma:
+
+[source,bash,role="execute"]
+----
+bash /tmp/reservas/verify.sh
+----
+
+[source,text]
+----
+== namespace e Service Mesh ==
+  ✓ namespace reservas com istio-injection=enabled
+  ✓ sidecar presente (reservas-...)
+== rota ==
+  ✓ HTTPRoute Accepted
+  ✓ backendRefs resolvidos
+== policies do RHCL ==
+  ✓ authpolicy/reservas-authpolicy Accepted+Enforced
+  ✓ planpolicy/reservas-plans Accepted+Enforced
+== produto no developer portal ==
+  ✓ APIProduct Ready
+  ...
+  ✓ planos publicados: gold silver free unclassified
+== caminho de dados ==
+  ✓ sem chave -> 401 (AuthPolicy da rota respondendo)
+  ! nenhuma chave emitida para este produto
+...
+----
+
+**O que isso diz:** o único aviso é o que falta de propósito -- a chave. O
+`APIProduct` já publicou os planos que descobriu na `PlanPolicy`: é o que o
+consumidor vai escolher no próximo formulário.
+
+== O que isso prova
+
+Um formulário, nenhum `oc apply`, e a API está no `prod-web` fechada por
+padrão, com três planos, dentro do Service Mesh e registrada no catálogo. Não
+porque alguém lembrou de cada arquivo: porque **não havia caminho em que
+faltasse um**. E tudo o que existe no cluster tem um commit com autor e data
+do outro lado.
+
+== Se algo não bater
+
+* **A `Application` não aparece em três minutos.** O projeto está fora de
+  `rhcl/apis` (o owner do formulário mudou?) ou sem `manifests/`. Confira:
+  `oc get applicationset rhcl-golden-path -n openshift-gitops` e, no GitLab, o
+  caminho do projeto.
+* **`Application` `Synced`, `curl` devolve `503`.** O router ainda não aprendeu
+  o hostname; repita. Se persistir, a `Route` de publicação:
+  `oc get route reservas-gateway -n ingress-gateway`.
+* **`HTTPRoute` sem `Accepted`.** O domínio de apps do formulário não é o deste
+  cluster: `oc get httproute reservas -n reservas -o jsonpath='{range .status.parents[*].conditions[*]}{.type}={.status}{"\n"}{end}'`.
+  O conserto é um merge request no repositório -- ou apagar e refazer.
+* **A publicação falhou com `Unauthorized`.** A janela de autorização do GitLab
+  não completou. Repita o template e autorize.
+* O resto: xref:se-algo-nao-responder.adoc[Se algo não responder].
+
+A API existe e está fechada. Alguém precisa pedir a chave:
+xref:m5-03-assinatura.adoc[parte {p-assinatura}].

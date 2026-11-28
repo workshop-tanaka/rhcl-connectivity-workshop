@@ -1,0 +1,256 @@
+include::partial$numeros.adoc[]
+= {p-v2} A v2 ao lado da v1
+:navtitle: {p-v2} A v2 ao lado da v1
+:page-trilhas: Avançado · Desenvolvedor
+
+**Prática · ~15 min · muda estado**
+
+include::partial$trilha.adoc[]
+
+[WARNING.antes]
+====
+**Antes:** as partes xref:m5-02-produto.adoc[{p-produto}] (o serviço, criado
+com *subsets e VirtualService* marcados) e xref:m5-03-assinatura.adoc[{p-assinatura}]
+(uma chave que funciona). Se você deu outro nome ao serviço, troque `reservas`
+nos comandos.
+====
+
+É o dia 2 de qualquer API: sai uma segunda versão. O jeito comum é um deploy
+que troca a primeira pela segunda. Aqui a v2 **sobe ao lado** da v1, e a fração
+do tráfego que chega a ela é um número declarado num arquivo -- e o arquivo
+chega por merge request.
+
+ifndef::foco_rhcl[]
+A parte {p-canario} fez isso à mão no `discounts`, com `oc patch`; a parte
+{p-versoes}, na borda, por caminho (`/v1`, `/v2`). Esta faz pela esteira.
+endif::[]
+ifdef::foco_rhcl[]
+A parte {p-versoes}fez versão como decisão da **borda**: dois caminhos, duas
+regras com nome na `HTTPRoute`. Esta é a outra fronteira: a divisão acontece
+**atrás** da borda, no proxy do Service Mesh ao lado de cada pod, e a borda nem
+sabe que houve v2. As duas convivem -- e a leitura
+xref:papel-ossm.adoc[{p-papel-ossm}o papel do Service Mesh] diz por quê.
+endif::[]
+
+== O que você vai ver
+
+include::partial$diagrama.adoc[]
+
+[mermaid]
+....
+flowchart LR
+  F["Create no Developer Hub<br/>template 3"] -->|"merge request"| MR["11b-deployment-v2.yaml (novo)<br/>52-destinationrule / 53-virtualservice (pesos)"]
+  MR -->|"merge"| A["Argo CD aplica"]
+  A --> T["v1 75% · v2 25%<br/>declarado, independente de réplicas"]
+  T -.->|"reverter o merge"| B["v1 100%"]
+....
+
+A imagem da v2 é **a mesma** da v1, de propósito: assim a divisão só pode
+estar no Service Mesh, não na resposta.
+
+== Passo 1 -- como está hoje
+
+[source,bash,role="execute"]
+----
+oc get deploy -n reservas
+oc get virtualservice reservas -n reservas -o jsonpath='{range .spec.http[0].route[*]}{.destination.subset}={.weight} {end}{"\n"}'
+----
+
+[source,text]
+----
+NAME       READY   UP-TO-DATE   AVAILABLE   AGE
+reservas   1/1     1            1           40m
+v1=100 v2=0
+----
+
+**O que isso diz:** o template 1 já deixou a rota **pronta** para uma v2: o
+`VirtualService` existe com dois subsets, e 100% do tráfego vai para o `v1`.
+Não há pod de v2 ainda. É o que *Ja declarar subsets e VirtualService* fez.
+
+== Passo 2 -- a v2, no Developer Hub
+
+Em **Create**, escolha **3. Publicar uma v2 — canary por pull request**.
+
+[cols="1,2,3",options="header"]
+|===
+| seção | campo | o que colocar
+
+.4+| **Qual servico**
+| *Nome do servico*
+| `reservas`
+
+| *Namespace*
+| `reservas`
+
+| *Porta*
+| `8000`
+
+| *Repositorio do servico*
+| owner `rhcl/apis`, repositório `reservas`
+
+.3+| **A v2**
+| *Imagem da v2*
+| deixe o padrão -- a mesma imagem da v1
+
+| *Replicas da v2*
+| `1`
+
+| *Percentual de trafego para a v2*
+| `25`
+|===
+
+Clique em **Review** e **Create**. Como o template 2, este não cria
+repositório: abre um merge request e devolve o link.
+
+== Passo 3 -- o merge request
+
+ifdef::repo_apis[]
+ifeval::["{repo_apis}" != ""]
+Abra {repo_apis}/reservas/-/merge_requests[os merge requests de `rhcl/apis/reservas`^]
+(abre em aba nova).
+endif::[]
+endif::[]
+O merge request chama-se **canary: v2 com 25% do trafego**, vem do branch
+`canary-v2-25pct` e mexe em **três arquivos** de `manifests/`:
+
+[cols="1,2",options="header"]
+|===
+| arquivo | o que muda
+
+| `11b-deployment-v2.yaml`
+| **novo**: um segundo `Deployment`, `reservas-v2`, com o rótulo
+  `version: v2`. É esse rótulo que o distingue; sem ele o pod entraria no
+  mesmo balde da v1
+
+| `52-destinationrule.yaml`
+| os dois subsets, `v1` e `v2`, cada um pelo rótulo `version`. Não move
+  tráfego: só diz que existem dois grupos
+
+| `53-virtualservice.yaml`
+| os pesos: `v1` 75, `v2` 25 -- e o `timeout` e as `retries` que já estavam lá
+|===
+
+O corpo do merge request traz a tabela de pesos e, abaixo, **como conferir
+depois do merge** -- não pelo corpo da resposta, que é idêntico nas duas
+versões. Na aba **Changes**, a mudança de exposição está em duas linhas de
+`weight`. Clique em **Merge**.
+
+**O que isso diz:** a decisão de quanto tráfego a v2 recebe passou por revisão,
+como código -- e ficou escrita antes de acontecer.
+
+== Passo 4 -- o Argo CD aplica, e a v2 sobe
+
+[source,bash,role="execute"]
+----
+oc annotate application reservas -n openshift-gitops argocd.argoproj.io/refresh=hard --overwrite
+until oc get deploy reservas-v2 -n reservas >/dev/null 2>&1; do printf .; sleep 5; done; echo
+oc rollout status deploy/reservas-v2 -n reservas --timeout=120s
+oc get virtualservice reservas -n reservas -o jsonpath='{range .spec.http[0].route[*]}{.destination.subset}={.weight} {end}{"\n"}'
+----
+
+[source,text]
+----
+application.argoproj.io/reservas annotated
+...
+deployment "reservas-v2" successfully rolled out
+v1=75 v2=25
+----
+
+**O que isso diz:** um pod de cada versão, e 75/25 declarado. Sem o
+`VirtualService`, o `Service` faria round-robin cego entre os dois pods e a v2
+receberia ~50% só por existir -- "quantos pods de cada versão" é uma unidade
+grosseira demais para decidir exposição.
+
+== Passo 5 -- o tráfego se divide
+
+Para atravessar a borda sem esbarrar no limite do plano `free` (3 a cada 10 s),
+emita uma chave de teste no plano `gold` com o script do próprio repositório;
+depois, quarenta chamadas:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+CHAVE=$(bash /tmp/reservas/verify.sh key gold | awk '/^chave/ {print $3}')
+for i in $(seq 40); do curl -s -o /dev/null -H "Authorization: APIKEY $CHAVE" "https://reservas.{cluster_domain}/"; done
+for d in reservas reservas-v2; do printf '%-12s ' "$d"; oc exec -n reservas deploy/$d -c istio-proxy -- curl -s localhost:15000/stats/prometheus | grep '^istio_requests_total' | grep 'reporter="destination"' | awk '{n+=$NF} END {print n+0}'; done
+----
+
+[source,text]
+----
+reservas     31
+reservas-v2  9
+----
+
+**O que isso diz:** o contador é lido do proxy ao lado de **cada pod**: quantas
+requisições chegaram àquela versão. Os números exatos variam (a divisão é
+estatística, e a v1 acumula o que você chamou nas partes anteriores), mas a
+proporção fica perto de 3 para 1. A resposta é idêntica nas duas versões; a
+única diferença está onde a decisão foi tomada.
+
+[NOTE]
+====
+A chave `gold` de teste é um atalho do script `verify.sh` (`key gold`), fora do
+contrato da parte {p-assinatura}: ela vai direto para `kuadrant-system`, sem
+merge request. Serve para medir; não é como um consumidor obteria acesso.
+====
+
+ifndef::foco_rhcl[]
+ifeval::["{kiali_url}" != ""]
+**Ou pelo Kiali:**
+{kiali_url}/console/graph/namespaces?namespaces=reservas&duration=300[Traffic Graph: reservas^]
+(abre em aba nova), em **Versioned app graph**: duas arestas chegando ao
+`reservas`, com o percentual escrito em cada uma, como na parte {p-canario}.
+endif::[]
+endif::[]
+
+== Passo 6 -- voltar atrás é reverter o merge
+
+Suponha que a v2 não convenceu. Não há `oc patch`, nem rollback de deploy: no
+GitLab, abra o merge request que você aceitou e clique em **Revert** -- ele
+cria um merge request novo, com as três mudanças desfeitas. Aceite-o. Depois:
+
+[source,bash,role="execute"]
+----
+oc annotate application reservas -n openshift-gitops argocd.argoproj.io/refresh=hard --overwrite
+sleep 20
+oc get virtualservice reservas -n reservas -o jsonpath='{range .spec.http[0].route[*]}{.destination.subset}={.weight} {end}{"\n"}'
+oc get deploy -n reservas
+----
+
+[source,text]
+----
+v1=100 v2=0
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+reservas      1/1     1            1           55m
+reservas-v2   1/1     1            1           8m
+----
+
+**O que isso diz:** o tráfego voltou inteiro para a v1, e a volta tem o mesmo
+registro que a ida: dois merge requests, um desfazendo o outro. O `Deployment`
+da v2 **continua lá**: a `Application` do golden path nasce com `prune`
+desligado -- o Argo CD não apaga o que saiu do repositório, mostra a
+divergência como *OutOfSync* para alguém decidir. Em produção, inverte-se.
+Se quiser removê-lo agora: `oc delete deploy reservas-v2 -n reservas`.
+
+== O que isso prova
+
+**Promover uma versão virou uma mudança revisada, e despromover também.** O
+peso é uma linha num arquivo; o arquivo só muda por merge request; e a
+decisão de quanto expor é independente de quantos pods existem. Quem decide o
+número não é quem escreveu o código -- e o histórico guarda os dois
+movimentos.
+
+== Se algo não bater
+
+* **`reservas-v2` não aparece.** O merge foi aceito? Repita o `oc annotate`;
+  o ciclo de atualização da `Application` pode levar alguns minutos.
+* **Os dois contadores iguais, ou só a v1 cresce.** Confira os pesos do
+  `VirtualService` (passo 4) e se o pod da v2 tem o rótulo `version: v2`:
+  `oc get pod -n reservas -L version`.
+* **`oc exec` falha com `container istio-proxy not found`.** O pod nasceu fora
+  do Service Mesh: o namespace precisa do rótulo `istio-injection=enabled`
+  (`oc get ns reservas --show-labels`). O template o cria; se ele sumiu,
+  recoloque-o e faça `oc rollout restart deploy -n reservas`.
+* O resto: xref:se-algo-nao-responder.adoc[Se algo não responder].
+
+Tudo o que você criou neste módulo está no catálogo -- e mais do que isso:
+xref:m5-05-portal.adoc[parte {p-portal}].

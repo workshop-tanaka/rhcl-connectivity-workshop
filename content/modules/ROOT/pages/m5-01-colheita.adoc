@@ -48,17 +48,18 @@ endif::[]
 [NOTE]
 ====
 ifndef::foco_rhcl[]
-**Esta parte é leitura, e não há nada a executar.** O caminho pavimentado
-passa pelo Red Hat Developer Hub e por um GitLab, que este ambiente de
-workshop não instala. O que você vai ver é o que acontece nele, com os
-arquivos reais do template que o percorre.
+**Esta parte é leitura, e não há nada a executar.** Ela antecipa o que você
+vai fazer na parte xref:m5-02-produto.adoc[{p-produto}]: o formulário do Red
+Hat Developer Hub e o repositório que ele gera, com os arquivos reais do
+template. Vale ler antes de abrir o portal -- lá o formulário aparece inteiro
+de uma vez, e aqui ele vem explicado campo a campo.
 endif::[]
 ifdef::foco_rhcl[]
 **Esta parte é leitura, e não há nada a executar.** O caminho pavimentado
-começa no Red Hat Developer Hub, que este ambiente não instala. O GitLab e o
-Argo CD que vêm depois dele são os que você usou nesta fase. O que você vai
-ver é o que acontece no portal, com os arquivos reais do template que o
-percorre.
+começa no Red Hat Developer Hub; o GitLab e o Argo CD que vêm depois dele são
+os que você usou nesta fase. Esta leitura antecipa o que a parte
+xref:m5-02-produto.adoc[{p-produto}] faz com as próprias mãos: o formulário e
+o repositório que ele gera, com os arquivos reais do template.
 endif::[]
 ====
 
@@ -182,8 +183,8 @@ negrito). O resto já vem preenchido com a escolha da plataforma.
 |===
 
 Uma quinta seção, *Service Mesh*, gera mais quatro arquivos; esta sessão não
-o tem, e a leitura xref:papel-ossm.adoc[{p-papel-ossm}o papel do Service Mesh]
-diz o que ela faria.
+o pratica, e a leitura xref:papel-ossm.adoc[{p-papel-ossm}o papel do Service
+Mesh] diz o que ela faz. Na parte {p-produto} você deixa os defaults dela.
 endif::[]
 
 == O que acontece ao clicar em Create
@@ -365,9 +366,10 @@ spec:
 <3> **Quem pode chamar**, pela identidade de serviço: a conta de serviço do
     Gateway (`ns/<projeto>/sa/<conta>`), e nenhuma outra.
 
-É um objeto do Service Mesh, e quem o aplica é o proxy ao lado de cada pod
--- esta sessão não o tem. O template o gera do mesmo jeito: a decisão fica
-escrita no repositório, para o dia em que o proxy existir.
+É um objeto do Service Mesh, e quem o aplica é o proxy ao lado de cada pod.
+O template o gera junto com o resto: a decisão fica escrita no repositório
+desde o primeiro commit, e vale no seu cluster assim que o Argo CD a aplica
+-- é o que a parte {p-produto} faz.
 ====
 
 Uma linha no formulário, e o serviço nasce aceitando chamada de **uma**
@@ -469,24 +471,34 @@ endif::[]
 == Onde isto vira prática
 
 ifndef::foco_rhcl[]
-Percorrer o caminho pavimentado com as próprias mãos -- criar o produto,
-assinar como cliente e publicar uma segunda versão, tudo por merge request --
-pede o Developer Hub e um GitLab no ambiente, e é assunto do
-xref:m5-00-intro.adoc[{m5}], que está a caminho. A página dele descreve o
-que vai cobrir.
+Nas partes seguintes deste módulo, no seu cluster -- o Developer Hub, o GitLab
+e o Argo CD estão de pé nele. Três exercícios, um template cada, e uma volta
+pelo catálogo:
+
+* xref:m5-02-produto.adoc[{p-produto} A API nasce pronta] -- o formulário
+  acima, e o Argo CD adotando o repositório que ele cria;
+* xref:m5-03-assinatura.adoc[{p-assinatura} Assinar é um merge request] -- um
+  consumidor pede uma chave por merge request no repositório da API;
+* xref:m5-04-v2.adoc[{p-v2} A v2 ao lado da v1] -- a segunda versão sobe ao
+  lado da primeira, com o peso declarado num merge request;
+* xref:m5-05-portal.adoc[{p-portal} O catálogo sabe o que existe] -- tudo isso
+  no Developer Hub, inclusive o que ninguém cadastrou.
 endif::[]
 ifdef::foco_rhcl[]
-Percorrer este caminho com as próprias mãos pede o Developer Hub no ambiente,
-e está em preparação (o que ele é, e o que não é, está na leitura
-xref:papel-rhdh.adoc[{p-papel-rhdh}o papel do Developer Hub]). Três
-exercícios, cada um com um template:
+Nas partes seguintes desta fase, no seu cluster -- o Developer Hub está de pé
+nele, ao lado do GitLab e do Argo CD que você já usou (o que ele é, e o que
+não é, está na leitura xref:papel-rhdh.adoc[{p-papel-rhdh}o papel do Developer
+Hub]). Três exercícios, um template cada, e uma volta pelo catálogo:
 
-* **criar o produto** -- o formulário acima, e o Argo CD adotando o
-  repositório que ele cria;
-* **assinar a API** -- um consumidor pede uma chave por merge request no
-  repositório da API, e a aprovação acontece no portal;
-* **publicar uma v2** -- a segunda versão sobe ao lado da primeira, declarada
-  num merge request, como a parte {p-versoes}fez à mão.
+* xref:m5-02-produto.adoc[{p-produto} A API nasce pronta] -- o formulário
+  acima, e o Argo CD adotando o repositório que ele cria;
+* xref:m5-03-assinatura.adoc[{p-assinatura} Assinar é um merge request] -- um
+  consumidor pede uma chave por merge request no repositório da API;
+* xref:m5-04-v2.adoc[{p-v2} A v2 ao lado da v1] -- a segunda versão sobe ao
+  lado da primeira, declarada num merge request, como a parte {p-versoes}fez
+  à mão pela borda;
+* xref:m5-05-portal.adoc[{p-portal} O catálogo sabe o que existe] -- tudo isso
+  no Developer Hub, inclusive o que ninguém cadastrou.
 endif::[]
 
 Os templates fazem parte do material deste workshop, em `rhdh/templates/`.

@@ -1,99 +1,127 @@
 include::partial$numeros.adoc[]
 ifndef::foco_rhcl[]
-= Módulo 5 — O caminho pavimentado (em breve)
-:navtitle: Módulo 5 — Em breve
+= Módulo 5 — O caminho pavimentado
+:navtitle: Módulo 5 — Introdução
 endif::[]
 ifdef::foco_rhcl[]
-= O caminho pavimentado (em breve)
+= O caminho pavimentado
 :navtitle: O caminho pavimentado: a proposta
 endif::[]
 
-**Em breve · proposta de conteúdo, sujeita a mudança**
+**Introdução · ~3 min de leitura · o módulo inteiro leva ~60 min**
 
 **Produtos protagonistas:** Red Hat Developer Hub e OpenShift GitOps -- com o
 Connectivity Link e o Service Mesh por baixo.
-
-[NOTE]
-====
-Este módulo ainda não existe neste ambiente: ele pede o Developer Hub e um
-GitLab instalados, que o workshop de hoje não sobe. Esta página descreve o que
-ele vai cobrir. A xref:m5-01-colheita.adoc[parte {p-colheita}] é a leitura que o
-antecipa.
-====
 
 == A ideia
 
 ifndef::foco_rhcl[]
 Os Módulos 1 a 4 mostram **o que** a plataforma governa: a borda, o tráfego
 entre serviços, o que se observa e o que atravessa clusters. Em todos eles a
-configuração é aplicada por comando.
+configuração é aplicada por comando -- e cada arquivo foi escrito por alguém
+que sabia que ele precisava existir.
 endif::[]
 ifdef::foco_rhcl[]
 As fases anteriores mostram **o que** a plataforma governa na borda, e a fase 5
-leva a configuração para um repositório. Em todas elas alguém ainda escreve os
-arquivos.
+leva a configuração para um repositório, com revisão e esteira. Em todas elas
+alguém ainda escreve os arquivos -- e sabe que eles precisam existir.
 endif::[]
 
-O {m5} mostra **como uma equipe chega lá sem comando nenhum**. Um
-formulário no portal vira um repositório; o repositório vira o estado do
-cluster; e cada mudança depois disso é um merge request que alguém revisa.
+O {m5} mostra **como uma equipe chega lá sem comando nenhum**. Um formulário
+no Developer Hub vira um repositório; o repositório vira o estado do cluster,
+pelo Argo CD; e cada mudança depois disso é um merge request que alguém
+revisa. O ponto não é digitar menos: é que um serviço novo **não consegue
+nascer** sem rota no Gateway, policy de acesso, plano comercial, fronteira
+leste-oeste e registro no catálogo -- porque o formulário não oferece a
+alternativa.
 
-A parte {p-colheita} mostra esse caminho no papel. Aqui você o percorre.
+A leitura {p-colheita} mostra esse caminho no papel, com os arquivos reais do
+template. As partes seguintes o percorrem no seu ambiente.
 
 == O que você vai conseguir fazer
 
-* publicar uma API completa -- namespace no Service Mesh, policies de borda,
-  plano comercial e fronteira leste-oeste -- preenchendo três campos;
-* pedir acesso a uma API como consumidor, por merge request, e ver a aprovação
-  acontecer no portal;
-* publicar a segunda versão de um serviço com canário declarado, sem tocar no
-  cluster;
-* acompanhar a imagem de um serviço da pipeline até a assinatura, e saber o
-  que barra uma imagem sem procedência;
-* responder "quem mudou isto, quando e com autorização de quem" olhando o
-  histórico do repositório.
+* publicar uma API completa preenchendo um formulário, e vê-la responder no
+  Gateway `prod-web`, com `AuthPolicy` e `PlanPolicy`, sem rodar `oc apply`;
+* pedir acesso a essa API como consumidor, por merge request, e ver a chave
+  passar a funcionar -- e aparecer por plano na métrica -- depois do merge;
+* publicar a segunda versão do serviço ao lado da primeira, com a fração de
+  tráfego declarada num merge request, e voltar atrás revertendo o merge;
+* encontrar tudo isso no catálogo do Developer Hub: a API, o produto, as chaves
+  e as policies -- inclusive as que ninguém cadastrou.
 
-== As partes propostas
+== Antes de começar
 
-[cols="1,3,2",options="header"]
+ifndef::foco_rhcl[]
+* **A parte {p-exposta}**, do Módulo 1. É o contraste inteiro deste módulo:
+  sem ter aplicado os {n-exposta} arquivos à mão, o formulário parece só
+  conveniente.
+* **A leitura {p-colheita}**, logo abaixo: oito minutos, e você já conhece o
+  formulário e o repositório antes de abri-los.
+* **Acesso ao Developer Hub e ao GitLab** deste ambiente: os endereços e os
+  logins estão em xref:acessos.adoc[Seus acessos].
+endif::[]
+ifdef::foco_rhcl[]
+* **A parte {p-exposta}** (o contraste) e as partes {p-fonte}a {p-desvio}desta
+  fase (o caminho que o formulário alimenta).
+* **A leitura {p-colheita}**: oito minutos, e você já conhece o formulário e o
+  repositório antes de abri-los.
+* **Acesso ao Developer Hub e ao GitLab** deste ambiente: os endereços e os
+  logins estão em xref:acessos.adoc[Seus acessos].
+endif::[]
+
+== A ordem
+
+As partes são sequenciais: cada uma usa o que a anterior criou.
+
+[cols="1,3,1",options="header"]
 |===
-| parte | o que acontece | o que fica provado
+| parte | o que acontece | tempo
 
-| Adotar uma aplicação
-| uma aplicação que já roda no cluster entra no portal: ganha repositório,
-  entrada no catálogo e passa a ser aplicada pelo Argo
-| não há passo de deploy -- o git é a origem, o cluster é a consequência
+| xref:m5-01-colheita.adoc[{p-colheita} Leitura]
+| o formulário e o repositório que ele gera, campo a campo, antes de abrir o
+  portal
+| ~8 min
 
-| A API como produto
-| a mesma API da parte {p-exposta}, criada pelo template: três decisões no
-  formulário, vinte e três arquivos no repositório
-| um serviço não consegue nascer sem mTLS, plano e fronteira leste-oeste
+| xref:m5-02-produto.adoc[{p-produto} A API nasce pronta]
+| template **1. API como produto**: o repositório nasce em `rhcl/apis`, o
+  Argo CD o adota e a API responde `401` no `prod-web` -- fechada, com plano,
+  sem ninguém aplicar nada
+| ~20 min, parte deles esperando
 
-| Assinar uma API
-| o outro lado: um consumidor pede uma chave abrindo um merge request no
-  repositório da API, e a aprovação acontece no portal
-| acesso a uma API passa a ter pedido, aprovador e histórico
+| xref:m5-03-assinatura.adoc[{p-assinatura} Assinar é um merge request]
+| template **2. Assinar uma API**: um consumidor pede a chave; o pedido é um
+  merge request no repositório da API; depois do merge a chave funciona e a
+  chamada aparece por plano
+| ~15 min
 
-| Publicar uma v2
-| a segunda versão sobe ao lado da primeira, com uma fração do tráfego
-  declarada num merge request
-| o canário do {m2} deixa de ser um comando e vira uma mudança revisada
+| xref:m5-04-v2.adoc[{p-v2} A v2 ao lado da v1]
+| template **3. Publicar uma v2**: a segunda versão sobe com uma fração do
+  tráfego declarada; voltar atrás é reverter o merge
+| ~15 min
 
-| A imagem tem procedência
-| o serviço nasce com pipeline própria: portão de qualidade, varredura e
-  assinatura registrada
-| a cadeia de suprimento faz parte do caminho, não é um passo à parte
-
-| Operar pelo portal
-| o estado das policies, dos planos e do consumo, visto de dentro do
-  Developer Hub
-| o desenvolvedor acompanha a própria API sem precisar de acesso ao cluster
+| xref:m5-05-portal.adoc[{p-portal} O catálogo sabe o que existe]
+| a API, o produto, as chaves e as policies no Developer Hub -- e de onde cada
+  entidade veio
+| ~8 min
 |===
 
-== O que este módulo pede do ambiente
+== O que este módulo usa do ambiente
 
-Developer Hub, um GitLab e o OpenShift GitOps observando os repositórios que
-os templates criam. É mais do que os outros módulos pedem, e é por isso que
-ele vem separado.
+O Developer Hub com os templates do golden path, o GitLab do cluster (o grupo
+`rhcl/apis` nasce **vazio** -- é o template que o povoa) e o OpenShift GitOps
+com um `ApplicationSet` que observa esse grupo. Tudo isso já está de pé no seu
+cluster; nada precisa ser instalado.
 
-Os seis templates já existem, em `rhdh/templates/`, no material deste workshop.
+[NOTE]
+====
+Há mais templates em *Create* do que os três deste módulo. Os que trazem
+*"com cadeia"* no nome acrescentam a cadeia de suprimento (portão de
+qualidade, varredura e assinatura da imagem) e dependem de componentes que o
+seu ambiente só tem se foram pedidos -- são opcionais e ficam fora deste
+roteiro. O template *Adotar uma amostra* é material de apoio das amostras do
+Service Mesh.
+====
+
+Os templates fazem parte do material deste workshop, em `rhdh/templates/`, no
+seu terminal: cada um é um `template.yaml` e uma pasta `skeleton/` com os
+arquivos que ele gera.

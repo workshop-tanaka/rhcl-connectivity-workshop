@@ -169,7 +169,52 @@ saídas que o autor não podia rodar foram conferidas no 27zfm e corrigidas.
 
 ### 3.3 Módulo 5 — Developer Hub, o caminho pavimentado (de "em breve" para prático)
 
-(preenchido ao fim do dia)
+O cluster dedicado tem Developer Hub, GitLab semeado e o ApplicationSet; o
+módulo passa da leitura 5.1 para quatro partes práticas que percorrem os
+três templates da jornada de uma API. Tudo vem de `rhdh/templates/*/template.yaml`
+e dos skeletons, do `applicationset-golden-path.template.yaml`, do
+`gitlab-seed.sh` e do RUNBOOK (Ato 6). Total estimado: ~60 min.
+
+- [ ] **3.3.1 m5-00-intro** — módulo vivo: a ideia (formulário → repositório
+  → Argo → cluster), pré-requisitos, tabela com ordem e tempos, o que usa do
+  ambiente, e a nota de que os templates "com cadeia" ficam fora (cadeia
+  opcional).
+- [ ] **3.3.2 m5-01 (leitura)** — só as ressalvas "este ambiente não tem"
+  trocadas; "Onde isto vira prática" lista as partes novas.
+- [ ] **3.3.3 m5-02 "A API nasce pronta"** (~20 min) — template 1 campo a
+  campo com os rótulos do `template.yaml` (API `reservas`, domínio
+  `{cluster_domain}`, três tiers, leitura **defensiva** com a explicação do
+  fail-open), o clone do repositório gerado, o Argo até Synced, `oc wait`
+  Enforced nas policies, o 401 e o `verify.sh`.
+- [ ] **3.3.4 m5-03 "Assinar é um merge request"** (~15 min) — template 2
+  para `globex-travel` no plano `free`; o MR e o arquivo `consumers/...`
+  anotado; `oc get apikey` com a condição `Pending`/`AwaitingApproval`
+  (conferida no 27zfm); `200 200 200 429 429 429`; a aprovação no console
+  como passo opcional; a métrica por plano no Grafana.
+- [ ] **3.3.5 m5-04 "A v2 ao lado da v1"** (~15 min) — template 3 com peso
+  25; o MR com os três arquivos; pesos 75/25 no VirtualService; a proporção
+  nos contadores do `istio-proxy`; o Kiali; voltar atrás é o *Revert* do MR.
+- [ ] **3.3.6 m5-05 "O catálogo sabe o que existe"** (~8 min, só lê) — o
+  Component, as duas entidades API, a policy curada versus a descoberta
+  (rótulo `rhcl.demo/origem`), a entrada do Connectivity Link no portal e o
+  deep-link; limpeza opcional na ordem certa (GitLab antes do Argo).
+- [ ] **3.3.7 papel-rhdh** — dois ramos por sessão; "Onde praticar" lista as
+  partes.
+- [ ] **3.3.8 nav.adoc e numeros.adoc** — ".O caminho pavimentado" com as
+  cinco partes; `:p-produto:` a `:p-portal:` (5.2 a 5.5 na completa, 5.6 a
+  5.9 na sessão de Connectivity Link).
+- [ ] **3.3.9 Decisões tomadas pela frente, a confirmar:** (a) descoberta
+  pelo **subgrupo** `rhcl/apis`, não pelo topic (conferido no ApplicationSet;
+  três docs da demo diziam topic e foram corrigidos); (b) nome único
+  `reservas`; (c) consumidor `globex-travel` no `free`, para o 429 provar o
+  plano; (d) honestidade: a chave funciona no merge, antes da aprovação no
+  console, e a aprovação "fecha o registro".
+- [ ] **3.3.10 A conferir no cluster, antes da primeira turma:** o papel do
+  login do participante em `rhcl/apis` (plat-eng é Maintainer; o admin do
+  console não foi conferido), as saídas do `verify.sh` e do `awk` dos
+  contadores, o namespace do APIKeyApproval do produto novo, e o rótulo do
+  campo de destino do template 1, que ainda diz "Destino no GitHub" no
+  `template.yaml` (corrigir na demo ou escrever como aparece).
 
 ## 4. Recomendações que ficam para a próxima onda
 

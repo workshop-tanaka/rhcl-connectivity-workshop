@@ -1,0 +1,316 @@
+include::partial$numeros.adoc[]
+= {p-assinatura} Assinar é um merge request
+:navtitle: {p-assinatura} Assinar é um merge request
+:page-trilhas: Avançado · Desenvolvedor
+
+**Prática · ~15 min · muda estado**
+
+include::partial$trilha.adoc[]
+
+[WARNING.antes]
+====
+**Antes:** a parte xref:m5-02-produto.adoc[{p-produto}], que criou a API
+`reservas`. Esta parte abre um merge request **no repositório dela**. Se você
+deu outro nome ao serviço, troque `reservas` nos comandos.
+====
+
+A API existe e responde `401` a todo mundo. Falta o outro lado do produto: um
+consumidor que pede acesso. Na parte {p-planos} as chaves já existiam, criadas
+pela plataforma; aqui a chave nasce de um **pedido**, e o pedido é um merge
+request -- com autor, texto, revisor e data.
+
+== O que você vai ver
+
+include::partial$diagrama.adoc[]
+
+[mermaid]
+....
+flowchart LR
+  F["Create no Developer Hub<br/>template 2"] -->|"merge request"| MR["consumers/globex-travel-free.yaml<br/>no repositório da API"]
+  MR -->|"merge"| A["Argo CD aplica:<br/>APIKey + Secret em kuadrant-system"]
+  A --> K["a chave funciona:<br/>200 200 200 429"]
+  A -.->|"opcional"| P["API Key Approvals<br/>no console"]
+....
+
+O consumidor é `globex-travel`, um dos três parceiros da história. O plano é o
+`free`: o `429` na quarta chamada é a prova de que a chave nasceu **com** plano.
+
+== Passo 1 -- como está hoje
+
+[source,bash,role="execute",subs="attributes+"]
+----
+curl -s -o /dev/null -w 'sem chave: %{http_code}\n' https://reservas.{cluster_domain}/
+oc get apiproduct reservas -n reservas -o jsonpath='planos publicados: {.status.discoveredPlans[*].tier}{"\n"}'
+----
+
+[source,text]
+----
+sem chave: 401
+planos publicados: gold silver free unclassified
+----
+
+**O que isso diz:** a rota pede chave, e o produto já publicou os planos que
+descobriu na `PlanPolicy`. É dessa lista que o pedido tem de escolher: um
+plano que não exista deixaria o pedido preso sem explicação óbvia.
+
+== Passo 2 -- o pedido, no Developer Hub
+
+Em **Create**, escolha **2. Assinar uma API — pedido de chave por pull
+request**.
+
+[cols="1,2,3",options="header"]
+|===
+| seção | campo | o que colocar
+
+.3+| **Qual API**
+| *Nome do APIProduct*
+| `reservas`
+
+| *Namespace do APIProduct*
+| `reservas`
+
+| *Repositorio da API*
+| o projeto que a parte {p-produto} criou: owner `rhcl/apis`, repositório
+  `reservas` -- é onde o merge request vai ser aberto
+
+.4+| **Quem esta pedindo**
+| *Consumidor*
+| `globex-travel`
+
+| *E-mail de contato*
+| qualquer endereço
+
+| *Plano*
+| `free`
+
+| *Caso de uso*
+| uma frase: é o que quem aprova lê antes de decidir
+|===
+
+Clique em **Review** e **Create**. O template não cria repositório nenhum:
+ele abre um **merge request** no repositório da API, e devolve o link.
+
+.Opcional: pedir com a identidade do consumidor
+[%collapsible]
+====
+ifeval::["{senha_persona}" != ""]
+O autor do merge request é quem está logado no Developer Hub. Para o pedido
+sair assinado pelo parceiro -- e não por quem opera a plataforma --, saia do
+portal e entre de novo como `globex-travel` (a mesma senha das outras personas,
+`{senha_persona}`; a lista está em xref:acessos.adoc[Seus acessos]). Preencha o
+formulário como acima. Na hora de aceitar o merge request, volte ao GitLab como
+`{usuario_persona}`: `globex-travel` é *Developer* em `rhcl/apis` e **não tem o
+botão Merge**. Quem pede não é quem aprova -- e os dois nomes ficam no
+histórico.
+endif::[]
+ifeval::["{senha_persona}" == ""]
+O autor do merge request é quem está logado no Developer Hub. Num ambiente com
+as personas dos parceiros habilitadas, o pedido sai assinado por `globex-travel`
+(*Developer* em `rhcl/apis`, sem o botão Merge) e o aceite, por quem opera a
+plataforma. Neste ambiente os dois são você; o histórico ainda guarda autor,
+revisor e data.
+endif::[]
+====
+
+== Passo 3 -- o merge request
+
+ifdef::repo_apis[]
+ifeval::["{repo_apis}" != ""]
+Abra {repo_apis}/reservas/-/merge_requests[os merge requests de `rhcl/apis/reservas`^]
+(abre em aba nova).
+endif::[]
+endif::[]
+O merge request chama-se **assinatura: globex-travel no plano free**, vem do
+branch `subscription-globex-travel-free` e está atribuído a `plat-eng`, o dono
+da plataforma no GitLab deste ambiente. Na aba **Changes** há **um arquivo
+novo**, `consumers/globex-travel-free.yaml`, com dois objetos:
+
+[source,yaml]
+----
+kind: APIKey                                   # <1>
+metadata:
+  name: globex-travel-reservas-free
+  namespace: kuadrant-system                   # <2>
+spec:
+  apiProductRef: {name: reservas, namespace: reservas}
+  planTier: free                               # <3>
+  useCase: ...
+  requestedBy: {userId: globex-travel, email: ...}
+  secretRef: {name: apikey-globex-travel-reservas}
+---
+kind: Secret                                   # <4>
+metadata:
+  name: apikey-globex-travel-reservas
+  namespace: kuadrant-system
+  labels:
+    app: partner
+    devportal.kuadrant.io/apiproduct: reservas # <5>
+    kuadrant.io/plan-id: free                  # <6>
+    authorino.kuadrant.io/managed-by: authorino
+stringData:
+  api_key: free-globex-travel-reservas
+----
+
+<1> **O pedido**, como objeto do Connectivity Link: quem pede, para qual
+    produto, em qual plano e por quê.
+<2> **`kuadrant-system`, não `reservas`.** A `AuthPolicy` da rota procura as
+    chaves no namespace do Authorino (`allNamespaces: false`), e o `APIKey`
+    precisa morar junto do `Secret` que referencia.
+<3> **O plano**, escolhido da lista que o passo 1 mostrou.
+<4> **A chave em si.** O arquivo a traz escrita, de propósito: é ambiente de
+    demonstração, e o valor existe para ser lido na tela. Num ambiente real
+    este objeto seria um `ExternalSecret`, e o valor ficaria fora do git.
+<5> **Os dois rótulos que a `AuthPolicy` seleciona** -- o grupo e o produto. A
+    chave vale para `reservas` e para nenhuma outra API.
+<6> **O rótulo do plano**, que a `PlanPolicy` lê. Sem ele a chave não teria
+    plano; com a leitura defensiva, cairia no catch-all em vez de passar sem
+    limite.
+
+Leia o corpo do merge request também: o caso de uso e o contato que o
+formulário pediu estão lá. É o que quem aprova lê antes de decidir -- e é
+isso que o botão **Merge** aceita. Clique nele.
+
+**O que isso diz:** o acesso a uma API passou a ter pedido, aprovador e
+histórico. Quem quiser saber, daqui a um ano, por que `globex-travel` tem uma
+chave `free` em `reservas`, abre este merge request.
+
+== Passo 4 -- o Argo CD aplica o pedido
+
+O Argo CD não reage ao merge na hora: a `Application` existente é atualizada
+por um ciclo próprio, que pode levar alguns minutos. O primeiro comando pede
+uma atualização agora; o segundo espera o `Secret` chegar (saia com `Ctrl-C`
+se passar de dois minutos).
+
+[source,bash,role="execute"]
+----
+oc annotate application reservas -n openshift-gitops argocd.argoproj.io/refresh=hard --overwrite
+until oc get secret apikey-globex-travel-reservas -n kuadrant-system >/dev/null 2>&1; do printf .; sleep 5; done; echo
+oc get apikey -n kuadrant-system -l devportal.kuadrant.io/apiproduct=reservas -o jsonpath='{range .items[*]}{.metadata.name}{"  "}{range .status.conditions[*]}{.type}={.status} ({.reason}) {end}{"\n"}{end}'
+----
+
+[source,text]
+----
+application.argoproj.io/reservas annotated
+....
+globex-travel-reservas-free  Pending=True (AwaitingApproval) ...
+----
+
+**O que isso diz:** o pedido está no cluster, `Pending`: o produto foi
+publicado com emissão de chave **manual**, e a aprovação formal acontece no
+console (passo 6). A forma exata das condições varia com a versão; o que
+importa é o `AwaitingApproval`.
+
+== Passo 5 -- a chave funciona, e tem plano
+
+O `Secret` chegou junto com o pedido, e ele já carrega os rótulos que a
+`AuthPolicy` e a `PlanPolicy` procuram. Seis chamadas seguidas:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+CHAVE=$(oc get secret apikey-globex-travel-reservas -n kuadrant-system -o jsonpath='{.data.api_key}' | base64 -d)
+for i in 1 2 3 4 5 6; do curl -s -o /dev/null -w '%{http_code} ' -H "Authorization: APIKEY $CHAVE" "https://reservas.{cluster_domain}/"; done; echo
+----
+
+[source,text]
+----
+200 200 200 429 429 429
+----
+
+**O que isso diz:** três passam e a quarta é cortada -- o plano `free` da
+`PlanPolicy` que o template gerou (3 a cada 10 s, como na parte {p-planos}).
+A chave nasceu classificada. Se vierem seis `200`, a chave acabou de ser
+indexada; espere dez segundos e repita.
+
+[NOTE]
+====
+**O merge já colocou a chave no cluster.** O pedido (`APIKey`) e a credencial
+(`Secret`) vieram no mesmo arquivo, e o Authorino aceita a credencial assim
+que ela existe com os rótulos certos. A aprovação do passo 6 fecha o registro
+do pedido no Connectivity Link; não é ela que "liga" a chave. É uma escolha
+deste golden path -- o contrato vale quando quem opera a plataforma aceita o
+merge request.
+====
+
+== Passo 6 -- aprovar no console (opcional)
+
+ifeval::["{openshift_console_url}" != ""]
+No menu da console, **Connectivity Link → API Key Approvals**
+({openshift_console_url}/kuadrant/apikey-approvals/ns/reservas[abrir no projeto `reservas`^],
+em aba nova):
+endif::[]
+ifeval::["{openshift_console_url}" == ""]
+No menu da console do OpenShift, **Connectivity Link → API Key Approvals**:
+endif::[]
+o pedido de `globex-travel` está na fila, com o caso de uso que você escreveu.
+Aprove-o.
+
+Ao aprovar, o controlador do Connectivity Link cunha um **segundo** `Secret`
+para este pedido, com o plano gravado em **anotação**
+(`secret.kuadrant.io/plan-id`), não em rótulo. É exatamente o caso que a
+leitura **defensiva** do plano prevê -- e o motivo de o formulário da parte
+{p-produto} recomendá-la: com a leitura simples, essa chave passaria sem
+limite nenhum.
+
+[source,bash,role="execute"]
+----
+oc get secret -n kuadrant-system -l devportal.kuadrant.io/apiproduct=reservas -o custom-columns='NAME:.metadata.name,PLAN-LABEL:.metadata.labels.kuadrant\.io/plan-id,PLAN-ANNOTATION:.metadata.annotations.secret\.kuadrant\.io/plan-id'
+----
+
+[source,text]
+----
+NAME                                    PLAN-LABEL   PLAN-ANNOTATION
+apikey-globex-travel-reservas           free         <none>
+devportal-...                           <none>       free
+----
+
+**O que isso diz:** dois emissores, dois lugares para o plano. A `PlanPolicy`
+gerada lê os dois.
+
+== Passo 7 -- a chamada aparece por plano
+
+As chamadas do passo 5 já estão nos contadores do Limitador, com o rótulo
+`plan`, como na parte {p-negocio}. O `grep` deixa só as séries da API nova:
+
+[source,bash,role="execute"]
+----
+bash scripts/traffic.sh metrics | grep 'vhost="reservas\.'
+----
+
+[source,text]
+----
+  authorized_calls{plan="free",vhost="reservas.apps...",...} 3
+  limited_calls{plan="free",vhost="reservas.apps...",...} 3
+----
+
+**O que isso diz:** a API nasceu há vinte minutos e já aparece quebrada por
+plano, sem que ninguém tenha configurado telemetria para ela -- a
+`TelemetryPolicy` mira o Gateway e vale para toda rota anexada, e o serviço
+nasceu **com** `PlanPolicy`. Uma rota sem plano apareceria com `plan` vazio.
+O mesmo número está em {grafana_url}/d/rhcl-negocio-planos[Planos comerciais^]
+(abre em aba nova), na linha do hostname `reservas`.
+
+== O que isso prova
+
+**Acesso a uma API virou um contrato com autor, aprovador e histórico.** O
+pedido é um arquivo; o aceite é um merge; e a chave que saiu dele nasceu com
+plano -- e portanto com limite -- porque o template não oferece outro jeito de
+nascer. Na parte {p-planos} a chave era um `Secret` que alguém criou; aqui ela
+é a consequência de uma decisão registrada.
+
+== Se algo não bater
+
+* **O `Secret` não chega.** O merge foi aceito? Depois de aceitar, repita o
+  `oc annotate ... refresh=hard`. Se a `Application` reclamar do arquivo, abra
+  `oc get application reservas -n openshift-gitops -o jsonpath='{.status.conditions[*].message}{"\n"}'`.
+* **`401` com a chave.** O Authorino pode não ter reindexado o `Secret` depois
+  de uma mudança na policy; force uma reindexação com
+  `oc label secret apikey-globex-travel-reservas -n kuadrant-system touch- --overwrite`
+  e repita.
+* **`APIKey` em `Failed` (`SecretNotFound`).** O `Secret` do arquivo ainda não
+  foi aplicado -- espere o sync; os dois vêm do mesmo merge.
+* **O pedido fica `Pending` sem aparecer em API Key Approvals.** O plano pedido
+  não existe na `PlanPolicy`; confira o passo 1.
+* O resto: xref:se-algo-nao-responder.adoc[Se algo não responder].
+
+A API tem consumidor. O próximo movimento é do dia 2: a segunda versão,
+xref:m5-04-v2.adoc[parte {p-v2}].

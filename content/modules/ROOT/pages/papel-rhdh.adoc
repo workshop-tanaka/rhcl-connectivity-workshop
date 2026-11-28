@@ -7,9 +7,17 @@ include::partial$numeros.adoc[]
 
 include::partial$trilha.adoc[]
 
+ifdef::foco_ossm,foco_rhsi[]
 Esta sessão não pratica o Red Hat Developer Hub. Esta página diz o que ele
 faz, para você saber onde ele entraria -- e o que **não** pedir ao produto que
 você está vendo.
+endif::[]
+ifndef::foco_ossm,foco_rhsi[]
+O Red Hat Developer Hub é praticado no {m5}: lá você cria uma API pelo
+formulário, assina como consumidor e publica uma v2, tudo por merge request.
+Esta página diz o que ele faz e o que **não** faz, para você saber o que
+esperar dele quando chegar lá -- e o que não pedir a ele.
+endif::[]
 
 == A pergunta que ele responde
 
@@ -61,7 +69,8 @@ quem lembra dela.
 No começo da fase 5. Os arquivos que a esteira aplica foram escritos à mão
 na parte {p-exposta}; com o portal, eles nascem de um formulário -- a leitura
 xref:m5-01-colheita.adoc[{p-colheita}] mostra esse formulário e os arquivos
-reais que ele gera. A jornada de uma API fica em três templates:
+reais que ele gera. A jornada de uma API fica em três templates, que são os
+que estão em *Create* no Developer Hub deste ambiente:
 
 * **criar o produto** -- o repositório novo, com a rota, a policy e o plano,
   que o Argo CD adota;
@@ -82,10 +91,28 @@ reais que ele gera. A jornada de uma API fica em três templates:
 
 == Onde praticar
 
-Percorrer o caminho com as próprias mãos pede o Developer Hub no ambiente, e
-está em preparação. Na versão 1.5 do Connectivity Link o plugin do Developer
-Hub passa a GA (https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/html/release_notes[notas de lançamento da 1.5^]), com os papéis `api-consumer`, `api-owner` e `api-admin`
-no portal; este ambiente está na 1.4. A leitura xref:m5-01-colheita.adoc[{p-colheita}] mostra
-o que acontece no portal, com os arquivos reais do template. A documentação
-do produto está em
+ifdef::foco_ossm,foco_rhsi[]
+Esta sessão não percorre o caminho; a leitura xref:m5-01-colheita.adoc[{p-colheita}]
+mostra o que acontece no portal, com os arquivos reais do template. A sessão
+completa deste workshop o pratica no Módulo 5, com os três templates acima.
+endif::[]
+ifndef::foco_ossm,foco_rhsi[]
+No {m5}, com as próprias mãos e no seu cluster -- o Developer Hub, o GitLab e
+o Argo CD estão de pé nele. Em ordem:
+
+* xref:m5-02-produto.adoc[{p-produto} A API nasce pronta] -- o template 1;
+* xref:m5-03-assinatura.adoc[{p-assinatura} Assinar é um merge request] -- o
+  template 2;
+* xref:m5-04-v2.adoc[{p-v2} A v2 ao lado da v1] -- o template 3;
+* xref:m5-05-portal.adoc[{p-portal} O catálogo sabe o que existe] -- a volta
+  pelo catálogo, inclusive o que ninguém cadastrou.
+
+A leitura xref:m5-01-colheita.adoc[{p-colheita}] antecipa o formulário e os
+arquivos, e vale ler antes.
+endif::[]
+
+Na versão 1.5 do Connectivity Link o plugin do Developer Hub passa a GA
+(https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/html/release_notes[notas de lançamento da 1.5^]),
+com os papéis `api-consumer`, `api-owner` e `api-admin` no portal; este
+ambiente está na 1.4. A documentação do produto está em
 https://docs.redhat.com/en/documentation/red_hat_developer_hub[Red Hat Developer Hub^].
