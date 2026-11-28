@@ -3,7 +3,9 @@ include::partial$numeros.adoc[]
 :navtitle: {p-exposta} De aberta a governada
 :page-trilhas: Básico · Intermediário · Avançado · Desenvolvedor
 
-**Para quem:** Desenvolvedor -- e o Engenheiro de Plataforma, que escreveu o teto. · **10 min** · **muda estado**
+**Prática · 10 min · muda estado; a página diz como desfazer**
+
+**Para quem:** Desenvolvedor -- e o Engenheiro de Plataforma, que escreveu o teto.
 
 include::partial$trilha.adoc[]
 
@@ -517,7 +519,8 @@ ifdef::foco_rhcl[]
 == O que você tem, e o que vem depois
 
 Você aplicou seis arquivos à mão: é o jeito certo de entender cada policy, e
-deixa de ser quando a segunda API chega. A xref:fase-esteira.adoc[fase 5] faz
+deixa de ser quando a segunda API chega. A xref:fase-esteira.adoc[Fase 5 -- Da
+mão para a esteira] faz
 esses arquivos chegarem ao cluster por merge request, e a
 xref:m5-01-colheita.adoc[leitura {p-colheita}] mostra a mesma API nascendo de
 um formulário.
@@ -532,7 +535,7 @@ xref:m1-07-identidade.adoc[parte {p-identidade}].
 endif::[]
 ifdef::foco_rhcl[]
 A API responde, mas só para quem conhece o endereço que o cluster deu a ela.
-A xref:extra-dns.adoc[parte {p-dns}] trata do nome; a
+A xref:extra-dns.adoc[parte {p-dns}O nome também é policy] trata do nome; a
 xref:m1-07-identidade.adoc[parte {p-identidade}], de quem está do outro lado da
 chave.
 

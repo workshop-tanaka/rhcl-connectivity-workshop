@@ -3,16 +3,16 @@ include::partial$numeros.adoc[]
 :navtitle: {p-negocio} Isso vira número
 :page-trilhas: Degustação · Básico · Intermediário · Avançado · Desenvolvedor · Operações
 
-**Para quem:** Negócio (a pergunta é dele) e Operação (quem mantém a cadeia que responde). · **4 min** · **depois da parte {p-planos}**
+**Prática · 4 min · não muda estado**
+
+**Para quem:** Negócio (a pergunta é dele) e Operação (quem mantém a cadeia que responde).
 
 include::partial$trilha.adoc[]
 
 [WARNING.antes]
 ====
-**Antes: a parte {p-planos} (ou o aquecimento) nos últimos 15 min.** Esta parte só lê.
-Sem tráfego com chave, o painel sai vazio e nada avisa -- por isso o script
-consulta o Thanos ao começar e diz quantas chamadas há na janela. Se for zero,
-ele **pergunta** se roda a parte {p-planos} agora e volta.
+**Antes:** a parte {p-planos} nos últimos 15 min -- esta só lê o tráfego que
+ela gera, e o script pergunta se roda a {p-planos} quando não encontra nenhum.
 ====
 
 Até aqui foi código de status. Agora é a pergunta que a área comercial faz.

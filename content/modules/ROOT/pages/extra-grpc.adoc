@@ -3,11 +3,11 @@ include::partial$numeros.adoc[]
 :navtitle: gRPC
 :page-trilhas: Avançado · Desenvolvedor
 
-**Opcional · ~9 min · aplica e remove uma camada no seu ambiente**
-
-include::partial$trilha.adoc[]
+**Prática · ~9 min · aplica e remove uma camada no seu ambiente**
 
 **Para quem:** Desenvolvedor de serviços internos, e Arquitetura.
+
+include::partial$trilha.adoc[]
 
 [NOTE.antes]
 ====

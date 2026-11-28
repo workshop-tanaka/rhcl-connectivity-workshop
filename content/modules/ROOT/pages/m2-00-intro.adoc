@@ -2,9 +2,17 @@ include::partial$numeros.adoc[]
 = Módulo 2 — Service Mesh: a fronteira de dentro
 :navtitle: Módulo 2 — Introdução
 
-**Quatro partes · cerca de 26 minutos**
+**Introdução · ~3 min de leitura · o módulo leva ~26 min, em quatro partes**
 
-**Produto protagonista:** Red Hat OpenShift Service Mesh
+== O problema
+
+O Módulo 1 fechou a **borda**: quem entra, quanto passa, quanto custa. Mas
+uma aplicação real é feita de serviços que se chamam entre si, e uma chave de
+API que abre a porta da rua não diz nada sobre quem pode abrir as portas
+internas. Este módulo é sobre a segunda fronteira, a **leste-oeste**, e o
+produto protagonista é o Red Hat OpenShift Service Mesh. O ambiente já está
+pronto para ela: cada serviço do `travel-agency` roda com um proxy ao lado, e
+os objetos que as partes leem estão aplicados no namespace.
 
 == O que você vai conseguir fazer
 
@@ -17,45 +25,61 @@ include::partial$numeros.adoc[]
 * dizer onde o mTLS começa e onde termina -- inclusive no salto do Gateway até
   o Authorino e o Limitador.
 
-== A ideia que atravessa as quatro partes
+== As partes
 
-O Módulo 1 tratou da **borda**: quem entra, quanto passa, quanto custa. Mas
-uma aplicação real é feita de serviços que se chamam entre si -- e uma chave
-de API que abre a porta da rua não diz nada sobre quem pode abrir as portas
-internas.
+As partes {p-canario}, {p-resiliencia} e {p-canal} partem do estado que a
+{p-leste} estabelece: vale fazê-las na ordem.
 
-Este módulo é sobre essa segunda fronteira, a **leste-oeste**. O ambiente já
-está pronto para ela: a aplicação `travel-agency` roda com um proxy ao lado
-de cada serviço, e os quatro objetos do Service Mesh que as partes leem estão
-aplicados no namespace.
+[cols="3,4,1,2",options="header"]
+|===
+| parte | o que acontece | tempo | muda estado
 
-== O ambiente deste módulo
+| xref:m2-01-leste-oeste.adoc[{p-leste} A borda não é a única fronteira]
+| mTLS provado por um pod sem sidecar, a autorização por identidade de
+  serviço, e a divisão 90/10 do `discounts`
+| 8 min
+| não
 
-Você é administrador do cluster inteiro, e tudo que o módulo pede roda do
-terminal do guia, em `/home/lab-user/rhcl-connectivity-demo`:
+| xref:m2-02-canario.adoc[{p-canario} A promoção ao vivo]
+| a v2 do `discounts` vai de 10 a 100 % do tráfego, com o medidor do Grafana se
+  movendo
+| 3 min
+| sim, e desfaz no fim
 
-* `bash scripts/demo.sh <passo>` executa cada parte, movimento a movimento,
-  com uma pausa antes de cada comando (Enter segue, `p` pula, Ctrl-C sai);
-* `oc` direto, para ler qualquer objeto de `travel-agency`, de
-  `kuadrant-system` ou de `ingress-gateway`;
-* o Kiali, o Grafana e a tela de traces, que abrem sem senha.
+| xref:m2-03-resiliencia.adoc[{p-resiliencia} Circuit breaker]
+| um destino começa a falhar e é ejetado; os dois `503` lado a lado
+| 5 min
+| sim, e desfaz no fim
 
-== O que você precisa antes
+| xref:m2-04-canal.adoc[{p-canal} O salto que o Service Mesh não cobria]
+| o salto do Gateway ao Authorino e ao Limitador, e o mapa de onde o mTLS
+  termina
+| 10 min
+| não
+|===
 
-O Módulo 1. As partes {p-canario}, {p-resiliencia} e {p-canal} partem do
-estado que a parte {p-leste} estabelece, então vale fazê-las na ordem.
+== Antes de começar
 
-== Aviso
+O Módulo 1 -- a parte {p-fechada} basta para saber que a API só responde com
+chave. O Kiali e o Grafana abrem sem senha; os endereços estão em
+xref:acessos.adoc[Seus acessos].
 
-As partes {p-canario} e {p-resiliencia} alteram configuração de tráfego e a
-revertem no fim, inclusive com Ctrl-C. Se mesmo assim algo ficar para trás,
+== O que muda no ambiente
+
+As partes {p-canario} e {p-resiliencia} alteram a configuração de tráfego e
+a revertem no fim, inclusive com Ctrl-C. Se mesmo assim algo ficar para trás,
 este comando devolve o `VirtualService`, a `DestinationRule` e o mTLS ao que
-`base/mesh/` declara (~5 s):
+`base/mesh/` declara (~5 s), e cada passo oferece rodá-lo quando encontra o
+estado fora do lugar:
 
 [source,bash,role="execute"]
 ----
 bash scripts/demo.sh mesh_base
 ----
 
-Cada passo confere esse estado ao começar e, se algo estiver fora, oferece
-rodar o `mesh_base` antes de seguir.
+== Ao fim
+
+Você conhece as duas camadas de governança -- a borda e o leste-oeste -- e
+sabe onde uma termina e a outra começa. O xref:m3-00-intro.adoc[{m3}]
+ensina a observar e diagnosticar as duas: metade dos lugares onde uma chamada
+morre são do Service Mesh.

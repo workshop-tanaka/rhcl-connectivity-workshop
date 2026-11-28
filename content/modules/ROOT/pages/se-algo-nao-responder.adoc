@@ -81,15 +81,31 @@ O GitLab abre como rascunho (*Draft:* no título) o merge request cujo branch
 não traz **nenhum commit** além do `main` -- neste ambiente, os quatro
 merge requests vazios de uma rodada saíram *Draft*, e nenhum dos que tinham
 commit. Acontece quando o commit da mudança não foi para o branch. Na parte
-xref:esteira-mr.adoc[{p-mr}Mudança por merge request], confira:
+xref:esteira-mr.adoc[{p-mr}Mudança por merge request], confira, de dentro do
+clone da esteira:
 
 [source,bash,role="execute"]
 ----
-git log --oneline origin/main..plano-free-6
+cd ~/ambiente && git log --oneline origin/main..plano-silver-20
 ----
 
 Sem nenhuma linha, rode de novo o passo 2 daquela parte e depois o push: o `-f`
 substitui o branch antigo, e o mesmo merge request passa a mostrar a mudança.
+
+== `esteira.sh` diz que este diretório não é o clone, ou que não há esteira
+
+Os comandos da fase 5 rodam de dentro de `~/ambiente`, o clone de
+`rhcl/esteira/ambiente`; no clone da demo, o `scripts/esteira.sh` responde
+`este diretorio nao e o clone do repositorio da esteira -- entre nele`. Volte
+com `cd ~/ambiente`. Se a pasta não existir, o passo 1 da parte
+xref:esteira-fonte.adoc[{p-fonte}O repositório é a fonte] a clona, e o bloco
+*Se o clone pedir usuário e senha* grava a credencial do `app-dev`.
+
+Se a resposta for `este ambiente nao tem esteira (openshift-gitops/esteira-local
+nao existe ...)`, a esteira não foi provisionada neste cluster: é a etapa
+`esteira` do provisionamento (`bash scripts/provision.sh esteira`, no clone da
+demo, como administrador), e leva uns minutos. Avise o time que acompanha a
+sessão, em <<reportar>>.
 
 [[reportar]]
 == Encontrou uma divergência

@@ -3,12 +3,12 @@ include::partial$numeros.adoc[]
 :navtitle: CORS: a API chamada do navegador
 :page-trilhas: Avançado · Desenvolvedor
 
-**~8 min · muda a rota e a policy da API, e desfaz no fim**
-
-include::partial$trilha.adoc[]
+**Prática · ~8 min · muda a rota e a policy da API, e desfaz no fim**
 
 **Para quem:** Desenvolvedor e Plataforma -- quem vai receber o pedido "a nossa
 página web precisa chamar a API direto".
+
+include::partial$trilha.adoc[]
 
 [NOTE.antes]
 ====

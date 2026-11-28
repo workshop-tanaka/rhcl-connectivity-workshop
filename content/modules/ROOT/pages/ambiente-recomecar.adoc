@@ -131,13 +131,17 @@ merge request, na parte xref:esteira-desvio.adoc[{p-desvio}Desvio e reversão].
 Para refazer a fase inteira, os comandos já recriam os branches a partir do
 `main` de agora -- ver xref:fase-esteira.adoc[a abertura da fase].
 
-Se uma edição feita à mão deixou a esteira `OutOfSync` e você quer só voltar ao
-que está no Git, sem merge request:
+Se uma edição feita à mão deixou a esteira `OutOfSync`, de dentro do clone da
+esteira:
 
 [source,bash,role="execute"]
 ----
-bash scripts/esteira.sh estado | tail -4
+cd ~/ambiente && bash scripts/esteira.sh estado | tail -4
 ----
 
-mostra o que divergiu; a parte {p-desvio} explica por que a volta é um commit,
-e não um comando.
+mostra o que divergiu; a parte xref:esteira-desvio.adoc[{p-desvio}Desvio e
+reversão] explica por que a volta é um commit, e não um comando. Os
+merge requests que sobraram abertos (os dos desafios) não mudam nada: feche-os
+no GitLab quando quiser, como `plat-eng`. E o `main` local volta ao do
+GitLab com `cd ~/ambiente && git checkout -q main && git reset -q --hard
+origin/main`.

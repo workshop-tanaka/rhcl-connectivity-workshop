@@ -155,8 +155,8 @@ ifdef::foco_rhcl[]
 **Service Mesh** -- a camada que governa o tráfego leste-oeste, entre os
 serviços. Ao lado de cada pod roda um proxy do Service Mesh, um Envoy que
 intercepta tudo que entra e sai e aplica `AuthorizationPolicy` com base na
-identidade mTLS de quem chama. Na parte {p-negado}, é a estação 5 -- e este
-ambiente não o tem.
+identidade mTLS de quem chama. Na parte {p-negado}, é a estação 5 -- está no
+seu cluster, e esta sessão não o pratica.
 endif::[]
 https://docs.redhat.com/en/documentation/red_hat_openshift_service_mesh/[Documentação do Service Mesh^]
 · https://istio.io/latest/docs/ops/deployment/architecture/[como funciona, no upstream^]
@@ -171,8 +171,10 @@ um entra.
 ifdef::foco_rhcl[]
 [NOTE]
 ====
-**Nenhum dos dois é requisito.** Neste ambiente o Connectivity Link roda sobre o
-Gateway API que o próprio OpenShift traz, sem Service Mesh. A
-xref:leitura-instalacao.adoc[página anterior] mostra como isso foi montado.
+**Nenhum dos dois é requisito do Connectivity Link.** Ele precisa de um provedor
+de Gateway API, e há dois: o do próprio OpenShift e o Service Mesh. Neste
+ambiente o provedor é o Service Mesh, e
+xref:leitura-instalacao.adoc[Como a plataforma foi instalada] mostra como isso
+foi montado -- e o que mudaria com o outro.
 ====
 endif::[]

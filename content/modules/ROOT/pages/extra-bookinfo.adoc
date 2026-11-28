@@ -2,7 +2,7 @@ include::partial$numeros.adoc[]
 = Uma aplicação, duas fronteiras
 :navtitle: Uma aplicação, duas fronteiras
 
-**Opcional · ~6 min · muda estado e desfaz no fim**
+**Prática · ~6 min · muda estado e desfaz no fim**
 
 **Para quem:** Arquitetura e Engenheiro de Plataforma -- quem precisa
 explicar o que o Service Mesh decide, o que o Connectivity Link decide, e por

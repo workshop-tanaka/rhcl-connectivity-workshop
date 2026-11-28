@@ -2,60 +2,42 @@ include::partial$numeros.adoc[]
 ifndef::foco_rhcl[]
 = Módulo 3 — Observar e diagnosticar as duas fronteiras
 :navtitle: Módulo 3 — Introdução
+
+**Introdução · ~3 min de leitura · o módulo leva ~48 min, em oito partes (uma opcional)**
 endif::[]
 ifdef::foco_rhcl[]
 = Fase 6 — Operação: a borda no dia a dia
 :navtitle: O que muda nesta fase
 :page-trilhas: Avançado · Operações
+
+**Introdução · ~3 min de leitura · a fase leva ~48 min, em seis partes (uma opcional)**
+
+**Momento do projeto:** do dia 2 em diante · **Quem faz:** operação, suporte e SRE
 endif::[]
 
 include::partial$trilha.adoc[]
 
-ifndef::foco_rhcl[]
-**Cinco partes e uma opcional · cerca de 33 minutos, mais 10 da {p-auditoria} · duas delas mudam estado**
+== O problema
 
-**Produtos:** Connectivity Link e Service Mesh -- a observabilidade é dos dois
+É o terceiro problema da xref:historia.adoc[história]: quando um parceiro
+reclama, ninguém sabe onde parou. Medir é fácil; **atribuir** é difícil. Um
+gráfico diz que houve erro -- não diz de quem, nem onde, nem por quê. Este
+módulo é sobre a diferença entre os dois, e sobre uma disciplina que vale mais
+que qualquer ferramenta: diagnóstico não é adivinhar onde parou, é
+**descartar** onde não parou.
+ifndef::foco_rhcl[]
+A observabilidade aqui é dos dois produtos, Connectivity Link e Service Mesh,
+porque uma recusa pode nascer em qualquer um deles.
+endif::[]
 
 == O que você vai conseguir fazer
 
+ifndef::foco_rhcl[]
 * ler o caminho de uma requisição salto a salto, sem instrumentar a aplicação;
 * saber o que um contador **não** consegue responder, e quando trocar de
   ferramenta;
-* olhar uma recusa de API e dizer em qual de seis lugares ela parou;
-* prever o que acontece com o tráfego quando um componente da plataforma cai;
-* fazer a plataforma **avisar sobre si mesma** -- inclusive quando o tráfego
-  está perfeito e ninguém reclama.
-
-== A ideia que atravessa as quatro partes
-
-Medir é fácil; **atribuir** é difícil. Um gráfico diz que houve erro. Ele não
-diz de quem, nem onde, nem por quê.
-
-Este módulo é sobre a diferença entre os dois, e sobre uma disciplina que vale
-mais que qualquer ferramenta: diagnóstico não é adivinhar onde parou, é
-**descartar** onde não parou.
-
-== O que você precisa antes
-
-Os Módulos 1 e 2 -- e é por isso que este vem depois deles. A parte {p-negado}
-percorre seis lugares onde uma chamada pode morrer, e dois deles são do Service
-Mesh: sem o Módulo 2, `sidecar` e `AuthorizationPolicy` seriam palavras novas
-no meio de um exercício de diagnóstico.
-
-== Aviso sobre a parte {p-degrada}
-
-Ela corta, de propósito, o caminho do Gateway até um componente da
-plataforma, e o devolve no último passo. As outras três não alteram nada.
 endif::[]
-ifdef::foco_rhcl[]
-
-**Seis partes, a última opcional · cerca de 48 minutos, mais 10 da {p-auditoria} · duas mudam estado e devolvem**
-
-**Momento do projeto:** do dia 2 em diante · **Quem faz:** operação, suporte e SRE
-
-== O que você vai conseguir fazer
-
-* olhar uma recusa de API e dizer em qual lugar da borda ela parou;
+* olhar uma recusa de API e dizer em qual lugar ela parou;
 * ler o trace de uma chamada e dizer quanto cada salto da borda custou --
   inclusive quando ela foi recusada;
 * prever o que acontece com o tráfego quando um componente da plataforma cai;
@@ -65,34 +47,87 @@ ifdef::foco_rhcl[]
   vem com o produto e o que o workshop construiu por cima;
 * responder quem mudou o quê, com a fonte que prova cada resposta.
 
-== A ideia que atravessa as seis partes
+== As partes
 
-Medir é fácil; **atribuir** é difícil. Um gráfico diz que houve erro. Ele não
-diz de quem, nem onde, nem por quê.
+[cols="3,4,1,2",options="header"]
+|===
+| parte | o que acontece | tempo | muda estado
 
-Esta fase é sobre a diferença entre os dois, e sobre uma disciplina que vale
-mais que qualquer ferramenta: diagnóstico não é adivinhar onde parou, é
-**descartar** onde não parou.
+ifndef::foco_rhcl[]
+| xref:m3-01-rastreavel.adoc[{p-rastreavel} O caminho é rastreável]
+| uma requisição seguida salto a salto, pelos proxies, sem tocar no código
+| 3 min
+| não
 
-== O que você precisa antes
+| xref:m3-02-trace.adoc[{p-trace} O que um contador não responde]
+| o trace responde o que a métrica não consegue: o custo da policy em cada
+  salto
+| 4 min
+| não
 
+endif::[]
+| xref:m3-03-negado.adoc[{p-negado} Onde a requisição morreu]
+| as estações onde uma chamada pode morrer, e o método de apostar antes de
+  rodar
+| 12 min
+| não
+
+| xref:m3-08-tempo.adoc[{p-tempo-borda} Onde a requisição gastou o tempo]
+| o trace de uma chamada aceita e de duas recusadas, salto a salto na borda
+| 10 min
+| não
+
+| xref:m3-04-degrada.adoc[{p-degrada} Quando a policy cai]
+| o caminho do Gateway até o Limitador e o Authorino é cortado de propósito, e
+  devolvido no último passo
+| 6 min
+| sim, e desfaz no fim
+
+| xref:m3-05-alerta.adoc[{p-alerta} O alerta]
+| três regras de alerta aplicadas e removidas: a plataforma avisa com o
+  tráfego verde
+| 10 min
+| sim, e desfaz no fim
+
+| xref:m3-07-observar.adoc[{p-observar} Observar: simular e ver no painel]
+| uma situação conhecida, vista nos painéis de fábrica e nos do workshop
+| 12 min
+| só gera tráfego
+
+| xref:m3-06-auditoria.adoc[{p-auditoria} Quatro perguntas, quatro fontes]
+  (opcional)
+| quem mudou o quê, com a fonte de cada resposta; cria uma chave descartável e
+  a revoga
+| 10 min
+| sim, e desfaz no fim
+|===
+
+== Antes de começar
+
+ifndef::foco_rhcl[]
+Os Módulos 1 e 2. A parte {p-negado} percorre seis lugares onde uma chamada
+pode morrer, e dois deles são do Service Mesh: sem o Módulo 2, `sidecar` e
+`AuthorizationPolicy` seriam palavras novas no meio de um exercício de
+diagnóstico.
+endif::[]
+ifdef::foco_rhcl[]
 As fases 2 a 4. A parte {p-negado} percorre os lugares onde uma chamada pode
 morrer, e cada um deles é uma decisão que você já tomou: a borda fechada, a
 credencial, o plano.
 
 [NOTE]
 ====
-**O Service Mesh está no seu cluster, e esta sessão não o pratica.** Com
-ele, o diagnóstico ganha lugares a mais, do lado de dentro -- a estação 5 da
+**O Service Mesh está no seu cluster, e esta sessão não o pratica.** Com ele,
+o diagnóstico ganha lugares a mais, do lado de dentro -- a estação 5 da
 {p-negado} é um deles -- e uma ferramenta nova: seguir a requisição salto a
 salto. A xref:papel-ossm.adoc[leitura sobre o papel dele] diz o que ele faz
 aqui.
 ====
-
-== Aviso sobre a parte {p-degrada}
-
-Ela corta, de propósito, o caminho do Gateway até um componente da
-plataforma, e o devolve no último passo. A parte {p-alerta} também muda estado: aplica as
-regras de alerta e as remove no fim. A {p-negado} e a {p-tempo-borda} não alteram nada, a {p-observar} só gera
-tráfego, e a {p-auditoria} cria uma chave descartável e a revoga.
 endif::[]
+
+== O que muda no ambiente
+
+A {p-degrada} corta o caminho do Gateway até um componente da plataforma e o
+devolve no último passo; a {p-alerta} aplica regras de alerta e as remove no
+fim; a {p-auditoria} cria uma chave descartável e a revoga. As outras só leem
+ou geram tráfego.

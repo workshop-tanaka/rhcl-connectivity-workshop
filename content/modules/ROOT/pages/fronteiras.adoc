@@ -68,43 +68,26 @@ flowchart LR
 |===
 
 ifdef::foco_rhcl[]
-[IMPORTANT]
+[NOTE]
 ====
-**Esta é a sessão de Red Hat Connectivity Link.** O Service Mesh está no
-cluster, por baixo do Gateway -- a xref:leitura-instalacao.adoc[Fase 1] mostra
-como --, mas esta sessão não o pratica. O percurso é o da borda, da plataforma
-instalada à operação. Os outros dois produtos não são praticados; a Fase 7 traz
-uma leitura curta sobre cada um
-(xref:papel-ossm.adoc[{p-papel-ossm}o Service Mesh],
-xref:papel-rhsi.adoc[{p-papel-rhsi}o Service Interconnect]) dizendo o que ele
-resolve e em que ponto desta mesma aplicação entraria. Neste ambiente o banco
-roda dentro do cluster: a terceira fronteira está no desenho porque é parte do
-raciocínio, não porque esteja montada.
+**Esta é a sessão de Connectivity Link:** o percurso é o da borda, da
+plataforma instalada à operação. O Service Mesh está no cluster, por baixo do
+Gateway (xref:leitura-instalacao.adoc[Como a plataforma foi instalada] mostra
+como), mas não é praticado; o banco roda dentro do cluster, e a terceira
+fronteira está no desenho porque é parte do raciocínio. As leituras
+xref:papel-ossm.adoc[{p-papel-ossm}o papel do Service Mesh] e
+xref:papel-rhsi.adoc[{p-papel-rhsi}o papel do Service Interconnect] dizem em
+que ponto desta mesma aplicação cada um entraria.
 ====
 endif::[]
-ifdef::foco_ossm[]
-[IMPORTANT]
+ifndef::foco_rhcl[]
+[NOTE]
 ====
-**Esta é a sessão de Red Hat OpenShift Service Mesh.** O percurso é o do
-tráfego entre os serviços: identidade, autorização, promoção de versão e
-rastreio.
-====
-endif::[]
-ifdef::foco_rhsi[]
-[IMPORTANT]
-====
-**Esta é a sessão de Red Hat Service Interconnect.** O percurso é o do
-xref:m4-00-intro.adoc[{m4}]: a dependência que não roda neste cluster, alcançada
-por uma camada que o pedido traz ligada por padrão e que pode ser desligada.
-====
-endif::[]
-ifndef::foco_rhcl,foco_ossm,foco_rhsi[]
-[IMPORTANT]
-====
-**Esta é a sessão completa.** Os módulos dos três produtos estão no menu, na
-ordem em que uma requisição os atravessa. A terceira fronteira é o assunto do
-xref:m4-00-intro.adoc[{m4}], que depende da camada do Service Interconnect,
-opcional no pedido do ambiente; sem ela, o banco roda dentro do cluster.
+**Neste ambiente os três produtos estão instalados**, e cada fronteira tem o
+seu módulo: a borda é o xref:m1-00-intro.adoc[Módulo 1], o leste-oeste é o
+xref:m2-00-intro.adoc[Módulo 2] e a terceira fronteira é o
+xref:m4-00-intro.adoc[Módulo 4], que depende da camada do Service Interconnect
+-- opcional no pedido do ambiente, e a introdução dele diz como ligá-la.
 ====
 endif::[]
 
@@ -122,41 +105,3 @@ Vale guardar esta sequência, porque ela é o desenho inteiro em quatro linhas:
 
 Uma requisição, três fronteiras, três produtos. E nenhum deles exigiu mudança
 na aplicação.
-
-.Mais detalhes: as quatro sessões deste workshop
-[%collapsible]
-====
-O workshop existe em quatro sessões. Três são dedicadas a um produto, para
-quem veio por ele; a quarta percorre os três juntos. O ambiente que você
-recebeu foi montado para uma delas, e o menu ao lado mostra só o que pertence
-a ela. A primeira seção do menu é a mesma nas quatro, de propósito: cada sessão
-fecha sozinha.
-
-[cols="2,3,3",options="header"]
-|===
-| sessão | a pergunta que ela responde | o que você pratica
-
-| **Connectivity Link**
-| quem pode chamar a minha API, quanto, e como eu provo isso?
-| um projeto de borda do começo ao fim, em fases: a plataforma, a borda, a
-  primeira API, a API como produto, a esteira e a operação
-
-| **Service Mesh**
-| depois que a chamada entrou, quem pode falar com quem lá dentro?
-| o tráfego entre os serviços, e o rastreio de uma requisição salto a salto
-
-| **Service Interconnect**
-| e o que a aplicação precisa e que não roda neste cluster?
-| o {m4}: a dependência fora do cluster, alcançada sem VPN, com a camada
-  opcional do Service Interconnect ligada no pedido
-
-| **Completa**
-| como as três respostas se encaixam numa requisição só?
-| tudo acima, mais as partes que só fazem sentido com dois produtos lado a
-  lado
-|===
-
-As sessões de Connectivity Link, de Service Mesh e a completa estão prontas
-para ser praticadas; a de Service Interconnect existe com o {m4}, e pede a
-camada opcional dele no pedido do ambiente.
-====

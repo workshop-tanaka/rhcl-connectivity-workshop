@@ -3,7 +3,9 @@ include::partial$numeros.adoc[]
 :navtitle: {p-catalogo}O parceiro pede a chave
 :page-trilhas: Básico · Intermediário · Avançado · Desenvolvedor · Operações
 
-**Para quem:** o Desenvolvedor (dono da API, quem aprova) e o Parceiro (quem pede). · **~12 min** · **depois da parte {p-planos}**
+**Prática · ~12 min · cria e revoga uma chave**
+
+**Para quem:** o Desenvolvedor (dono da API, quem aprova) e o Parceiro (quem pede).
 
 include::partial$trilha.adoc[]
 

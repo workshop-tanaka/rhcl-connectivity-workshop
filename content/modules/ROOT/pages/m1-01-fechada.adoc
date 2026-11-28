@@ -3,7 +3,9 @@ include::partial$numeros.adoc[]
 :navtitle: {p-fechada} Fechada por padrão
 :page-trilhas: Degustação · Básico · Intermediário · Avançado · Infra · Desenvolvedor
 
-**Para quem:** Segurança e Engenheiro de Plataforma -- e o Desenvolvedor, que não escreveu uma linha disto. · **5 min**
+**Prática · 5 min · não muda estado**
+
+**Para quem:** Segurança e Engenheiro de Plataforma -- e o Desenvolvedor, que não escreveu uma linha disto.
 
 include::partial$trilha.adoc[]
 

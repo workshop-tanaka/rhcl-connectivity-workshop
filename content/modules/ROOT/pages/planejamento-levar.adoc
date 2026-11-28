@@ -4,7 +4,7 @@ include::partial$numeros.adoc[]
 
 **Leitura · ~2 min · a lista das quatro partes, para imprimir**
 
-As perguntas da Fase 8 numa lista só. Nenhuma precisa de resposta hoje; a
+As perguntas deste bloco numa lista só. Nenhuma precisa de resposta hoje; a
 decisão por adotar o Connectivity Link começa quando o time souber quais
 delas já consegue responder, e quais só o seu ambiente responde.
 

@@ -202,10 +202,11 @@ zero toda vez.
 **4. Cada API nova repete o trabalho inteiro.** E a configuração existe só no
 cluster: ninguém sabe quem criou, quando, nem por quê.
 
-Os quatro módulos resolvem os quatro problemas, nessa ordem -- o
-xref:index.adoc[Sobre este workshop] traz a tabela com o que cada um entrega e
-quanto tempo leva. O caminho curto: o **Módulo 1** resolve os problemas 1, 2 e
-4 sozinho. Os outros tratam do que a borda não alcança.
+Cada problema tem um módulo: o **Módulo 1** resolve o 1 e o 2 (e, com o
+catálogo, começa o 4), o **Módulo 3** resolve o 3, e o **Módulo 5** fecha o 4.
+Os Módulos 2 e 4 tratam do que a borda não alcança -- o tráfego entre os
+serviços e o que roda fora do cluster. O xref:index.adoc[Sobre este workshop]
+traz a tabela com o que cada um entrega e quanto tempo leva.
 endif::[]
 
 == A tese que o workshop defende

@@ -3,12 +3,12 @@ include::partial$numeros.adoc[]
 :navtitle: Limite por token (IA)
 :page-trilhas: Avançado
 
-**Opcional · ~6 min · cria e remove um namespace próprio**
-
-include::partial$trilha.adoc[]
+**Prática · ~6 min · cria e remove um namespace próprio**
 
 **Para quem:** Engenheiro de Plataforma e Arquitetura -- quem vai expor
 modelos de IA para outros times.
+
+include::partial$trilha.adoc[]
 
 [NOTE.antes]
 ====

@@ -15,16 +15,12 @@ include::partial$trilha.adoc[]
 
 [WARNING.antes]
 ====
-ifndef::foco_rhcl[]
-**Antes: a parte {p-exposta}.** Ela é o contraste inteiro desta aqui. Sem ter escrito
-os {n-exposta} arquivos à mão, o que vem a seguir parece só um formulário
+**Antes:** a parte {p-exposta}, o contraste inteiro desta: sem ter aplicado os
+{n-exposta} arquivos à mão, o que vem a seguir parece só um formulário
 conveniente.
-endif::[]
 ifdef::foco_rhcl[]
-**Antes: a parte {p-exposta} e as partes {p-fonte}a {p-desvio}desta fase.** A
-primeira é o contraste: sem ter aplicado os {n-exposta} arquivos um a um, o que
-vem a seguir parece só um formulário conveniente. As outras são o caminho que
-este formulário alimenta.
+E as partes {p-fonte}a {p-desvio}desta fase, o caminho que o formulário
+alimenta.
 endif::[]
 ====
 
@@ -495,8 +491,8 @@ Hub]). Três exercícios, um template cada, e uma volta pelo catálogo:
 * xref:m5-03-assinatura.adoc[{p-assinatura} Assinar é um merge request] -- um
   consumidor pede uma chave por merge request no repositório da API;
 * xref:m5-04-v2.adoc[{p-v2} A v2 ao lado da v1] -- a segunda versão sobe ao
-  lado da primeira, declarada num merge request, como a parte {p-versoes}fez
-  à mão pela borda;
+  lado da primeira, declarada num merge request, como a parte
+  xref:versoes.adoc[{p-versoes}Uma API, duas versões] fez à mão pela borda;
 * xref:m5-05-portal.adoc[{p-portal} O catálogo sabe o que existe] -- tudo isso
   no Developer Hub, inclusive o que ninguém cadastrou.
 endif::[]

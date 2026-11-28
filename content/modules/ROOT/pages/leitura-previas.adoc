@@ -117,8 +117,8 @@ O plugin de console do Connectivity Link (*Policy Topology*, *API Products*,
 
 A 1.5 também muda o provedor do Gateway recomendado: as notas citam o
 OpenShift Service Mesh 3.4. Esta sessão roda sobre o OpenShift Service Mesh 3,
-com o Gateway de classe `istio`, e a xref:leitura-instalacao.adoc[Fase 1] diz
-como. O que uma
+com o Gateway de classe `istio`, e xref:leitura-instalacao.adoc[Como a
+plataforma foi instalada] diz como. O que uma
 mudança de versão faria com este material está na
-xref:planejamento-provas.adoc[Fase 8] e no aviso de versões da
+xref:planejamento-provas.adoc[O que esta edição provou] e no aviso de versões da
 xref:index.adoc[abertura].

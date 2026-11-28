@@ -3,14 +3,16 @@ include::partial$numeros.adoc[]
 :navtitle: {p-alerta} O alerta
 :page-trilhas: Intermediário · Avançado · Infra · Operações
 
-**Para quem:** Operação/SRE, e quem está de plantão. · **10 min** · **muda estado**
+**Prática · 10 min · muda estado e desfaz no fim**
+
+**Para quem:** Operação/SRE, e quem está de plantão.
 
 include::partial$trilha.adoc[]
 
 [WARNING.antes]
 ====
-**Antes: a parte {p-degrada}.** Ela mostra o Limitador caindo e o tráfego passando. Esta
-responde a pergunta que fica: **e quem te avisa?**
+**Antes:** a parte {p-degrada}, que mostra o Limitador caindo e o tráfego
+passando; esta responde **e quem te avisa?**
 ====
 
 Tudo que você diagnosticou até aqui foi falha que **alguém sente**: `401`, `429`,
@@ -239,7 +241,8 @@ Você sabe dizer em qual lugar da borda uma recusa morreu, prever o que o
 tráfego faz quando a plataforma falha -- e fazer a plataforma avisar quando a
 proteção cai sem ninguém sentir.
 
-A borda está em operação. A xref:leitura-parceiros.adoc[fase 7] trata do
+A borda está em operação. A Fase 7, a partir de
+xref:leitura-parceiros.adoc[{p-parceiros}Muitos parceiros, muitas APIs], trata do
 que vem quando o projeto cresce: mais parceiros, mais APIs, mais times na
 mesma plataforma, e as duas fronteiras que esta sessão deixa para as leituras.
 endif::[]

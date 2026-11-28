@@ -3,7 +3,7 @@ include::partial$numeros.adoc[]
 :navtitle: Postman
 :page-trilhas: Avançado · Desenvolvedor
 
-**Opcional · ~10 min · não muda estado**
+**Prática · ~10 min · não muda estado**
 
 include::partial$trilha.adoc[]
 
@@ -18,9 +18,9 @@ O terminal prova o ponto com menos cliques, mas a maioria das pessoas testa API
 no Postman -- e ver os cabeçalhos numa interface ajuda a fixar o que os
 {m1e3} mostraram.
 
-A coleção é a **bateria da borda** da parte {p-bateria}: o contrato do corpo,
+A coleção é a xref:esteira-bateria.adoc[**bateria da borda**]: o contrato do corpo,
 as chamadas recusadas, os planos por dados e as versões, mais a autenticação
-por identidade. O que roda no pod da {p-bateria}é o que você vai abrir aqui,
+por identidade. O que roda no pod da bateria é o que você vai abrir aqui,
 requisição por requisição, com as asserções visíveis na aba *Tests*.
 
 == São três arquivos, e eles são diferentes

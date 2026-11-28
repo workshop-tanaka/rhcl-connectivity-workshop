@@ -1,52 +1,64 @@
 include::partial$numeros.adoc[]
 = {m4} — Service Interconnect: o que não mora aqui
-:navtitle: {m4} — O que não mora aqui
+:navtitle: {m4} — Introdução
 
-**Quatro partes · cerca de 30 minutos · uma camada opcional do ambiente**
+**Introdução · ~4 min de leitura · o módulo leva ~30 min, em quatro partes · depende de uma camada opcional**
 
-**Produto protagonista:** Red Hat Service Interconnect
-
-[NOTE]
-====
-**Este módulo depende de uma camada opcional.** Ela sobe quando o pedido do
-ambiente traz o Service Interconnect; sem ela, o banco da aplicação roda dentro
-do cluster e não há túnel para olhar. Confira antes de começar:
-
-[source,bash,role="execute"]
-----
-bash scripts/interconnect.sh status
-----
-
-Se o bloco `sites` vier **vazio**, o seu pedido veio sem a camada. Você é
-administrador deste cluster e pode subi-la agora; leva alguns minutos, porque
-instala dois operadores e espera o link ficar operacional:
-
-[source,bash,role="execute"]
-----
-bash scripts/provision.sh interconnect
-----
-
-Ao fim, o mesmo `status` mostra os dois sites, o link e o tráfego. Cada parte
-deste módulo repete esta conferência na abertura.
-====
-
-== A ideia
+== O problema
 
 Os {m1e3} governam duas fronteiras: quem entra pela borda, e quem fala com
 quem dentro do cluster. Falta a terceira -- o que a aplicação precisa e que
-**não roda aqui**.
+**não roda aqui**. É a objeção mais comum em cliente real, e chega sempre com
+a mesma frase: *"esse banco não vai para o Kubernetes."* Quase nunca é
+preguiça: é licenciamento, auditoria, um time que não migra neste trimestre,
+hardware que ainda não depreciou. A resposta honesta não é insistir na
+migração -- é conectar.
 
-É a objeção mais comum em cliente real, e ela chega sempre com a mesma frase:
-*"esse banco não vai para o Kubernetes."*
+Vale nomear a diferença: os outros módulos tratam de **governança** (quem
+pode o quê); este trata de **conectividade** (como alcançar). O Red Hat
+Service Interconnect resolve o segundo problema sem opinar sobre o primeiro.
 
-Ela quase nunca é preguiça. É licenciamento, é auditoria, é um time que não
-vai migrar neste trimestre, é hardware que ainda não depreciou. A resposta
-honesta não é insistir na migração -- é conectar.
+== O que você vai conseguir fazer
 
-E há uma diferença que vale nomear: os outros módulos tratam de **governança**
-(quem pode o quê). Este trata de **conectividade** (como alcançar). São
-problemas diferentes, e o Service Interconnect resolve o segundo sem opinar
-sobre o primeiro.
+* explicar como um serviço no cluster alcança uma dependência que **não roda
+  nele** -- sem VPN, sem abrir porta de entrada e sem expor o recurso na
+  internet;
+* ver o tráfego atravessando esse túnel, e distinguir "configurado" de
+  "passando";
+* dizer, salto a salto, o que está cifrado no caminho até essa dependência --
+  e o que não está;
+* reconhecer quando essa é a resposta certa, e quando não é.
+
+== As partes
+
+[cols="3,4,1,2",options="header"]
+|===
+| parte | o que acontece | tempo | muda estado
+
+| xref:m4-01-fora.adoc[{p-fora} O banco não vai para o Kubernetes]
+| a aplicação responde com dados; o banco de dentro está desligado; quem serve
+  é o outro site -- e o host é só uma variável de ambiente
+| ~7 min
+| não
+
+| xref:m4-02-link.adoc[{p-link} Dois sites, um link de saída]
+| os quatro objetos do desenho (`Site`, `Listener`, `Connector`, `Link`), o
+  log do router e a console da rede de serviços: o lado do banco não abre
+  porta
+| ~8 min
+| não
+
+| xref:m4-03-saltos.adoc[{p-saltos} Salto a salto, o que está cifrado]
+| o caminho do cliente ao banco, com o túnel no meio: o que o mTLS cobre e os
+  dois trechos locais que ficam de fora
+| ~8 min
+| não
+
+| xref:m4-04-decisao.adoc[{p-decisao} Quando é a resposta certa, e quando não é]
+| o banco volta para dentro e sai de novo, com a aplicação no ar
+| ~8 min
+| sim, e desfaz no fim
+|===
 
 == O que há neste ambiente
 
@@ -87,55 +99,34 @@ Três coisas para guardar, que as partes vão provar uma a uma:
 * o banco de dentro do cluster está **desligado** -- se ele estivesse no ar,
   a aplicação serviria dados mesmo com o túnel morto, e a prova se perderia.
 
-== O que você vai conseguir fazer
-
-* explicar como um serviço no cluster alcança uma dependência que **não roda
-  nele** -- sem VPN, sem abrir porta de entrada e sem expor o recurso na
-  internet;
-* ver o tráfego atravessando esse túnel, e distinguir "configurado" de
-  "passando";
-* dizer, salto a salto, o que está cifrado no caminho até essa dependência --
-  e o que não está;
-* reconhecer quando essa é a resposta certa, e quando não é.
-
-== As partes
-
-[cols="1,3,2",options="header"]
-|===
-| parte | o que acontece | o que fica provado
-
-| xref:m4-01-fora.adoc[{p-fora} O banco não vai para o Kubernetes]
-| a aplicação responde com dados; o banco de dentro está desligado; quem
-  serve é o outro site
-| conectar não exigiu mudança na aplicação: o host é uma variável de ambiente
-
-| xref:m4-02-link.adoc[{p-link} Dois sites, um link de saída]
-| os quatro objetos do desenho (`Site`, `Listener`, `Connector`, `Link`), o
-  log do router e a console da rede de serviços
-| o lado do banco não abre porta: `dir=out`, TLS 1.3, autenticação mútua
-
-| xref:m4-03-saltos.adoc[{p-saltos} Salto a salto, o que está cifrado]
-| o caminho do cliente ao banco, com o túnel no meio
-| "temos mTLS" é uma frase sobre saltos: o túnel cifra entre os routers, e
-  dois trechos locais ficam de fora
-
-| xref:m4-04-decisao.adoc[{p-decisao} Quando é a resposta certa, e quando não é]
-| o banco volta para dentro e sai de novo, com a aplicação no ar
-| o Service Interconnect resolve conectividade; política, plano e identidade
-  de parceiro continuam com os outros dois produtos
-|===
-
-== O que você precisa antes
+== Antes de começar
 
 A parte xref:m1-01-fechada.adoc[{p-fechada}], para saber que a API só responde
 com chave; a chave `gold` do seu ambiente é a que as partes usam. A parte
 xref:m2-04-canal.adoc[{p-canal}] ajuda na {p-saltos}, porque o mapa de saltos
 é o mesmo comando.
 
-== Aviso
+E a **camada opcional**, que sobe quando o pedido do ambiente traz o Service
+Interconnect. Confira uma vez, aqui; as partes não repetem a conferência:
 
-A parte {p-decisao} **muda estado**: leva o banco para dentro do cluster e o
-traz de volta. As outras três só leem. Se interromper a {p-decisao} no meio,
-`bash scripts/interconnect.sh aponta` seguido de
+[source,bash,role="execute"]
+----
+bash scripts/interconnect.sh status
+----
+
+Se o bloco `sites` vier **vazio**, o pedido veio sem a camada. Você é
+administrador deste cluster e pode subi-la agora; leva alguns minutos, porque
+instala dois operadores e espera o link ficar operacional. Ao fim, o mesmo
+`status` mostra os dois sites, o link e o tráfego.
+
+[source,bash,role="execute"]
+----
+bash scripts/provision.sh interconnect
+----
+
+== O que muda no ambiente
+
+Só a parte {p-decisao}: leva o banco para dentro do cluster e o traz de volta.
+Se a interromper no meio, `bash scripts/interconnect.sh aponta` seguido de
 `oc scale deploy/mysqldb -n travel-agency --replicas=0` devolve o desenho
 deste módulo; a parte diz quando.

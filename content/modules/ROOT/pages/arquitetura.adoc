@@ -15,7 +15,8 @@ include::partial$trilha.adoc[]
 
 **Momento do projeto:** dia 0 · **Quem lê:** Arquitetura e o time de plataforma
 
-A página anterior mostrou **o que** foi instalado, na ordem. Esta mostra **como
+A leitura xref:leitura-instalacao.adoc[Como a plataforma foi instalada] mostrou
+**o que** foi instalado, na ordem. Esta mostra **como
 as peças se encaixam**: quem lê a policy que você escreve, no que ela vira, e
 por onde a requisição passa antes de chegar à aplicação. Cada desenho tem, logo
 abaixo, o comando que mostra a peça de verdade neste cluster.
@@ -71,7 +72,8 @@ oc get pods -n ingress-gateway
 == 2. O plano de controle
 
 Quem instala quem, e quem lê o quê. O operator do Connectivity Link é o
-controlador de policies: lê o CR `Kuadrant` (a página anterior) e as policies,
+controlador de policies: lê o CR `Kuadrant` (passo 3 da
+xref:leitura-instalacao.adoc[instalação]) e as policies,
 dispara a instalação dos outros três operators e cria, para cada policy, o
 objeto que o plano de dados vai consumir.
 
@@ -280,7 +282,8 @@ uma custa:
   instalação: é atalho de laboratório (ver
   xref:ambiente-atalhos.adoc[O que aqui é atalho de laboratório]); em
   produção, a quantidade sai de uma medição de carga;
-* **sem provedor de DNS**: a `DNSPolicy` da parte {p-dns} usa uma zona de
+* **sem provedor de DNS**: a `DNSPolicy` da parte
+  xref:extra-dns.adoc[{p-dns}O nome também é policy] usa uma zona de
   laboratório dentro do cluster; com Route 53, Azure DNS ou Cloud DNS, o DNS
   Operator publicaria o nome lá.
 

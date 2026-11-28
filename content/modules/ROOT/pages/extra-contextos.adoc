@@ -4,15 +4,15 @@ include::partial$numeros.adoc[]
 :page-trilhas: Avançado · Desenvolvedor
 
 ifndef::foco_rhcl[]
-**Opcional · ~14 min · cria e remove namespaces próprios**
+**Prática · ~14 min · cria e remove namespaces próprios**
 endif::[]
 ifdef::foco_rhcl[]
-**~25 min · dois laboratórios · cria e remove projetos próprios**
+**Prática · ~25 min, dois laboratórios · cria e remove projetos próprios**
 endif::[]
 
-include::partial$trilha.adoc[]
-
 **Para quem:** Arquitetura e Engenheiro de Plataforma -- quem publica uma API com dez caminhos e precisa tratá-los de formas diferentes.
+
+include::partial$trilha.adoc[]
 
 [NOTE.antes]
 ====

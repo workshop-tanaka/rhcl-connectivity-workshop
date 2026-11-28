@@ -3,12 +3,12 @@ include::partial$numeros.adoc[]
 :navtitle: Parceiro com certificado
 :page-trilhas: Avançado
 
-**Opcional · ~6 min · cria e remove um namespace próprio**
-
-include::partial$trilha.adoc[]
+**Prática · ~6 min · cria e remove um namespace próprio**
 
 **Para quem:** Arquitetura e Segurança -- a integração B2B em que o
 parceiro não quer chave de API.
+
+include::partial$trilha.adoc[]
 
 [NOTE.antes]
 ====

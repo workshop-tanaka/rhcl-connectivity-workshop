@@ -2,92 +2,79 @@ include::partial$numeros.adoc[]
 = Módulo 1 — Connectivity Link: a API como produto
 :navtitle: Módulo 1 — Introdução
 
-**Oito partes em três blocos · cerca de 55 minutos · as partes {p-exposta} e {p-certificado} criam objetos**
+**Introdução · ~3 min de leitura · o módulo leva ~55 min, em oito partes**
 
-**Produto protagonista:** Red Hat Connectivity Link
+== O problema
+
+A xref:historia.adoc[história] deixou quatro problemas na mesa. Três deles
+são da borda, e este módulo os resolve: a API não sabe quem está chamando, os
+planos só existem no contrato, e cada API nova repete o trabalho inteiro. O
+produto protagonista é o Red Hat Connectivity Link, e o
+xref:mapa-policies.adoc[mapa de uma página] é o vocabulário que as partes
+usam.
 
 == O que você vai conseguir fazer
 
-Ao final deste módulo você consegue explicar, com o ambiente na mão:
-
-* por que uma API pode ficar fechada **sem que ninguém altere a aplicação**;
-* como o mesmo endereço atende clientes diferentes com limites diferentes;
-* o que acontece quando duas regras disputam a mesma rota -- e qual vence;
-* quem, dentro da organização, tem permissão para escrever cada tipo de regra;
-* como tudo isso vira número que a área de negócio entende;
-* publicar uma API do zero à mão, e sentir o que falta nela;
+* explicar por que uma API fica fechada **sem que ninguém altere a aplicação**;
+* servir clientes diferentes, com limites diferentes, no mesmo endereço;
+* dizer qual regra vence quando duas disputam a mesma rota -- lendo o status;
+* separar quem escreve a regra do Gateway de quem escreve a da rota;
+* transformar o consumo em número que a área de negócio entende;
+* publicar uma API do zero, à mão, e sentir o que falta nela;
 * distinguir a chave de API, que identifica um sistema, do token, que
   identifica uma pessoa;
 * dizer quem renova o certificado da borda -- e provar que alguém renova.
 
+== As partes
 
-== A ideia que atravessa o módulo
+Três blocos, e cada um fecha sozinho: dá para parar ao fim de qualquer um. Se
+o tempo for curto, o bloco A é completo e coerente.
 
-A aplicação de viagens deste ambiente **não tem uma linha de código sobre
-autenticação, limites ou cobrança**. Ela responde a quem chegar.
-
-Quem decide quem chega é uma camada na frente dela. Este módulo é sobre essa
-camada: o que ela sabe fazer, e o que muda quando você a trata como parte da
-plataforma em vez de um acessório da aplicação.
-
-== Como percorrer
-
-Só a xref:00-preparacao.adoc[Preparação] é pré-requisito. O módulo tem três
-blocos, e cada um fecha sozinho: dá para parar ao fim de qualquer um.
-
-[cols="2,3,1,1",options="header"]
+[cols="1,3,1,2",options="header"]
 |===
 | bloco | partes | tempo | muda estado
 
 | **A. A API que já existe**
-| xref:m1-01-fechada.adoc[{p-fechada}] a xref:m1-05-negocio.adoc[{p-negocio}]. Você observa e
-  mede uma API que outra pessoa configurou. A {p-negocio} lê os dados que a {p-planos} gera,
-  então vale não pular a {p-planos}
-| 27 min
-| não
+| xref:m1-01-fechada.adoc[{p-fechada} Fechada por padrão] ·
+  xref:m1-02-planos.adoc[{p-planos} Nem todo cliente é igual] ·
+  xref:m1-03-precedencia.adoc[{p-precedencia} Precedência de policies] ·
+  xref:m1-04-papeis.adoc[{p-papeis} Quem pode o quê] ·
+  xref:m1-05-negocio.adoc[{p-negocio} Isso vira número] ·
+  xref:catalogo.adoc[O parceiro pede a chave].
+  Você observa uma API que outra pessoa configurou. A {p-negocio} lê o
+  tráfego que a {p-planos} gera: não pule a {p-planos}
+| ~40 min
+| não; o catálogo cria e revoga uma chave
 
 | **B. A API que é sua**
-| xref:m1-06-exposta.adoc[{p-exposta}]. Você publica uma do zero, à mão, e sente o que
-  a configuração custa
-| 10 min
+| xref:m1-06-exposta.adoc[{p-exposta} De aberta a governada]. Você publica
+  uma do zero, em {n-exposta} arquivos, e sente o que a configuração custa
+| ~10 min
 | sim; a página diz como desfazer
 
 | **C. Em volta da chave**
-| xref:m1-07-identidade.adoc[{p-identidade}] e xref:m1-08-certificado.adoc[{p-certificado}]. A outra
-  credencial, a de uma pessoa, e o certificado que protege todas as chamadas
-| 18 min
+| xref:m1-07-identidade.adoc[{p-identidade} Chave ou identidade] e
+  xref:m1-08-certificado.adoc[{p-certificado} O certificado tem dono?]. A
+  credencial de uma pessoa, e o certificado que protege todas as chamadas
+| ~18 min
 | a {p-certificado} cria e remove um namespace próprio
 |===
 
-Se o tempo for curto, o bloco A sozinho é completo e coerente.
+Duas leituras ficam fora do percurso e nenhuma é pré-requisito; cada parte
+aponta para a sua quando a pergunta aparece:
+xref:leitura-ingresso.adoc[Route, Ingress e Gateway API] (a {p-exposta} é
+onde ela faz falta) e xref:leitura-multitenancy.adoc[Multi-tenancy] (vem da
+{p-papeis}).
 
-=== Para entender a plataforma
+== Antes de começar
 
-Três leituras ficam **fora do percurso**, no fim do módulo. Nenhuma é
-pré-requisito; cada parte aponta para a sua quando a pergunta aparece.
+Só a xref:00-preparacao.adoc[Preparação]. Cada parte abre com um bloco
+*Antes* dizendo o que pressupõe, e o terminal pergunta se roda a parte
+anterior quando falta algo.
 
-* xref:leitura-ingresso.adoc[Route, Ingress e Gateway API] -- as três gerações
-  de ingresso que convivem neste cluster. A {p-exposta} é onde ela faz falta.
-* xref:leitura-multitenancy.adoc[Multi-tenancy] -- como várias equipes dividem
-  a mesma borda. Vem da {p-papeis}.
-* xref:leitura-instalacao.adoc[Instalação e configuração] -- como o que você
-  está usando foi montado.
+== Ao fim
 
-=== O que saiu daqui
-
-Duas partes que já estiveram neste módulo mudaram de lugar, porque o assunto
-delas é de outro:
-
-* a leitura sobre o **caminho pavimentado** é a
-  xref:m5-01-colheita.adoc[{p-colheita}], no Módulo 5;
-* **Quatro perguntas, quatro fontes**, sobre auditoria, é a
-  xref:m3-06-auditoria.adoc[{p-auditoria}], no Módulo 3.
-
-== Onde isso te deixa
-
-No fim do Módulo 1 você sabe governar a borda -- e sabe que isso é
-configuração com dono, data e revisão, não um `oc apply` numa terça-feira.
-
-O **Módulo 2** trata da fronteira seguinte: o tráfego **entre** os serviços,
-que o Connectivity Link não enxerga.
-
+Você sabe governar a borda -- e sabe que isso é configuração com dono, data e
+revisão, não um `oc apply` numa terça-feira. O xref:m2-00-intro.adoc[{m2}]
+trata da fronteira seguinte: o tráfego **entre** os serviços, que o
+Connectivity Link não enxerga.

@@ -108,8 +108,10 @@ ambiente (xref:ambiente-conferir.adoc[Conferir o ambiente]), o conserto
 dela antes de começar.
 
 ifndef::foco_rhcl[]
-Pronto. Siga para o xref:m1-01-fechada.adoc[Módulo 1].
+Pronto. Siga para o xref:m1-00-intro.adoc[Módulo 1], que abre com o problema
+que ele resolve e as partes dele.
 endif::[]
 ifdef::foco_rhcl[]
-Pronto. Siga para a xref:leitura-instalacao.adoc[Fase 1].
+Pronto. Siga para a Fase 1, xref:leitura-instalacao.adoc[Como a plataforma
+foi instalada].
 endif::[]

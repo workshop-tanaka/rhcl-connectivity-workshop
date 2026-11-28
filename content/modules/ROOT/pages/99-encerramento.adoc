@@ -44,8 +44,9 @@ linha**. O binário do `travels` é o mesmo do primeiro ao último exercício.
 | fase do projeto | o que ficou provado
 
 | **a plataforma**
-| O Connectivity Link roda sobre o Gateway API que o OpenShift traz, sem outro
-  produto por baixo.
+| O Connectivity Link não cria Gateways: anexa policies ao Gateway de um
+  provedor -- aqui o Service Mesh, e poderia ser o Gateway API do próprio
+  OpenShift.
 
 | **a borda**
 | Ela nasce fechada, a precedência entre as regras está escrita no status, e
@@ -148,15 +149,20 @@ endif::[]
 Este ambiente é efêmero: ao ser devolvido, levam-se junto o cluster, o GitLab,
 os merge requests e as chaves. O que você fez pode sair antes disso.
 
-ifeval::["{repo_no_ambiente}" != ""]
-No GitLab, abra o projeto em que você trabalhou -- {repo_policies}[as
-policies^] ou {repo_no_ambiente}[o espelho da demo^] -- e, no botão **Code**,
-baixe-o (zip ou tar.gz): é o histórico que a fase 5 construiu. Os merge
+ifeval::["{repo_esteira}" != ""]
+No GitLab, abra o projeto da esteira -- {repo_esteira}[`rhcl/esteira/ambiente`^],
+como `plat-eng` -- e, no botão **Code**, baixe-o (zip ou tar.gz): é o
+histórico que a fase 5 construiu, com cada merge e cada revert. Os merge
 requests ficam só no GitLab: se quiser guardar a conversa de um, salve a
 página dele.
 endif::[]
+ifeval::["{repo_no_ambiente}" != ""]
+Os outros dois projetos -- {repo_policies}[as policies^] e
+{repo_no_ambiente}[o espelho da demo^] -- saem do mesmo jeito.
+endif::[]
 O que você editou à mão está em `/home/lab-user/rhcl-connectivity-demo`, no
-terminal, e sai dali com um `git bundle` ou um `tar`.
+terminal, e o clone da esteira em `/home/lab-user/ambiente`; os dois saem dali
+com um `git bundle` ou um `tar`.
 
 As chaves de API **não** vão: são credenciais deste ambiente, e morrem com
 ele. Num ambiente recriado a partir da mesma edição, o ponto de partida é o

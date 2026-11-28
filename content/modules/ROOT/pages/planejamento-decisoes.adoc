@@ -66,7 +66,7 @@ ficam no padrão do produto até um sinal aparecer.
 | **Como uma versão nasce e como morre?** versão no caminho · no hostname · em
   cabeçalho; prazo de aviso; quem decide o fim
 | a v2 ao lado da v1 no caminho, a antiga com aviso, o painel medindo quem
-  ainda depende dela (parte {p-versoes}Uma API, duas versões)
+  ainda depende dela (parte xref:versoes.adoc[{p-versoes}Uma API, duas versões])
 | no caminho: um hostname, uma rota, e a URL faz parte do contrato. No
   hostname: nome, certificado e DNS por versão. Em cabeçalho: invisível no
   log. Desfazer é **alto** em qualquer um: muda o cliente. Sinal: a primeira v2
@@ -82,7 +82,8 @@ ficam no padrão do produto até um sinal aparecer.
 
 | **Qual provedor atende o Gateway?** o Gateway API nativo do OpenShift · o
   Service Mesh
-| esta sessão roda sobre o nativo (xref:leitura-instalacao.adoc[Fase 1]); as
+| esta sessão roda sobre o Service Mesh
+  (xref:leitura-instalacao.adoc[Como a plataforma foi instalada]); as
   policies são as mesmas nos dois; a leitura xref:papel-ossm.adoc[{p-papel-ossm}]
   diz o que o Service Mesh acrescenta
 | nativo: menos memória e operação, mas sem identidade entre serviços e com o
@@ -149,8 +150,10 @@ ficam no padrão do produto até um sinal aparecer.
 
 | **Como a mudança chega, e quem aprova?** `oc apply` · repositório com
   conferência · formulário que gera o repositório
-| a fase 5 inteira: a conferência recusa rota sem policy (parte {p-confere}),
-  a edição à mão aparece como desvio (parte {p-desvio}); com `selfHeal`
+| a fase 5 inteira: a conferência recusa rota sem policy (parte
+  xref:esteira-confere.adoc[{p-confere}A esteira confere antes]),
+  a edição à mão aparece como desvio (parte
+  xref:esteira-desvio.adoc[{p-desvio}Desvio e reversão]); com `selfHeal`
   ligado, numa versão anterior deste material, a edição era revertida em
   segundos
 | a mais barata de corrigir. Dentro dela: `selfHeal` ligado ou desligado, e o
@@ -168,7 +171,7 @@ ficam no padrão do produto até um sinal aparecer.
 
 | **A borda nasce fechada?**
 | sim: `deny-all` no Gateway (parte {p-fechada}); rota e policy no mesmo
-  commit (parte {p-confere})
+  commit (parte xref:esteira-confere.adoc[{p-confere}A esteira confere antes])
 | abrir depois é barato; **fechar depois é caro** -- é descobrir quem já
   dependia do aberto, um consumidor por vez
 

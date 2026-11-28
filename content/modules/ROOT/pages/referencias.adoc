@@ -118,7 +118,8 @@ endif::[]
   `overrides`
 
 | https://www.rfc-editor.org/rfc/rfc6598[RFC 6598^]
-| a faixa `100.64.0.0/10`, de NAT de operadora, que a parte {p-listas} encontra
+| a faixa `100.64.0.0/10`, de NAT de operadora, que a parte
+  xref:extra-listas.adoc[{p-listas}Listas de permissão e bloqueio] encontra
 
 | https://kiali.io/docs/tutorials/travels/[Kiali -- tutorial Travels^]
 | a aplicação de exemplo: os sete serviços da `travel-agency` e as imagens

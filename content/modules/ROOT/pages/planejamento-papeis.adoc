@@ -36,7 +36,8 @@ tabela diz o que cada papel carrega em cada um.
 | **aplicação** (rota, policy da rota)
 | nada ainda -- lê a Fase 1 e a parte {p-exposta}
 | pendura a `HTTPRoute` e a `AuthPolicy` da API no Gateway do público, no mesmo
-  commit (parte {p-confere}); a `PlanPolicy` da API; a v2 ao lado da v1
+  commit (parte xref:esteira-confere.adoc[{p-confere}A esteira confere antes]);
+  a `PlanPolicy` da API; a v2 ao lado da v1
 | abre o merge request de cada mudança; lê o trace quando a requisição morre
   (parte {p-negado})
 
@@ -65,15 +66,19 @@ com as próprias mãos.
 | papel | o que praticar, e onde | quem responde
 
 | plataforma
-| a instalação inteira (xref:leitura-instalacao.adoc[Fase 1]); a precedência
+| a instalação inteira (xref:leitura-instalacao.adoc[Como a plataforma foi
+  instalada]); a precedência
   entre o teto e a rota (parte {p-precedencia}); o certificado com dono (parte
-  {p-certificado}); a conferência da esteira (parte {p-confere}); a carga em
+  {p-certificado}); a conferência da esteira (parte
+  xref:esteira-confere.adoc[{p-confere}A esteira confere antes]); a carga em
   degraus em homologação
 | plataforma
 
 | aplicação
 | publicar uma API do zero, policy por policy (parte {p-exposta}); a mudança
-  por merge request (parte {p-mr}); a v2 ao lado da v1 (parte {p-versoes}); uma
+  por merge request (parte xref:esteira-mr.adoc[{p-mr}Mudança por merge
+  request]); a v2 ao lado da v1 (parte xref:versoes.adoc[{p-versoes}Uma API,
+  duas versões]); uma
   API com vários contextos (Extra {p-contextos})
 | aplicação
 
@@ -86,7 +91,8 @@ com as próprias mãos.
 | operação
 | onde a requisição morreu (parte {p-negado}); o que acontece quando a policy
   cai (parte {p-degrada}); o alerta (parte {p-alerta}); as quatro perguntas de
-  auditoria (parte {p-auditoria}); o desvio e a reversão (parte {p-desvio})
+  auditoria (parte {p-auditoria}); o desvio e a reversão (parte
+  xref:esteira-desvio.adoc[{p-desvio}Desvio e reversão])
 | operação
 |===
 

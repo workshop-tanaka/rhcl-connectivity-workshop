@@ -157,5 +157,6 @@ https://gateway-api.sigs.k8s.io/[Gateway API^]
   termina e o outro começa está na leitura
   xref:papel-ossm.adoc[{p-papel-ossm}o papel do Service Mesh].
 * **O provedor de Gateway API** -- qual este ambiente usa, e o que muda com o
-  outro, está na xref:leitura-instalacao.adoc[Fase 1], seção 2.
+  outro, está em xref:leitura-instalacao.adoc[Como a plataforma foi
+  instalada], seção 2.
 ====

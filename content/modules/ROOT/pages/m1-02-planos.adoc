@@ -3,7 +3,9 @@ include::partial$numeros.adoc[]
 :navtitle: {p-planos} Nem todo cliente é igual
 :page-trilhas: Degustação · Básico · Intermediário · Avançado · Desenvolvedor · Operações
 
-**Para quem:** Produto/Negócio (o plano é vocabulário comercial) e Engenheiro de Plataforma (quem o declara). · **7 min** · alimenta a parte {p-negocio}
+**Prática · 7 min · muda estado e desfaz no fim; alimenta a parte {p-negocio}**
+
+**Para quem:** Produto/Negócio (o plano é vocabulário comercial) e Engenheiro de Plataforma (quem o declara).
 
 include::partial$trilha.adoc[]
 

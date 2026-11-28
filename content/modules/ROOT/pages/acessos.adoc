@@ -125,6 +125,14 @@ endif::[]
 | a camada de policies que o cluster roda, como projeto próprio
 | {repo_policies}[abrir^]
 
+ifeval::["{repo_esteira}" != ""]
+| GitLab -- a esteira (Fase 5)
+| `rhcl/esteira/ambiente`, privado: a pasta `esteira/` que o Argo CD aplica.
+  `app-dev` propõe por merge request, `plat-eng` aceita; o terminal tem o
+  clone em `~/ambiente`
+| {repo_esteira}[abrir^]
+endif::[]
+
 ifdef::repo_apis[]
 | GitLab -- as APIs
 | o grupo que o Argo CD observa: cada repositório aqui vira uma API publicada
@@ -139,7 +147,8 @@ endif::[]
 
 ifeval::["{argocd_url}" != ""]
 | Argo CD
-| o que a esteira aplica, e se o cluster bate com o Git
+| a Application `esteira-local`: o que a esteira aplica, e se o cluster bate
+  com o Git
 | {argocd_url}[abrir^]
 endif::[]
 |===
@@ -164,10 +173,13 @@ Três lugares guardam os mesmos arquivos, com papéis diferentes:
   trabalho -- pode editar à vontade; nada dali é aplicado ao cluster sozinho.
 * **O GitLab do cluster** guarda o espelho desse repositório
   (`rhcl/base/rhcl-connectivity-demo`), a camada de policies como projeto
-  próprio (`rhcl/policies/rhcl-policies`) e o grupo `rhcl/apis`, que o
-  Argo CD observa. É onde o merge request acontece.
+  próprio (`rhcl/policies/rhcl-policies`), o grupo `rhcl/apis`, que o
+  Argo CD observa, e o projeto da esteira (`rhcl/esteira/ambiente`), onde a
+  Fase 5 acontece por merge request. O terminal tem um clone dele em
+  `/home/lab-user/ambiente`, com a credencial do `app-dev`: é para lá que a
+  Fase 5 manda entrar.
 * **O Argo CD** aplica o que está no Git: os repositórios do grupo `rhcl/apis`
-  e o que a Fase 5 lhe entrega.
+  e a pasta `esteira/` do projeto da esteira (Application `esteira-local`).
 
 [source,bash,role="execute"]
 ----

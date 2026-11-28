@@ -53,10 +53,11 @@ troca de mãos várias vezes.
 | xref:fase-esteira.adoc[**5 -- Da mão para a esteira**]
 | quando a segunda API chega
 | plataforma e aplicação
-| tratar a configuração da borda como código, com revisão e histórico: quem
-  propõe não aprova, a esteira confere e o Argo CD aplica -- e ler como a
+| tratar a configuração da borda como código, com revisão e histórico: mudar
+  um limite por merge request num projeto do GitLab, em que quem propõe não
+  aprova, o OpenShift Pipelines confere e o Argo CD aplica -- e ler como a
   mesma configuração nasce de um formulário
-| ~55 min, parte esperando a esteira
+| ~55 min
 
 | xref:m3-00-intro.adoc[**6 -- Operação**]
 | do dia 2 em diante

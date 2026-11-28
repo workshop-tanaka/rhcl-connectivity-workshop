@@ -139,13 +139,14 @@ controlador `istio.io/gateway-controller`. Quem materializa o pod do gateway é
 o Service Mesh; o Connectivity Link **anexa políticas** a ele.
 endif::[]
 ifdef::foco_rhcl[]
-**Não.** O Connectivity Link **não implementa Gateway API**: precisa de um
-provedor que a implemente, e anexa políticas ao Gateway que esse provedor
-materializa. Aqui o provedor é o Gateway API do próprio OpenShift -- a
-xref:leitura-instalacao.adoc[Fase 1] mostra isso no cluster. Ter o Gateway
-vindo do Service Mesh também não quer dizer que a aplicação esteja nele: sem o
-proxy ao lado de cada serviço, não há mTLS entre eles nem autorização de
-salto.
+**No produto, não; neste cluster, sim.** O Connectivity Link **não implementa
+Gateway API**: precisa de um provedor que a implemente, e anexa políticas ao
+Gateway que esse provedor materializa. A partir do OpenShift 4.19 o próprio
+cluster pode ser esse provedor; aqui ele é o Service Mesh, e
+xref:leitura-instalacao.adoc[Como a plataforma foi instalada] mostra isso no
+cluster. Ter o Gateway vindo do Service Mesh também não quer dizer que a
+aplicação esteja nele: sem o proxy ao lado de cada serviço, não há mTLS entre
+eles nem autorização de salto.
 endif::[]
 
 Dá para ver isso no nome dos próprios controladores do operador, no log:

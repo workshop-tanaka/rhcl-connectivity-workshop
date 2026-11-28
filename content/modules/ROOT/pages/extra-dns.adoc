@@ -4,15 +4,15 @@ include::partial$numeros.adoc[]
 :page-trilhas: Avançado · Infra
 
 ifndef::foco_rhcl[]
-**Opcional · ~7 min · cria e remove um namespace próprio**
+**Prática · ~7 min · cria e remove um namespace próprio**
 endif::[]
 ifdef::foco_rhcl[]
-**~8 min · cria e remove um projeto próprio**
+**Prática · ~8 min · cria e remove um projeto próprio**
 endif::[]
 
-include::partial$trilha.adoc[]
-
 **Para quem:** Engenheiro de Plataforma e Arquitetura -- quem opera a borda, e quem vai desenhar mais de um cluster.
+
+include::partial$trilha.adoc[]
 
 [NOTE.antes]
 ====

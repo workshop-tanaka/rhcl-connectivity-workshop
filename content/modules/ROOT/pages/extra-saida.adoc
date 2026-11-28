@@ -2,7 +2,7 @@ include::partial$numeros.adoc[]
 = A saída também é borda
 :navtitle: A saída também é borda
 
-**Opcional · ~10 min · cria e remove um namespace próprio**
+**Prática · ~10 min · cria e remove um namespace próprio**
 
 **Para quem:** Segurança e Arquitetura -- e quem já ouviu "e o que a nossa aplicação chama lá fora, quem controla?".
 

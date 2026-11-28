@@ -74,7 +74,7 @@ recursos é o motivo de não virem ligadas.
 | o Service Interconnect
 | o banco da aplicação servido de **outro site**, pelo túnel do Red Hat
   Service Interconnect, com a console que mostra o tráfego atravessando; é o
-  que o xref:m4-00-intro.adoc[Módulo 4] pratica
+  que o xref:m4-00-intro.adoc[{m4}] pratica
 | `bash scripts/provision.sh interconnect`, e depois
   `bash scripts/interconnect.sh status` para ver os dois sites ligados
 |===

@@ -3,7 +3,9 @@ include::partial$numeros.adoc[]
 :navtitle: {p-certificado} O certificado tem dono?
 :page-trilhas: Avançado · Infra
 
-**Para quem:** Engenheiro de Plataforma, e quem fica de plantão no dia do vencimento. · **10 min** · **cria e remove um namespace próprio**
+**Prática · 10 min · cria e remove um namespace próprio**
+
+**Para quem:** Engenheiro de Plataforma, e quem fica de plantão no dia do vencimento.
 
 include::partial$trilha.adoc[]
 
@@ -531,7 +533,8 @@ ifndef::foco_rhcl[]
   cria o nome da API, declarado junto com o Gateway.
 endif::[]
 ifdef::foco_rhcl[]
-* O par desta parte vem na fase 3: a xref:extra-dns.adoc[parte {p-dns}] trata
+* O par desta parte vem na fase 3: a xref:extra-dns.adoc[parte {p-dns}O nome
+  também é policy] trata
   do nome da API, declarado junto com o Gateway, como aqui o certificado.
 endif::[]
 
@@ -555,8 +558,8 @@ status, e quem cuida do Gateway não é quem cuida da rota. E o certificado dela
 ficou com uma pergunta em aberto: a prova mostrou que dono é uma `TLSPolicy`
 declarada, e a do `prod-web` não tem.
 
-Falta o que ela vai proteger. A xref:m1-06-exposta.adoc[fase 3] publica a
-primeira API, do zero.
+Falta o que ela vai proteger. A Fase 3 publica a primeira API, do zero:
+xref:m1-06-exposta.adoc[{p-exposta} De aberta a governada].
 endif::[]
 
 Se o tempo acabou, o xref:99-encerramento.adoc[Encerramento] diz como devolver

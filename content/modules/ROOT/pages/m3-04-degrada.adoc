@@ -3,8 +3,9 @@ include::partial$numeros.adoc[]
 :navtitle: {p-degrada} Quando a policy cai
 :page-trilhas: Intermediário · Avançado · Infra · Operações
 
-**Para quem:** Operação/SRE -- a pergunta "e se o componente cair?" é dele. · **6 min** ·
-**muda estado e desfaz no fim**
+**Prática · 6 min · muda estado e desfaz no fim**
+
+**Para quem:** Operação/SRE -- a pergunta "e se o componente cair?" é dele.
 
 include::partial$trilha.adoc[]
 

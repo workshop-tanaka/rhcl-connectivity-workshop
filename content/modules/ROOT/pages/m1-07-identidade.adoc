@@ -3,7 +3,9 @@ include::partial$numeros.adoc[]
 :navtitle: {p-identidade} Chave ou identidade
 :page-trilhas: Intermediário · Avançado · Desenvolvedor
 
-**Para quem:** Segurança, e quem desenha o produto de API. · **8 min** · **não muda estado**
+**Prática · 8 min · não muda estado**
+
+**Para quem:** Segurança, e quem desenha o produto de API.
 
 include::partial$trilha.adoc[]
 
@@ -307,6 +309,7 @@ certificado que, como a parte xref:m1-08-certificado.adoc[{p-certificado}]
 mostrou, ainda não tem dono.
 
 Você publicou uma API, deu nome a uma, e viu as duas credenciais. A
-xref:m1-02-planos.adoc[fase 4] trata do que o negócio pede em seguida: clientes
-que pagam diferente, no mesmo endereço.
+Fase 4 trata do que o negócio pede em seguida: clientes que pagam diferente,
+no mesmo endereço -- xref:m1-02-planos.adoc[{p-planos} Nem todo cliente é
+igual].
 endif::[]

@@ -3,7 +3,9 @@ include::partial$numeros.adoc[]
 :navtitle: {p-versoes}Uma API, duas versões
 :page-trilhas: Intermediário · Avançado · Desenvolvedor
 
-**Para quem:** Produto e Arquitetura (quem decide a vida de uma versão) e o Desenvolvedor (quem a publica). · **~30 min** · **depois das partes {p-planos} e {p-negocio}**
+**Prática · ~30 min · muda estado e desfaz no fim**
+
+**Para quem:** Produto e Arquitetura (quem decide a vida de uma versão) e o Desenvolvedor (quem a publica).
 
 include::partial$trilha.adoc[]
 

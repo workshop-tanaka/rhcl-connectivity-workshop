@@ -4,44 +4,25 @@ include::partial$numeros.adoc[]
 
 include::partial$trilha.adoc[]
 
-
 Uma aplicação de viagens, sem uma linha de código sobre segurança ou limites,
 servindo três clientes com direitos diferentes -- e tudo isso decidido por uma
-camada na frente dela.
-
-ifndef::foco_rhcl[]
-É essa camada que o workshop explora: o que ela faz, como se observa quando
-falha, quem tem permissão para mudá-la, e o que acontece além da porta de
-entrada.
-endif::[]
-ifdef::foco_rhcl[]
-É essa camada que esta sessão constrói, na ordem em que um projeto real a
-constrói: a plataforma, a borda, a primeira API, a API como produto, a esteira
-e a operação. O binário da aplicação é o mesmo do primeiro ao último
-exercício: a xref:historia.adoc[história] diz por que isso é a tese inteira.
-endif::[]
+camada na frente dela. A xref:historia.adoc[história e a aplicação] conta de
+onde isso vem e qual é a tese; esta página diz **como usar o guia**.
 
 [NOTE]
 ====
-ifndef::foco_rhcl[]
 **Não é preciso conhecer os produtos de antemão.** Cada módulo apresenta os
 conceitos conforme aparecem, com os links da documentação oficial de cada um.
-endif::[]
-ifdef::foco_rhcl[]
-**Não é preciso conhecer o produto de antemão.** Cada fase apresenta os
-conceitos conforme aparecem, com os links da documentação oficial.
-endif::[]
+A xref:fronteiras.adoc[página das três fronteiras] é o mapa para onde voltar
+quando a pergunta for *"e isso, quem resolve?"*.
 ====
 
 ifndef::foco_rhcl[]
 == Como o workshop está organizado
 
-Cinco módulos para percorrer, do 1 ao 5, cada um com uma introdução própria e
-partes numeradas. O 4 depende da camada do Service Interconnect, que o pedido
-traz ligada por padrão e que pode ser desligada.
-Cada um tem um produto protagonista -- a
-xref:fronteiras.adoc[página das fronteiras] explica a divisão. Dá para
-fazer na ordem, ou escolher pelo que interessa ao seu dia.
+Cinco módulos, do 1 ao 5, cada um com uma introdução própria (o problema, o
+que você vai conseguir fazer, as partes com tempo e o que muda estado) e partes
+numeradas. Dá para fazer na ordem, ou escolher pelo que interessa ao seu dia.
 
 [cols="1,3,1",options="header"]
 |===
@@ -62,7 +43,7 @@ fazer na ordem, ou escolher pelo que interessa ao seu dia.
 | seguir uma requisição salto a salto, dizer em qual de seis lugares uma recusa
   morreu, prever o que o tráfego faz quando a plataforma falha, e auditar o
   próprio rastro
-| ~33 min
+| ~48 min
 
 | xref:m4-00-intro.adoc[**4** — Service Interconnect: o que não mora aqui]
 | alcançar uma dependência que não roda no cluster, sem VPN e sem expor nada,
@@ -70,81 +51,78 @@ fazer na ordem, ou escolher pelo que interessa ao seu dia.
 | ~30 min, com a camada do Service Interconnect
 
 | xref:m5-00-intro.adoc[**5** — O caminho pavimentado]
-| publicar, assinar e evoluir uma API por formulário e pull request, com o
+| publicar, assinar e evoluir uma API por formulário e merge request, com o
   Developer Hub e o GitOps
-| com o Developer Hub e o GitLab do cluster
+| ~60 min
 
-| xref:extras.adoc[**Extras**] — xref:extra-grpc.adoc[gRPC], xref:extra-postman.adoc[Postman], xref:extra-parceiro-certificado.adoc[Parceiro com certificado], xref:extra-tokens-ia.adoc[Limite por token (IA)], xref:extra-bookinfo.adoc[Uma aplicação, duas fronteiras], xref:extra-dns.adoc[O nome também é policy (DNS)], xref:extra-contextos.adoc[Uma API, vários contextos], xref:extra-listas.adoc[Listas de permissão e bloqueio], xref:extra-saida.adoc[A saída também é borda], e as leituras sobre xref:leitura-waf.adoc[WAF] e xref:leitura-websocket.adoc[WebSocket]
-| opcionais, em qualquer ordem e a qualquer momento
-| ~75 min
+| xref:extras.adoc[**Extras**]
+| gRPC, Postman, a bateria da borda, parceiro com certificado, CORS, limite por
+  token, DNS, contextos, listas, a saída e o bookinfo -- e as leituras sobre
+  WAF, prévias e WebSocket. A página dos Extras diz qual escolher
+| opcionais, em qualquer ordem
+
+| xref:planejamento-intro.adoc[**Planejamento** — antes de decidir]
+| as perguntas que o seu time precisa responder para decidir pela adoção, com o
+  que o workshop mostrou e o que só o seu ambiente responde
+| ~40 min, só leitura
 |===
 
-A xref:fronteiras.adoc[página das três fronteiras] apresenta os três produtos
-e a fronteira de cada um, e a xref:fronteiras.adoc[página das sessões] diz qual
-deles o seu ambiente pratica: o workshop existe em sessões dedicadas a um
-produto e numa sessão completa, e o menu mostra só o que pertence à sua.
+== Quanto tempo você tem
 
-== Três trilhas, por tempo disponível
-
-Os cinco módulos levam cerca de **3 h 40** (55, 26, 48, 30 e 60 minutos, nas
-estimativas de cada introdução); com os Extras, cerca de **5 h**.
+Os cinco módulos levam cerca de **3 h 40**; com os Extras, cerca de **5 h**.
 Ninguém precisa fazer tudo de uma vez -- três recortes fecham sozinhos:
 
 [cols="1,1,3",options="header"]
 |===
-| trilha | tempo | o que fazer
+| recorte | tempo | o que fazer
 
-| **rápida**
+| **rápido**
 | ~1 h
 | xref:00-preparacao.adoc[Preparação] e as partes {p-fechada} a {p-negocio}.
   Você vê a API fechada, os planos comerciais, a precedência, os papéis e o
   número de negócio
 
-| **completa**
+| **completo**
 | ~3 h 40
-| os cinco módulos na ordem, sem os Extras. É a trilha que o
+| os cinco módulos na ordem, sem os Extras. É o que o
   xref:99-encerramento.adoc[Encerramento] pressupõe
 
-| **aprofundada**
+| **aprofundado**
 | ~5 h
-| a completa mais os xref:extras.adoc[Extras] que interessarem ao seu dia
+| o completo mais os xref:extras.adoc[Extras] que interessarem ao seu dia
 |===
 
 Se o tempo acabar no meio, pare no fim de uma parte: cada uma fecha o próprio
 raciocínio, e o bloco *Antes* da seguinte diz o que ela pressupõe.
 
-== Para quem é cada módulo
+== Por onde começar, pelo seu dia
 
-Cada parte abre dizendo **a quem o problema pertence**. Use isso para escolher
-por onde começar:
+Cada parte abre dizendo **a quem o problema pertence**. Use isso para escolher:
 
 [cols="1,3",options="header"]
 |===
 | se o seu dia é | comece por
 
 | segurança, ou plataforma
-| Módulo 1, e depois a parte {p-leste} -- a chave de API abre a porta da rua, não o cofre
+| o Módulo 1, e depois a parte {p-leste} -- a chave de API abre a porta da rua, não o cofre
 
 | operação, suporte ou SRE
-| Módulo 3 inteiro, em especial a parte {p-negado}, que é diagnóstico de chamado
+| o Módulo 3 inteiro, em especial a parte {p-negado}, que é diagnóstico de chamado
 
 | desenvolvimento
-| a parte {p-exposta} -- é onde você escreve a configuração, e sente o que custa -- e depois a leitura {p-colheita}
+| a parte {p-exposta} -- é onde você escreve a configuração, e sente o que custa -- e depois o Módulo 5
 
 | arquitetura
 | a xref:fronteiras.adoc[página das fronteiras], e depois os Módulos 2 e 4
 |===
 
-== A ordem dentro de um módulo
+== O que uma parte precisa de outra
 
 As partes rodam soltas, mas algumas **leem** o que outra produziu -- e uma
-parte sem o dado que ela espera sai com painel vazio, sem erro nenhum.
-
-Cada página abre com um bloco *Antes* dizendo o que pressupõe. E o terminal
-confere sozinho: quando falta, ele **pergunta** se roda a parte anterior e
-volta ao ponto onde você estava.
-
-As que dependem de outra:
+parte sem o dado que ela espera sai com painel vazio, sem erro nenhum. O bloco
+*Antes* de cada página diz o que ela pressupõe, e o terminal confere sozinho:
+quando falta, ele **pergunta** se roda a parte anterior e volta ao ponto onde
+você estava. As dependências que atravessam módulos:
 
 [cols="1,3",options="header"]
 |===
@@ -155,9 +133,6 @@ As que dependem de outra:
 
 | {p-trace} O que um contador não responde
 | a parte {p-rastreavel} na última hora
-
-| {p-exposta} De aberta a governada
-| as partes {p-fechada}, {p-precedencia} e {p-papeis}
 
 | {p-colheita} Leitura: o caminho pavimentado
 | a parte {p-exposta} -- ela é o contraste inteiro
@@ -191,4 +166,3 @@ usá-las só para conferir o que a tela mostraria naquele ponto.
 
 Os seus endereços e as suas chaves estão em xref:acessos.adoc[Seus acessos].
 Comece pela xref:00-preparacao.adoc[Preparação].
-

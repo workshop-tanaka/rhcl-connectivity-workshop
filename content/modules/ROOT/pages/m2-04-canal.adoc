@@ -2,7 +2,9 @@ include::partial$numeros.adoc[]
 = 2.4 O salto que o Service Mesh não cobria
 :navtitle: 2.4 O salto que o Service Mesh não cobria
 
-**Para quem:** Segurança e Engenheiro de Plataforma -- onde o mTLS começa e onde ele termina. · **10 min** · só lê
+**Prática · 10 min · não muda estado**
+
+**Para quem:** Segurança e Engenheiro de Plataforma -- onde o mTLS começa e onde ele termina.
 
 [NOTE.antes]
 ====
@@ -264,7 +266,7 @@ autorização, promoção de versão ao vivo, o comportamento sob falha e o salt
 entre o Gateway e quem aplica as policies.
 
 Você já conhece as duas camadas de governança. O
-xref:m3-00-intro.adoc[Módulo 3] ensina a **observar e diagnosticar** as duas.
+xref:m3-00-intro.adoc[{m3}] ensina a **observar e diagnosticar** as duas.
 Agora isso faz sentido, porque metade dos lugares onde uma chamada morre são
 do Service Mesh.
 
