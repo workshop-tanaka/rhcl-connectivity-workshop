@@ -490,7 +490,11 @@
             {{ 'https://console-openshift-console.' ~ cluster_domain ~ '/observe/traces'
                if (r_coo.resources | length) > 0
                else 'https://' ~ _telas['tempo-tempo-jaegerui'] ~ '/' ~ (tempo_tenant | default('dev')) }}
-          interconnect_console_url: "https://{{ _telas['rede-de-servicos-network-observer'] }}"
+          # vazio quando a camada nao esta no cluster: as paginas do Modulo 4
+          # testam o atributo com ifeval != "", e "https://" nao e vazio
+          interconnect_console_url: >-
+            {{ ('https://' ~ _telas['rede-de-servicos-network-observer'])
+               if _telas['rede-de-servicos-network-observer'] else '' }}
           # O Dev Spaces le o devfile do REMOTO. O remoto aqui e o espelho no
           # GitLab do proprio ambiente -- nada aponta para fora.
           # O espelho e SELETIVO e mora em dois projetos diferentes:
