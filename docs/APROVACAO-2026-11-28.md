@@ -337,6 +337,15 @@ decisão que recomendo e já comecei a aplicar:
   esqueleto; cabeçalho padrão em 30 páginas; tese só em `historia`, `index`
   como "como usar o guia"; `fronteiras` sem os quatro avisos por sessão;
   xrefs por título em vez de "Fase N" e "página anterior".
+- [ ] **5.7 A estrutura única aplicada** (`00086d6`): o nav de 5.2 está no
+  ar, `numeros.adoc` com uma tabela, 15 arquivos aposentados ou fundidos
+  (5.3), vocabulário "módulo e parte" em todas as páginas, m1-08 com a prova
+  numa versão só, fechos duplicados viraram "Para ir além". O
+  `workshop.foco` do chart deixou de ter efeito (`a6a3ae3`). **Em curso:**
+  cinco páginas em que a versão passo a passo era a da sessão rhcl
+  (extra-dns, extra-listas, extra-contextos, m1-02, m1-07) estão sendo
+  recuperadas; e as páginas da frente de capturas (m4, m5, catálogo) perdem
+  as últimas linhas de trilha e os ramos de sessão.
 
 ### 3.4 Módulos 2 e 3 em formato workshop (`453dc9c`; demo `7d5bd17`)
 
