@@ -86,10 +86,9 @@ campo vira; aqui, o que preencher:
 | `reservas`
 
 | *Descricao*
-| o que vier, **sem dois-pontos** -- aparece no catálogo e no produto. O texto
-  entra sem aspas no `catalog-info.yaml`; um `:` no meio quebra o YAML, e o
-  último passo do template (registrar no catálogo) falha com *400 Bad
-  Request*, embora o projeto e a `Application` nasçam normalmente
+| o que vier -- aparece no catálogo e no produto. Pode ter dois-pontos: o
+  template entrega o texto entre aspas ao `catalog-info.yaml` e ao
+  `mkdocs.yml`
 
 | *Dono*
 | deixe o padrão (`platform-team`)
@@ -134,7 +133,9 @@ campo vira; aqui, o que preencher:
 | deixe `ingress-gateway/prod-web-istio`: só o Gateway
 
 | *Ja declarar subsets e VirtualService*
-| marcado -- é o que a parte {p-v2} vai usar
+| marcado -- é o par leste-oeste (`DestinationRule` e `VirtualService`), para
+  quem chama o serviço de dentro do Service Mesh. O canário da borda, na
+  parte {p-v2}, não depende dele: vai na `HTTPRoute`
 
 .3+| **Repositorio e GitOps**
 | *Destino no GitLab* (host, owner, repositório)
@@ -218,13 +219,18 @@ git clone -q {gitlab_url}/rhcl/apis/$API.git /tmp/$API && ls /tmp/$API /tmp/$API
 README.md  catalog-info.yaml  consumers  docs  gitops  manifests  mkdocs.yml  openapi.yaml  verify.sh
 
 /tmp/reservas/manifests:
-00-namespace.yaml      11-deployment.yaml  21-route.yaml       40-apiproduct.yaml          52-destinationrule.yaml
-01-podmonitor.yaml     12-service.yaml     30-authpolicy.yaml  50-peerauthentication.yaml  53-virtualservice.yaml
-10-serviceaccount.yaml 20-httproute.yaml   31-planpolicy.yaml  51-authorizationpolicy.yaml kustomization.yaml
+00-namespace.yaml      11-deployment.yaml  13-service-v1.yaml  30-authpolicy.yaml  50-peerauthentication.yaml  53-virtualservice.yaml
+01-podmonitor.yaml     12-service.yaml     20-httproute.yaml   31-planpolicy.yaml  51-authorizationpolicy.yaml kustomization.yaml
+10-serviceaccount.yaml                     21-route.yaml       40-apiproduct.yaml  52-destinationrule.yaml
 ----
 
 **O que isso diz:** é a árvore da leitura {p-colheita}, agora com o seu nome e
 o seu domínio. O primeiro commit já é o serviço completo -- e tem autor: você.
+Repare nos **dois** `Service`: `12-service.yaml` é o do app, `reservas`, que
+seleciona só por `app` e é o nome que o Service Mesh conhece;
+`13-service-v1.yaml` é o da versão, `reservas-v1`, que seleciona `app` e
+`version: v1` -- e é para **ele** que a `HTTPRoute` aponta. É o que deixa a
+parte {p-v2} pôr uma v2 ao lado trocando só pesos.
 
 .Mais detalhes: duas decisões do formulário, lidas nos arquivos
 [%collapsible]

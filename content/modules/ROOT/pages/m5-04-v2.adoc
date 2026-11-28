@@ -6,9 +6,9 @@ include::partial$numeros.adoc[]
 
 [WARNING.antes]
 ====
-**Antes:** as partes xref:m5-02-produto.adoc[{p-produto}] (com *subsets e
-VirtualService* marcados) e xref:m5-03-assinatura.adoc[{p-assinatura}]; se deu
-outro nome ao serviço, troque `reservas` nos comandos.
+**Antes:** as partes xref:m5-02-produto.adoc[{p-produto}] e
+xref:m5-03-assinatura.adoc[{p-assinatura}]; se deu outro nome ao serviço,
+troque `reservas` nos comandos.
 ====
 
 É o dia 2 de qualquer API: sai uma segunda versão. O jeito comum é um deploy
@@ -16,8 +16,14 @@ que troca a primeira pela segunda. Aqui a v2 **sobe ao lado** da v1, e a fraçã
 do tráfego que chega a ela é um número declarado num arquivo -- e o arquivo
 chega por merge request.
 
-A parte {p-canario} fez isso à mão no `discounts`, com `oc patch`; a parte
-{p-versoes}, na borda, por caminho (`/v1`, `/v2`). Esta faz pela esteira.
+A parte {p-canario} fez isso à mão no `discounts`, com `oc patch` num
+`VirtualService`; a parte {p-versoes}, na borda, por caminho (`/v1`, `/v2`).
+Esta faz pela esteira -- e no objeto que a **borda** obedece: a `HTTPRoute`.
+O Gateway roteia pela `HTTPRoute` e não lê `VirtualService`; o `VirtualService`
+vale para quem chama o serviço de dentro do Service Mesh, de sidecar para
+sidecar, como `travels` chamando `discounts`. Para uma API publicada pelo
+Gateway, o peso do canário é o `weight` de cada `backendRef` da `HTTPRoute`,
+um `Service` por versão.
 
 == O que você vai ver
 
@@ -26,34 +32,39 @@ include::partial$diagrama.adoc[]
 [mermaid]
 ....
 flowchart LR
-  F["Create no Developer Hub<br/>template 3"] -->|"merge request"| MR["11b-deployment-v2.yaml (novo)<br/>52-destinationrule / 53-virtualservice (pesos)"]
+  F["Create no Developer Hub<br/>template 3"] -->|"merge request"| MR["11b-deployment-v2 e 13b-service-v2 (novos)<br/>20-httproute (pesos dos backendRefs)<br/>52-destinationrule / 53-virtualservice"]
   MR -->|"merge"| A["Argo CD aplica"]
-  A --> T["v1 75% · v2 25%<br/>declarado, independente de réplicas"]
+  A --> T["Gateway: v1 75% · v2 25%<br/>declarado, independente de réplicas"]
   T -.->|"reverter o merge"| B["v1 100%"]
 ....
 
 A imagem da v2 é **a mesma** da v1, de propósito: assim a divisão só pode
-estar no Service Mesh, não na resposta.
+estar no Gateway, não na resposta.
 
 == Passo 1 -- como está hoje
 
 [source,bash,role="execute"]
 ----
-oc get deploy -n reservas
-oc get virtualservice reservas -n reservas -o jsonpath='{range .spec.http[0].route[*]}{.destination.subset}={.weight} {end}{"\n"}'
+oc get deploy,svc -n reservas
+oc get httproute reservas -n reservas -o jsonpath='{range .spec.rules[0].backendRefs[*]}{.name}={.weight} {end}{"\n"}'
 ----
 
 [source,text]
 ----
-NAME       READY   UP-TO-DATE   AVAILABLE   AGE
-reservas   1/1     1            1           40m
-v1=100
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/reservas   1/1     1            1           40m
+
+NAME                  TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE
+service/reservas      ClusterIP   172.30.x.x      <none>        8000/TCP   40m
+service/reservas-v1   ClusterIP   172.30.x.x      <none>        8000/TCP   40m
+reservas-v1=100
 ----
 
-**O que isso diz:** o template 1 já deixou a rota **pronta** para uma v2: o
-`VirtualService` existe, com uma rota só, e 100% do tráfego vai para o subset
-`v1`. Não há pod de v2 ainda, nem rota para ele. É o que *Ja declarar subsets
-e VirtualService* fez.
+**O que isso diz:** o template 1 já deixou a rota **pronta** para uma v2. Há
+dois `Service`: `reservas`, o do app, que seleciona só por `app` e é o nome
+que o Service Mesh conhece; e `reservas-v1`, o da versão, que seleciona
+`app` e `version: v1`. A `HTTPRoute` aponta para o da versão, com um
+`backendRef` só e peso 100. Não há pod de v2 ainda, nem `Service` para ele.
 
 == Passo 2 -- a v2, no Developer Hub
 
@@ -63,7 +74,7 @@ Em **Create**, escolha **3. Publicar uma v2 — canary por pull request**.
 |===
 | seção | campo | o que colocar
 
-.4+| **Qual servico**
+.5+| **Qual servico**
 | *Nome do servico*
 | `reservas`
 
@@ -72,6 +83,10 @@ Em **Create**, escolha **3. Publicar uma v2 — canary por pull request**.
 
 | *Porta*
 | `8000`
+
+| *Dominio de apps do cluster*
+| `{cluster_domain}` -- o mesmo da parte {p-produto}: o template reescreve a
+  `HTTPRoute`, e o hostname dela é `<nome>.<domínio>`
 
 | *Repositorio do servico*
 | owner `rhcl/apis`, repositório `reservas`
@@ -90,7 +105,7 @@ Em **Create**, escolha **3. Publicar uma v2 — canary por pull request**.
 Clique em **Review** e **Create**. Como o template 2, este não cria
 repositório: abre um merge request e devolve o link.
 
-.Figura: a seção *A v2* do template 3, com ① o percentual de tráfego para a v2 -- a imagem fica a mesma da v1 -- captura da edição 1.3; clique para ampliar
+.Figura: a seção *A v2* do template 3, com ① o percentual de tráfego para a v2 -- a imagem fica a mesma da v1 -- captura da edição 1.3 (o texto de ajuda mudou desde então; os campos, não); clique para ampliar
 image::capturas/m5-4-rhdh-template-form.png[A secao A v2 do template de canary, com 25 por cento para a v2,360,link=self,window=_blank]
 
 == Passo 3 -- o merge request
@@ -102,7 +117,7 @@ Abra {repo_apis}/reservas/-/merge_requests[os merge requests de `rhcl/apis/reser
 endif::[]
 endif::[]
 O merge request chama-se **canary: v2 com 25% do trafego**, vem do branch
-`canary-v2-25pct` e mexe em **três arquivos** de `manifests/`:
+`canary-v2-25pct` e mexe em **cinco arquivos** de `manifests/`:
 
 [cols="1,2",options="header"]
 |===
@@ -113,20 +128,32 @@ O merge request chama-se **canary: v2 com 25% do trafego**, vem do branch
   `version: v2`. É esse rótulo que o distingue; sem ele o pod entraria no
   mesmo balde da v1
 
+| `13b-service-v2.yaml`
+| **novo**: o `Service` da versão, `reservas-v2`, que seleciona `app` e
+  `version: v2` -- o par do `reservas-v1`. A `HTTPRoute` só conhece
+  `Service`; um por versão é o que permite dividir
+
+| `20-httproute.yaml`
+| **o peso que a borda obedece**: dois `backendRefs`, `reservas-v1` com
+  `weight: 75` e `reservas-v2` com `weight: 25`. O resto da rota (hostname,
+  Gateway, policies anexadas) não muda
+
 | `52-destinationrule.yaml`
 | os dois subsets, `v1` e `v2`, cada um pelo rótulo `version`. Não move
   tráfego: só diz que existem dois grupos
 
 | `53-virtualservice.yaml`
-| os pesos: `v1` 75, `v2` 25 -- e o `timeout` e as `retries` que já estavam lá
+| os mesmos pesos, 75/25, para quem chama `reservas` **de dentro** do
+  Service Mesh -- e o `timeout` e as `retries` que já estavam lá
 |===
 
-O corpo do merge request traz a tabela de pesos e, abaixo, **como conferir
-depois do merge** -- não pelo corpo da resposta, que é idêntico nas duas
-versões. Na aba **Changes**, a mudança de exposição está em duas linhas de
-`weight`. Clique em **Merge**.
+O corpo do merge request diz **qual peso vale onde** (a tabela
+`HTTPRoute` = Gateway, `VirtualService` = sidecars) e, abaixo, **como
+conferir depois do merge** -- não pelo corpo da resposta, que é idêntico nas
+duas versões. Na aba **Changes**, a mudança de exposição da borda está em
+duas linhas de `weight` do `20-httproute.yaml`. Clique em **Merge**.
 
-.Figura: a aba *Changes* do merge request do canary, com ① o branch `canary-v2-25pct`, ② os três arquivos de `manifests/` e ③ o rótulo `version: v2` do Deployment novo -- captura da edição 1.3; clique para ampliar
+.Figura: a aba *Changes* do merge request do canary, com ① o branch `canary-v2-25pct`, ② os arquivos de `manifests/` e ③ o rótulo `version: v2` do Deployment novo -- captura da edição 1.3, quando o merge request mexia em três arquivos; hoje são cinco; clique para ampliar
 image::capturas/m5-4-gitlab-mr-changes.png[A aba Changes do merge request do canary no GitLab com os tres arquivos,360,link=self,window=_blank]
 
 **O que isso diz:** a decisão de quanto tráfego a v2 recebe passou por revisão,
@@ -139,7 +166,7 @@ como código -- e ficou escrita antes de acontecer.
 oc annotate application reservas -n openshift-gitops argocd.argoproj.io/refresh=hard --overwrite
 until oc get deploy reservas-v2 -n reservas >/dev/null 2>&1; do printf .; sleep 5; done; echo
 oc rollout status deploy/reservas-v2 -n reservas --timeout=120s
-oc get virtualservice reservas -n reservas -o jsonpath='{range .spec.http[0].route[*]}{.destination.subset}={.weight} {end}{"\n"}'
+oc get httproute reservas -n reservas -o jsonpath='{range .spec.rules[0].backendRefs[*]}{.name}={.weight} {end}{"\n"}'
 ----
 
 [source,text]
@@ -147,54 +174,69 @@ oc get virtualservice reservas -n reservas -o jsonpath='{range .spec.http[0].rou
 application.argoproj.io/reservas annotated
 ...
 deployment "reservas-v2" successfully rolled out
-v1=75 v2=25
+reservas-v1=75 reservas-v2=25
 ----
 
-**O que isso diz:** um pod de cada versão, e 75/25 declarado. Sem o
-`VirtualService`, o `Service` faria round-robin cego entre os dois pods e a v2
-receberia ~50% só por existir -- "quantos pods de cada versão" é uma unidade
-grosseira demais para decidir exposição.
+**O que isso diz:** um pod de cada versão, e 75/25 declarado na rota que o
+Gateway obedece. Sem o peso, um `Service` que selecionasse as duas versões
+faria round-robin cego entre os dois pods e a v2 receberia ~50% só por
+existir -- "quantos pods de cada versão" é uma unidade grosseira demais para
+decidir exposição.
+
+.Mais detalhes: o que o Gateway programou
+[%collapsible]
+====
+O `weight` da `HTTPRoute` vira `weighted_clusters` na rota do Envoy do
+Gateway, um cluster por `Service`:
+
+[source,bash,role="execute"]
+----
+GP=$(oc get pod -n ingress-gateway -l gateway.networking.k8s.io/gateway-name=prod-web -o name | head -1)
+oc exec -n ingress-gateway $GP -c istio-proxy -- pilot-agent request GET 'config_dump?resource=dynamic_route_configs' | grep -o '"name": "outbound|8000||reservas-v[12][^"]*"\|"weight": [0-9]*' | paste - -
+----
+
+[source,text]
+----
+"name": "outbound|8000||reservas-v1.reservas.svc.cluster.local"	"weight": 75
+"name": "outbound|8000||reservas-v2.reservas.svc.cluster.local"	"weight": 25
+----
+====
 
 == Passo 5 -- o tráfego se divide
 
 Para atravessar a borda sem esbarrar no limite do plano `free` (3 a cada 10 s),
 emita uma chave de teste no plano `gold` com o script do próprio repositório;
-depois, quarenta chamadas:
+depois, quarenta chamadas, ritmadas para caber no limite do `gold`:
 
 [source,bash,role="execute",subs="attributes+"]
 ----
 CHAVE=$(bash /tmp/reservas/verify.sh key gold | awk '/^chave/ {print $3}')
-for i in $(seq 40); do curl -s -o /dev/null -H "Authorization: APIKEY $CHAVE" "https://reservas.{cluster_domain}/"; done
+for i in $(seq 40); do curl -s -o /dev/null -H "Authorization: APIKEY $CHAVE" "https://reservas.{cluster_domain}/"; sleep 0.4; done
 for d in reservas reservas-v2; do printf '%-12s ' "$d"; oc exec -n reservas deploy/$d -c istio-proxy -- pilot-agent request GET stats/prometheus | grep '^istio_requests_total' | grep 'reporter="destination"' | awk '{n+=$NF} END {print n+0}'; done
 ----
 
 [source,text]
 ----
-reservas     26
-reservas-v2  17
+reservas     30
+reservas-v2  10
 ----
 
 **O que isso diz:** o contador é lido do proxy ao lado de **cada pod** (o
 `istio-proxy` não tem `curl`; `pilot-agent request` fala com o Envoy por
-dentro): quantas requisições chegaram àquela versão. E o número conta uma
-história diferente da que o merge request declarou: a v2 recebe **perto da
-metade**, não um quarto. Olhe de onde veio a chamada -- o cliente é o
-`prod-web-istio`, o Gateway. O Gateway roteia pela `HTTPRoute`, que aponta
-para o `Service` sem pesos; o `VirtualService` vale para quem chama **de
-dentro** do Service Mesh, de sidecar para sidecar, como `travels` chamando
-`discounts` na parte {p-canario}. Para a borda, os dois pods são endpoints
-iguais do mesmo `Service`, e o que você vê é o round-robin que o texto do
-merge request prometia evitar.
+dentro): quantas requisições chegaram àquela versão. Perto de três para um
+-- a proporção que o merge request declarou, com o desvio normal de uma
+amostra pequena (os poucos acessos da parte {p-assinatura} também estão no
+contador da v1). Olhe de onde veio a chamada: o cliente é o `prod-web-istio`,
+o Gateway, e ele dividiu pelo `weight` dos `backendRefs`. Se só o
+`VirtualService` tivesse o peso, você mediria perto de meio a meio: para o
+Gateway os dois pods seriam endpoints iguais de um `Service` só.
 
-[IMPORTANT]
+[NOTE]
 ====
-Na edição 1.3 o template declara a divisão onde a borda **não a lê**. Para
-uma API que entra pelo Gateway, o peso de canary pertence à `HTTPRoute`
-(dois `backendRefs`, um por versão, cada um com `weight`), que é a mesma
-decisão revisada por merge request -- só que no objeto que o Gateway obedece.
-A correção do template está no roteiro da demo; até lá, o que esta parte
-prova de ponta a ponta é o **processo** (merge request, revisão, reversão), e
-a proporção que você mede é a do `Service`.
+As policies da rota não mudaram: `AuthPolicy` e `PlanPolicy` miram a
+`HTTPRoute` inteira, e autenticação e limite acontecem no Gateway **antes**
+da escolha do backend. Trocar os pesos não reabre a porta -- uma chamada sem
+chave continua `401`, e a chave `free` continua limitada.
 ====
 
 [NOTE]
@@ -207,12 +249,12 @@ merge request. Serve para medir; não é como um consumidor obteria acesso.
 ifeval::["{kiali_url}" != ""]
 **Ou pelo Kiali:**
 {kiali_url}/console/graph/namespaces?namespaces=reservas&duration=300[Traffic Graph: reservas^]
-(abre em aba nova), em **Versioned app graph**: duas arestas saindo do serviço
-`reservas`, uma para `v1` e outra para `v2`, com o percentual escrito em cada
-uma, como na parte {p-canario}.
+(abre em aba nova), em **Versioned app graph**: do Gateway `prod-web-istio`
+saem duas arestas, uma para `reservas-v1` e outra para `reservas-v2`, com o
+percentual escrito em cada uma.
 endif::[]
 
-.Figura: o *Versioned app graph* de `reservas`, com ① o Gateway `prod-web-istio` como único cliente e ② as duas arestas para `v1` e `v2` com o percentual -- perto de meio a meio, não 75/25 -- captura da edição 1.3; clique para ampliar
+.Figura: o *Versioned app graph* de `reservas`, com ① o Gateway `prod-web-istio` como único cliente e ② as duas arestas para `v1` e `v2` com o percentual -- captura da edição 1.3, quando o peso ainda estava só no `VirtualService` e a borda media perto de meio a meio; com o peso na `HTTPRoute` as arestas marcam ~75/25; clique para ampliar
 image::capturas/m5-4-kiali-v1-v2.png[O grafo do Kiali para reservas com as arestas para v1 e v2 e o percentual de cada uma,360,link=self,window=_blank]
 
 == Passo 6 -- voltar atrás é reverter o merge
@@ -228,24 +270,25 @@ mudanças desfeitas, com revisão. Depois:
 ----
 oc annotate application reservas -n openshift-gitops argocd.argoproj.io/refresh=hard --overwrite
 sleep 20
-oc get virtualservice reservas -n reservas -o jsonpath='{range .spec.http[0].route[*]}{.destination.subset}={.weight} {end}{"\n"}'
+oc get httproute reservas -n reservas -o jsonpath='{range .spec.rules[0].backendRefs[*]}{.name}={.weight} {end}{"\n"}'
 oc get deploy -n reservas
 ----
 
 [source,text]
 ----
-v1=100
+reservas-v1=100
 NAME          READY   UP-TO-DATE   AVAILABLE   AGE
 reservas      1/1     1            1           55m
 reservas-v2   1/1     1            1           8m
 ----
 
-**O que isso diz:** o tráfego voltou inteiro para a v1, e a volta tem o mesmo
-registro que a ida: dois merge requests, um desfazendo o outro. O `Deployment`
-da v2 **continua lá**: a `Application` do golden path nasce com `prune`
-desligado -- o Argo CD não apaga o que saiu do repositório, mostra a
-divergência como *OutOfSync* para alguém decidir. Em produção, inverte-se.
-Se quiser removê-lo agora: `oc delete deploy reservas-v2 -n reservas`.
+**O que isso diz:** o tráfego voltou inteiro para a v1 -- a `HTTPRoute` tem de
+novo um `backendRef` só --, e a volta tem o mesmo registro que a ida: dois
+merge requests, um desfazendo o outro. O `Deployment` e o `Service` da v2
+**continuam lá**: a `Application` do golden path nasce com `prune` desligado
+-- o Argo CD não apaga o que saiu do repositório, mostra a divergência como
+*OutOfSync* para alguém decidir. Em produção, inverte-se. Se quiser removê-los
+agora: `oc delete deploy,svc reservas-v2 -n reservas`.
 
 == O que isso prova
 
@@ -259,9 +302,15 @@ movimentos.
 
 * **`reservas-v2` não aparece.** O merge foi aceito? Repita o `oc annotate`;
   o ciclo de atualização da `Application` pode levar alguns minutos.
-* **Só a v1 cresce.** Confira se o pod da v2 tem o rótulo `version: v2`:
-  `oc get pod -n reservas -L version`. Os dois contadores **parecidos** não
-  são defeito: é o que o passo 5 explica.
+* **Só a v1 cresce.** A `HTTPRoute` já tem os dois `backendRefs`
+  (`oc get httproute reservas -n reservas -o yaml | grep -A2 'name: reservas-v2'`)?
+  O `Service` `reservas-v2` tem endpoint (`oc get endpoints reservas-v2 -n reservas`)?
+  Se não, confira o rótulo `version: v2` do pod: `oc get pod -n reservas -L version`.
+* **Os dois contadores quase iguais.** Alguém trocou o `backendRef` da
+  `HTTPRoute` pelo `Service` do app (`reservas`, sem `version` no seletor):
+  para o Gateway as duas versões viram endpoints iguais, e o peso do
+  `VirtualService` não é lido na borda. A rota tem de apontar para os
+  `Service` por versão.
 * **`oc exec` falha com `container istio-proxy not found`.** O pod nasceu fora
   do Service Mesh: o namespace precisa do rótulo `istio-injection=enabled`
   (`oc get ns reservas --show-labels`). O template o cria; se ele sumiu,

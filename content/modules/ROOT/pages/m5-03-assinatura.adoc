@@ -171,10 +171,9 @@ isso que o botão **Merge** aceita. Clique nele.
 
 [NOTE]
 ====
-O corpo do merge request e o cabeçalho do arquivo ainda dizem *"crie o
-Secret antes do merge"* e *"o Secret não está neste arquivo"*. É texto de uma
-versão anterior do template: role o arquivo e o `Secret` está lá, logo abaixo
-do `APIKey`. Não crie nada à mão.
+O corpo do merge request e o cabeçalho do arquivo dizem o que vai acontecer:
+o `Secret` vem junto, logo abaixo do `APIKey`, e o merge já põe a chave no
+cluster; a aprovação no console fecha o registro. Não crie nada à mão.
 ====
 
 .Figura: a aba *Changes* do merge request, com ① o branch `subscription-globex-travel-free` e ② o único arquivo novo, `consumers/globex-travel-free.yaml` -- captura da edição 1.3; clique para ampliar
