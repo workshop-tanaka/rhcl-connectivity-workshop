@@ -3,7 +3,7 @@ include::partial$numeros.adoc[]
 :navtitle: {p-desvio}Desvio e reversão
 :page-trilhas: Intermediário · Avançado · Desenvolvedor
 
-**Para quem:** Engenheiro de Plataforma e quem responde por mudança em produção. · **12 min, parte deles esperando**
+**Para quem:** Engenheiro de Plataforma e quem responde por mudança em produção. · **Prática · ~10 min · muda estado, e devolve**
 
 include::partial$trilha.adoc[]
 
@@ -11,19 +11,7 @@ include::partial$trilha.adoc[]
 ====
 **Antes:** a parte xref:esteira-mr.adoc[{p-mr}Mudança por merge request]. Esta desfaz a mudança que você
 fez lá (a xref:esteira-confere.adoc[{p-confere}] pode vir antes ou depois).
-====
-
-[WARNING]
-.Esta fase depende da esteira
-====
-Os comandos desta fase pressupõem a **esteira**: a pasta `esteira/` num
-projeto do GitLab do cluster, a Application `esteira-local` no Argo CD e a
-conferência no namespace `esteira-ci`. O cluster dedicado ainda não a
-provisiona -- `bash scripts/esteira.sh estado` responde que a Application não
-existe. Até isso existir, leia a fase como o desenho do caminho de uma mudança;
-o GitLab ({repo_policies}[o repositório de policies^]), o Argo CD e o OpenShift
-Pipelines (a pipeline `valida-policies`, em `travel-agency`) estão no seu
-cluster.
+Os comandos rodam de dentro de `~/ambiente`.
 ====
 
 Duas perguntas de produção: **e se alguém mexer direto no cluster?** e **como
@@ -31,22 +19,26 @@ eu volto atrás?**
 
 == Passo 1 -- mexa direto no cluster
 
-É madrugada, um parceiro reclama, e alguém "só ajusta" o limite à mão: 9 no
-lugar de 6.
+É madrugada, um parceiro reclama, e alguém "só ajusta" o limite do silver à
+mão: 30 no lugar dos 20 que o merge request pôs.
+
+Antes de rodar, preveja duas coisas: a mudança à mão **vale** na borda? E a
+esteira a desfaz, a acusa, ou não vê?
 
 [source,bash,role="execute",subs="attributes+"]
 ----
-oc patch planpolicy travels-plans -n travel-agency --type=json -p '[{"op":"replace","path":"/spec/plans/2/limits/custom/0/limit","value":9}]'
+cd ~/ambiente
+oc patch planpolicy travels-plans -n travel-agency --type=json -p '[{"op":"replace","path":"/spec/plans/1/limits/custom/0/limit","value":30}]'
 sleep 11
-for i in $(seq 14); do curl -s -o /dev/null -w '%{http_code} ' -H 'Authorization: APIKEY {api_key_free}' "https://{api_host}/travels"; done; echo
+for i in $(seq 24); do curl -s -o /dev/null -w '%{http_code} ' -H 'Authorization: APIKEY {api_key_silver}' "https://{api_host}/travels"; done; echo
 bash scripts/esteira.sh estado
 ----
 
 [source,text]
 ----
 planpolicy.extensions.kuadrant.io/travels-plans patched
-200 200 200 200 200 200 200 200 200 429 429 429 429 429
-    repositorio            https://.../workshop/participantes/.../ambiente.git
+200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200
+    repositorio            https://gitlab.../rhcl/esteira/ambiente.git
     pasta                  esteira  (branch main)
     ultimo commit no Git   bbcc416b
     commit aplicado        bbcc416b
@@ -54,9 +46,9 @@ planpolicy.extensions.kuadrant.io/travels-plans patched
       PlanPolicy/travels-plans  OutOfSync
 ----
 
-**O que isso diz:** nove passam -- a mudança à mão **vale**. E a esteira a
-acusa: `OutOfSync`, com o nome do objeto que desviou -- e o acusa em cerca de
-um segundo.
+**O que isso diz:** as 24 passam -- a mudança à mão **vale**. E a esteira a
+acusa: `OutOfSync`, com o nome do objeto que desviou, em poucos segundos (se
+ainda disser `Synced`, rode o `estado` de novo: a acusação levou ~8 s).
 
 ifeval::["{argocd_url}" != ""]
 **Ou pela console web, no lugar do terminal:** o mesmo desvio, no Argo CD --
@@ -71,7 +63,7 @@ a Application {argocd_url}/applications/openshift-gitops/esteira-local[`esteira-
 . O selo de sincronização da Application está `OutOfSync`, e na árvore o
   objeto `travels-plans` aparece marcado como fora de sincronia.
 . Clique no `travels-plans` e abra a aba de diferença (*Diff*): de um lado o
-  `limit: 6` do Git, do outro o `9` que você aplicou à mão.
+  `limit: 20` do Git, do outro o `30` que você aplicou à mão.
 . Depois do passo 3 desta parte, a mesma tela volta a `Synced` -- sem que
   ninguém tenha clicado em sincronizar: quem desfez foi o merge.
 ====
@@ -80,15 +72,15 @@ endif::[]
 [IMPORTANT]
 ====
 **A esteira acusa o desvio e não o desfaz.** Neste workshop a correção
-automática está desligada de propósito, para a diferença ficar visível. Com ela
-ligada, a edição à mão seria desfeita em segundos -- e é assim que muito
-ambiente de produção roda. As duas escolhas são legítimas; o que não é
-aceitável é o desvio **não aparecer**.
+automática (`selfHeal`) está desligada de propósito, para a diferença ficar
+visível. Com ela ligada, a edição à mão seria desfeita em segundos -- e é
+assim que muito ambiente de produção roda. As duas escolhas são legítimas; o
+que não é aceitável é o desvio **não aparecer**.
 ====
 
 == Passo 2 -- volte atrás, pelo Git
 
-O pedido comercial foi cancelado: o plano free volta a 3. Você não precisa
+O pedido comercial foi cancelado: o plano silver volta a 10. Você não precisa
 lembrar o valor antigo, nem saber o que foi editado à mão: **desfaz o merge**
 da parte xref:esteira-mr.adoc[{p-mr}] -- o comando o acha pelo nome do branch.
 
@@ -96,28 +88,29 @@ da parte xref:esteira-mr.adoc[{p-mr}] -- o comando o acha pelo nome do branch.
 ----
 git checkout -q main && git pull -q
 git checkout -q -B volta-o-plano
-git revert --no-edit -m 1 "$(git log --merges -1 --format=%H --grep=plano-free-6)" | head -1
-git push -f -o merge_request.create -o merge_request.title='volta o plano free' origin volta-o-plano 2>&1 | grep -E 'merge_requests|new branch'
+git revert --no-edit -m 1 "$(git log --merges -1 --format=%H --grep=plano-silver-20)" | head -1
+git push -f -o merge_request.create -o merge_request.title='volta o plano silver' origin volta-o-plano 2>&1 | grep -E 'merge_requests|new branch'
 ----
 
 [source,text]
 ----
-[volta-o-plano ...] Revert "Merge branch 'plano-free-6' into 'main'"
-remote:   https://.../workshop/participantes/.../ambiente/-/merge_requests/2
+[volta-o-plano 5e01c3a7] Revert "Merge branch 'plano-silver-20' into 'main'"
+remote:   https://gitlab.../rhcl/esteira/ambiente/-/merge_requests/3
  * [new branch]      volta-o-plano -> volta-o-plano
 ----
 
 [IMPORTANT]
-.Quem aprova -- no GitLab
+.Quem aprova -- no GitLab, como `plat-eng`
 ====
-Quem aceita é quem tem o papel *Maintainer* no projeto. No navegador, abra o
-endereço do merge request: na aba **Changes** está a linha voltando a
-`limit: 3`; espere a conferência **Pipelines as Code CI / confere** ficar verde
-e clique em **Merge**.
+No navegador, abra o endereço do merge request: na aba **Changes** está a
+linha voltando a `limit: 10`; espere a conferência **Pipelines as Code CI /
+confere** ficar verde e clique em **Merge**.
 ====
-
 
 == Passo 3 -- espere a esteira, e meça
+
+Antes de rodar, preveja: o revert desfaz o `20` do merge request. E o `30`
+que entrou à mão, que nunca esteve no Git -- sobrevive?
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -125,25 +118,40 @@ git checkout -q main && git pull -q
 bash scripts/esteira.sh espera
 bash scripts/esteira.sh estado
 sleep 11
-for i in $(seq 14); do curl -s -o /dev/null -w '%{http_code} ' -H 'Authorization: APIKEY {api_key_free}' "https://{api_host}/travels"; done; echo
+for i in $(seq 24); do curl -s -o /dev/null -w '%{http_code} ' -H 'Authorization: APIKEY {api_key_silver}' "https://{api_host}/travels"; done; echo
 ----
 
 [source,text]
 ----
-    esperando o commit 5e01c3a7 chegar ao cluster ........................
-    aplicado em 157s  (cluster x Git: Synced)
-    repositorio            https://.../workshop/participantes/.../ambiente.git
+    esperando o commit 5e01c3a7 chegar ao cluster .
+    aplicado em 4s  (cluster x Git: Synced)
+    repositorio            https://gitlab.../rhcl/esteira/ambiente.git
     pasta                  esteira  (branch main)
     ultimo commit no Git   5e01c3a7
     commit aplicado        5e01c3a7
     cluster x Git          Synced
       PlanPolicy/travels-plans  Synced
-200 200 200 429 429 429 429 429 429 429 429 429 429 429
+200 200 200 200 200 200 200 200 200 200 429 429 429 429 429 429 429 429 429 429 429 429 429 429
 ----
 
-**O que isso diz:** três passam, e o estado voltou a `Synced`. O revert levou
+**O que isso diz:** dez passam, e o estado voltou a `Synced`. O revert levou
 embora as **duas** coisas: a mudança do merge request e a edição à mão. Quando
 a esteira aplica, vale o que está no Git.
+
+== Desafio -- leia o histórico de trás para a frente
+
+Sem olhar o terminal, preveja quantas linhas `bash scripts/esteira.sh
+historico` tem agora, e qual delas é o revert. Depois confira:
+
+[source,bash,role="execute"]
+----
+bash scripts/esteira.sh historico
+git log --oneline --merges -5
+----
+
+Cada linha do `historico` é um merge aceito que o Argo CD aplicou; o
+`git log --merges` diz quem fez cada um e por quê. "O que estava valendo às
+três da tarde?" tem resposta sem perguntar a ninguém.
 
 == E quando o commit está errado?
 
@@ -157,7 +165,7 @@ recusa da hora de aplicar aparece no mesmo lugar em que você leu `aplicado`:
 ----
     RECUSADO depois de 20s:
       one or more synchronization tasks are not valid: resource :ConfigMap is
-      not permitted in project esteira-...
+      not permitted in project esteira
 ----
 
 == O que isso prova

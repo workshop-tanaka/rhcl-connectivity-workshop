@@ -14,7 +14,9 @@ include::partial$trilha.adoc[]
 **Antes:** a parte {p-confere}, que recusa o merge request errado **antes** do
 merge, e a {p-desvio}, que mostra a edição à mão como desvio. Este Extra é o
 par das duas: o teste que diz, **depois**, se a borda continua como o contrato
-promete.
+promete. Ao contrário da fase 5, ele roda do **clone da demo**
+(`~/rhcl-connectivity-demo`), não de `~/ambiente` -- os comandos abaixo já
+voltam para lá.
 ====
 
 A conferência da {p-confere}lê o repositório: ela sabe que uma rota sem policy
@@ -57,7 +59,7 @@ a maior parte é o pod subindo.
 
 [source,bash,role="execute"]
 ----
-bash scripts/testa-borda.sh
+cd ~/rhcl-connectivity-demo && bash scripts/testa-borda.sh
 ----
 
 [source,text]
@@ -163,9 +165,12 @@ fala em homologar cada versão.
   Postman, e abre no aplicativo.
 * **O environment e os dados por plano** saem de `scripts/postman-env.sh`, na
   hora: os hosts das `HTTPRoute`, as chaves de teste dos `Secret`, e os
-  limites do `PlanPolicy` como está no repositório (`esteira/planos.yaml`
-  quando a esteira existe; senão `base/policies-plans/travels-plans.yaml`).
-  Os dois arquivos
+  limites do `PlanPolicy` como está no repositório -- no clone da demo,
+  `base/policies-plans/travels-plans.yaml`, que é o contrato de partida da
+  esteira (`esteira/planos.yaml` nasce como cópia dele). Se um merge request
+  seu ainda estiver valendo (o silver em 20, antes da reversão da
+  {p-desvio}), a cláusula do silver reprova: o cluster diverge do contrato,
+  que é o que a bateria existe para dizer. Os dois arquivos
   carregam chave viva e nunca vão para o Git.
 * **O runner** é o `newman`, a linha de comando oficial da coleção. O terminal
   não tem Node, então ele roda num pod descartável no seu namespace, com os

@@ -3,47 +3,38 @@ include::partial$numeros.adoc[]
 :navtitle: {p-mr}Mudança por merge request
 :page-trilhas: Intermediário · Avançado · Desenvolvedor
 
-**Para quem:** Desenvolvedor e Engenheiro de Plataforma -- quem muda um limite e quem aprova. · **15 min, parte deles esperando**
+**Para quem:** Desenvolvedor e Engenheiro de Plataforma -- quem muda um limite e quem aprova. · **Prática · ~12 min · muda estado**
 
 include::partial$trilha.adoc[]
 
 [NOTE.antes]
 ====
-**Antes:** a parte xref:esteira-fonte.adoc[{p-fonte}O repositório é a fonte], que mostra o que a esteira
-aplica.
+**Antes:** a parte xref:esteira-fonte.adoc[{p-fonte}O repositório é a fonte], que entra no clone da
+esteira (`~/ambiente`) e mostra o que ela aplica. Os comandos daqui rodam de
+dentro dele.
 ====
 
-O pedido é comercial: **o plano free passa de 3 para 6 chamadas a cada 10
-segundos.** Você vai atendê-lo sem rodar `oc apply`.
-
-[WARNING]
-.Esta fase depende da esteira
-====
-Os comandos desta fase pressupõem a **esteira**: a pasta `esteira/` num
-projeto do GitLab do cluster, a Application `esteira-local` no Argo CD e a
-conferência no namespace `esteira-ci`. O cluster dedicado ainda não a
-provisiona -- `bash scripts/esteira.sh estado` responde que a Application não
-existe. Até isso existir, leia a fase como o desenho do caminho de uma mudança;
-o GitLab ({repo_policies}[o repositório de policies^]), o Argo CD e o OpenShift
-Pipelines (a pipeline `valida-policies`, em `travel-agency`) estão no seu
-cluster.
-====
+O pedido é comercial: **o plano silver passa de 10 para 20 chamadas a cada 10
+segundos.** Você vai atendê-lo sem rodar `oc apply` -- como `app-dev`, que
+propõe, e depois como `plat-eng`, que aprova.
 
 == Passo 1 -- como está hoje
 
-Uma rajada de 14 chamadas com uma chave do plano free.
+Uma rajada de 24 chamadas com uma chave do plano silver.
 
 [source,bash,role="execute",subs="attributes+"]
 ----
-for i in $(seq 14); do curl -s -o /dev/null -w '%{http_code} ' -H 'Authorization: APIKEY {api_key_free}' "https://{api_host}/travels"; done; echo
+cd ~/ambiente
+for i in $(seq 24); do curl -s -o /dev/null -w '%{http_code} ' -H 'Authorization: APIKEY {api_key_silver}' "https://{api_host}/travels"; done; echo
 ----
 
 [source,text]
 ----
-200 200 200 429 429 429 429 429 429 429 429 429 429 429
+200 200 200 200 200 200 200 200 200 200 429 429 429 429 429 429 429 429 429 429 429 429 429 429
 ----
 
-**O que isso diz:** três passam, o resto é cortado. É o limite que está no Git.
+**O que isso diz:** dez passam, o resto é cortado. É o limite que está no
+Git -- `limit: 10` no bloco `tier: silver` de `esteira/planos.yaml`.
 
 == Passo 2 -- a mudança, num branch
 
@@ -54,17 +45,17 @@ antes, o `-B` recria o branch a partir do `main` de agora.
 [source,bash,role="execute"]
 ----
 git checkout -q main && git pull -q
-git checkout -q -B plano-free-6
-sed -i '/tier: free/,/window/ s/limit: 3/limit: 6/' esteira/planos.yaml
+git checkout -q -B plano-silver-20
+sed -i '/tier: silver/,/window/ s/limit: 10/limit: 20/' esteira/planos.yaml
 git diff -U0 | grep '^[-+] '
-git commit -q -am 'plano free: de 3 para 6 chamadas a cada 10s' && git log --oneline -1
+git commit -q -am 'plano silver: de 10 para 20 chamadas a cada 10s' && git log --oneline -1
 ----
 
 [source,text]
 ----
--          - limit: 3
-+          - limit: 6
-... plano free: de 3 para 6 chamadas a cada 10s
+-          - limit: 10
++          - limit: 20
+3f1c9e2a plano silver: de 10 para 20 chamadas a cada 10s
 ----
 
 **O que isso diz:** a mudança inteira é uma linha. Ela ainda está só no seu
@@ -72,17 +63,19 @@ terminal: nada mudou no repositório nem no cluster.
 
 == Passo 3 -- tente o atalho
 
-Empurre a mudança direto para o `main`, sem pedir a ninguém.
+Antes de rodar, preveja: o `app-dev` tem a credencial do projeto no terminal.
+Se ele empurrar a mudança direto para o `main`, sem pedir a ninguém, o que
+acontece?
 
 [source,bash,role="execute"]
 ----
-git push origin plano-free-6:main 2>&1 | grep -E 'remote: GitLab|rejected'
+git push origin plano-silver-20:main 2>&1 | grep -E 'remote: GitLab|rejected'
 ----
 
 [source,text]
 ----
 remote: GitLab: You are not allowed to push code to protected branches on this project.
- ! [remote rejected] plano-free-6 -> main (pre-receive hook declined)
+ ! [remote rejected] plano-silver-20 -> main (pre-receive hook declined)
 ----
 
 [WARNING]
@@ -98,36 +91,39 @@ por um merge request.
 
 [source,bash,role="execute"]
 ----
-git push -f -o merge_request.create -o merge_request.title='plano free: de 3 para 6' origin plano-free-6 2>&1 | grep -E 'merge_requests|new branch'
+git push -f -o merge_request.create -o merge_request.title='plano silver: de 10 para 20' origin plano-silver-20 2>&1 | grep -E 'merge_requests|new branch'
 ----
 
 [source,text]
 ----
-remote:   https://.../workshop/participantes/.../ambiente/-/merge_requests/1
- * [new branch]      plano-free-6 -> plano-free-6
+remote:   https://gitlab.../rhcl/esteira/ambiente/-/merge_requests/1
+ * [new branch]      plano-silver-20 -> plano-silver-20
 ----
 
-ifeval::["{repo_no_ambiente}" != ""]
+Guarde o endereço: é nele que quem aprova vai entrar.
+
+ifeval::["{repo_esteira}" != ""]
 **Ou pela console web, no lugar do terminal:** o merge request que o push abriu --
-{repo_no_ambiente}/-/merge_requests[os merge requests do seu projeto^]
+{repo_esteira}/-/merge_requests[os merge requests do projeto^]
 (abre em aba nova). O que conferir e quem aceita está no quadro logo
 abaixo.
 
-.Figura: os merge requests do seu projeto no GitLab, com ① o menu; cada um com a conferência ao lado -- edição 1.0; clique para ampliar
+.Figura: os merge requests do projeto no GitLab, com ① o menu; cada um com a conferência ao lado -- edição 1.0; clique para ampliar
 image::capturas/5-2-gitlab-merge-requests.png[A lista de merge requests do projeto no GitLab,360,link=self,window=_blank]
 
 .Figura: o merge request aberto, com a conferência verde, ① a aba *Changes* e ② o botão *Merge* de quem aprova -- edição 1.0; clique para ampliar
-image::capturas/5-2-gitlab-mr.png[O merge request do plano free no GitLab, pronto para o merge,360,link=self,window=_blank]
+image::capturas/5-2-gitlab-mr.png[O merge request do plano silver no GitLab, pronto para o merge,360,link=self,window=_blank]
 
 .Navegando, passo a passo
 [%collapsible]
 ====
 . Abra o link. Na tela de login do GitLab, clique em **Keycloak** e use a
   persona `{usuario_persona}`.
-. O merge request `plano free: de 3 para 6` está na lista, aberto por você.
+. O merge request `plano silver: de 10 para 20` está na lista, aberto por
+  `app-dev`.
 . Dentro dele: a aba *Changes* tem a linha que mudou (o mesmo `git diff` do
   passo 2), e a conferência *Pipelines as Code CI / confere* aparece com o
-  estado dela.
+  estado dela -- ela leva cerca de meio minuto.
 . Sem o link: no projeto, o item *Merge requests* do menu à esquerda.
 ====
 endif::[]
@@ -136,34 +132,36 @@ Se o merge request aparecer como *Draft*, ou a saída não trouxer o endereço:
 xref:se-algo-nao-responder.adoc[Se algo não responder] diz por quê e como
 consertar.
 
-O merge request foi aberto pelo terminal, com a identidade de quem propõe, que
-no projeto é *Developer*. E o `main` só aceita merge de *Maintainer*.
+== Passo 5 -- aprove, como `plat-eng`
 
-[WARNING]
-.A regra -- quem propõe não aceita o próprio merge request
-====
-Para um *Developer* o merge request aparece com a conferência, mas **sem o
-botão Merge**; um pedido de merge automático feito por ele é ignorado, sem
-erro -- o merge request fica aberto esperando quem pode aceitá-lo. Não é um
-combinado: é a regra do branch. No seu cluster você faz os dois papéis; numa
-empresa são duas pessoas.
-====
+O merge request foi aberto pelo terminal, com a identidade do `app-dev`, que
+no projeto é *Developer*. O `main` só aceita merge de *Maintainer*: no
+projeto, `plat-eng`.
 
 [IMPORTANT]
-.Quem aprova -- no GitLab
+.Quem aprova -- no GitLab, no navegador
 ====
-Quem aceita é quem tem o papel *Maintainer* no projeto. No navegador, entre no
-GitLab e abra o endereço do merge request: na aba **Changes** está a linha
-que mudou -- é isso que quem aprova lê; espere a conferência **Pipelines as
-Code CI / confere** ficar verde e clique em **Merge**.
+. Abra o endereço do merge request. Na tela de login do GitLab, clique em
+  **Keycloak** e entre como `plat-eng`
+ifeval::["{senha_persona}" != ""]
+  (senha `{senha_persona}`)
+endif::[]
+  -- se o navegador já estiver com outra persona, saia dela antes (menu do
+  avatar, *Sign out*).
+. Na aba **Changes** está a linha que mudou. É isso que quem aprova lê.
+. Espere a conferência **Pipelines as Code CI / confere** ficar verde (cerca
+  de 35 segundos a partir do push) e clique em **Merge**.
 ====
 
-**O que isso diz:** a mudança agora tem autor, texto, data, uma conferência
-automática e uma aceitação registrada. É a separação de funções que qualquer
-auditoria pede: alguém propõe, a máquina confere, outro aprova, o Argo CD
-aplica.
+**O que isso diz:** a mudança agora tem autor (`app-dev`), texto, data, uma
+conferência automática e uma aceitação registrada (`plat-eng`). É a separação
+de funções que qualquer auditoria pede: alguém propõe, a máquina confere,
+outro aprova, o Argo CD aplica.
 
-== Passo 5 -- espere a esteira, e meça
+== Passo 6 -- espere a esteira, e meça
+
+Antes de rodar, preveja: quanto tempo leva entre o clique em **Merge** e o
+limite novo valer na borda? Minutos? Segundos?
 
 O primeiro comando espera o commit do merge chegar ao cluster e diz quanto
 levou. Depois, a mesma rajada do passo 1.
@@ -173,28 +171,58 @@ levou. Depois, a mesma rajada do passo 1.
 git checkout -q main && git pull -q
 bash scripts/esteira.sh espera
 sleep 11
-for i in $(seq 14); do curl -s -o /dev/null -w '%{http_code} ' -H 'Authorization: APIKEY {api_key_free}' "https://{api_host}/travels"; done; echo
+for i in $(seq 24); do curl -s -o /dev/null -w '%{http_code} ' -H 'Authorization: APIKEY {api_key_silver}' "https://{api_host}/travels"; done; echo
+oc get planpolicy travels-plans -n travel-agency -o jsonpath='{.spec.plans[?(@.tier=="silver")].limits.custom[0].limit}{"\n"}'
 ----
 
 [source,text]
 ----
-    esperando o commit bbcc416b chegar ao cluster .............................
-    aplicado em 281s  (cluster x Git: Synced)
-200 200 200 200 200 200 429 429 429 429 429 429 429 429
+    esperando o commit bbcc416b chegar ao cluster ..
+    aplicado em 13s  (cluster x Git: Synced)
+200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 429 429 429 429
+20
 ----
 
-**O que isso diz:** seis passam. Ninguém rodou `oc apply`: o limite mudou
-porque um merge request foi aceito.
+**O que isso diz:** vinte passam, e a `PlanPolicy` no cluster já diz `20`.
+Ninguém rodou `oc apply`: o limite mudou porque um merge request foi aceito.
 
 [IMPORTANT]
 ====
-**A espera varia.** O GitLab avisa o Argo CD a cada push, e a mudança costuma
-chegar em segundos -- de 1 segundo a quase 4 minutos neste ambiente. Sem
-esse aviso, o Argo CD só consulta o repositório de tempos em tempos, a cada
-157 a 354 segundos. O comando espera em vez de prometer um tempo.
+**A espera varia.** O GitLab avisa o Argo CD a cada push no `main`, e a
+mudança costuma chegar em segundos -- 13 s e 4 s nos dois merges desta fase.
+Sem esse aviso, o Argo CD só consulta o repositório de tempos em tempos, a
+cada três minutos ou mais. O comando espera em vez de prometer um tempo.
 ====
+
+== Desafio -- tente aprovar como `app-dev`
+
+Antes de fazer, preveja: o `app-dev` abriu o merge request e tem conta no
+GitLab. Se ele mesmo tentar aceitá-lo, o que o GitLab mostra?
+
+Abra outro merge request descartável (só um comentário no arquivo, para não
+mudar limite nenhum) e entre no GitLab como `app-dev`:
+
+[source,bash,role="execute"]
+----
+git checkout -q main && git pull -q
+git checkout -q -B so-para-ver
+sed -i '1i # revisado em: hoje' esteira/planos.yaml
+git commit -q -am 'planos: anotacao de revisao' && git push -f -o merge_request.create -o merge_request.title='so para ver o botao' origin so-para-ver 2>&1 | grep merge_requests
+----
+
+No navegador, saia do GitLab e entre de novo pelo botão **Keycloak**, agora
+como `app-dev` (a mesma senha). Abra o merge request `so para ver o botao`:
+a conferência aparece, e fica verde -- mas **não há botão Merge**. Pela API
+do GitLab, o mesmo pedido volta `405 Method Not Allowed`; sem o papel certo,
+`401`.
+
+**O que isso prova:** a separação não é um combinado de equipe, é a regra do
+branch -- *Developer* propõe, *Maintainer* aceita. Feche esse merge request
+sem aceitar (botão **Close**, ou deixe-o aberto: ele não muda nada) e volte a
+`plat-eng` para o resto da fase.
 
 == O que isso prova
 
-**A mudança tem dono, revisão e data -- e a entrada por fora aparece.** O limite de um plano deixou de ser um comando que alguém rodou e
-virou uma linha num histórico.
+**A mudança tem dono, revisão e data -- e a entrada por fora aparece.** O
+limite de um plano deixou de ser um comando que alguém rodou e virou uma linha
+num histórico, com quem propôs e quem aceitou.

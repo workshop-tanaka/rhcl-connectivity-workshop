@@ -3,7 +3,7 @@ include::partial$numeros.adoc[]
 :navtitle: {p-fonte}O repositório é a fonte
 :page-trilhas: Intermediário · Avançado · Desenvolvedor
 
-**Para quem:** Engenheiro de Plataforma e Desenvolvedor. · **5 min**
+**Para quem:** Engenheiro de Plataforma e Desenvolvedor. · **Prática · ~7 min · não muda estado**
 
 include::partial$trilha.adoc[]
 
@@ -13,21 +13,8 @@ include::partial$trilha.adoc[]
 funcionando. É a `PlanPolicy` dela que a esteira passa a aplicar.
 ====
 
-[WARNING]
-.Esta fase depende da esteira
-====
-Os comandos desta fase pressupõem a **esteira**: a pasta `esteira/` num
-projeto do GitLab do cluster, a Application `esteira-local` no Argo CD e a
-conferência no namespace `esteira-ci`. O cluster dedicado ainda não a
-provisiona -- `bash scripts/esteira.sh estado` responde que a Application não
-existe. Até isso existir, leia a fase como o desenho do caminho de uma mudança;
-o GitLab ({repo_policies}[o repositório de policies^]), o Argo CD e o OpenShift
-Pipelines (a pipeline `valida-policies`, em `travel-agency`) estão no seu
-cluster.
-====
-
-Nesta parte você não muda nada. Só lê: o que a esteira aplica, de onde, e se o
-que está no cluster é o que está no Git.
+Nesta parte você não muda nada no cluster. Entra no repositório da esteira e
+lê: o que ela aplica, de onde, e se o que está no cluster é o que está no Git.
 
 .Antes de ler: onde a configuração vive, até aqui
 [%collapsible]
@@ -52,7 +39,53 @@ Até aqui, arquivo e cluster eram duas cópias que ninguém conferia. É isso qu
 esta fase muda: a partir de agora o arquivo, num repositório, é a fonte.
 ====
 
-== Passo 1 -- o que a esteira está aplicando
+== Passo 1 -- entre no repositório da esteira
+
+O terminal abre dentro do clone da demo (`rhcl-connectivity-demo`). A fase 5
+acontece em **outro** repositório: o projeto {repo_esteira}[`rhcl/esteira/ambiente`^]
+do GitLab do cluster, que o terminal já tem clonado em `~/ambiente`. O comando
+entra nele (e o clona, se a pasta não existir), atualiza e mostra o último
+commit.
+
+[source,bash,role="execute",subs="attributes+"]
+----
+[ -d ~/ambiente/.git ] || git clone -q {repo_esteira}.git ~/ambiente
+cd ~/ambiente && git pull -q && git log --oneline -1 && git config user.name
+----
+
+[source,text]
+----
+a7cd25fb esteira: o que o Argo CD aplica e a conferencia antes do merge
+app-dev
+----
+
+**O que isso diz:** você está no clone, no `main`, e o Git deste clone assina
+como `app-dev` -- a persona que **propõe**. É com a credencial dela que o
+`git push` vai sair, sem pedir senha. **Todos os comandos da fase rodam daqui**:
+o `scripts/esteira.sh` que você vai chamar é o deste repositório, e ele avisa
+se o diretório for outro.
+
+.Se o clone pedir usuário e senha
+[%collapsible]
+====
+A credencial do `app-dev` é um token do GitLab, guardado pelo provisionamento
+no Secret `golden-path-personas` de `openshift-gitops`. Se o terminal não a
+recebeu, o comando abaixo a lê e a grava no `git`, sem imprimi-la na tela:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+H="$(echo '{repo_esteira}' | sed -E 's#https?://([^/]+).*#\1#')"
+umask 077; printf 'https://app-dev:%s@%s\n' "$(oc get secret golden-path-personas -n openshift-gitops -o jsonpath='{.data.app-dev}' | base64 -d)" "$H" > ~/.git-credentials
+git config --global credential.helper 'store --file ~/.git-credentials'
+[ -d ~/ambiente/.git ] || git clone -q {repo_esteira}.git ~/ambiente
+cd ~/ambiente && git config user.name app-dev && git config user.email app-dev@exemplo.local && git log --oneline -1
+----
+
+Se o Secret não tiver a chave `app-dev`, a esteira não foi provisionada neste
+cluster: xref:se-algo-nao-responder.adoc[Se algo não responder].
+====
+
+== Passo 2 -- o que a esteira está aplicando
 
 [source,bash,role="execute"]
 ----
@@ -61,7 +94,7 @@ bash scripts/esteira.sh estado
 
 [source,text]
 ----
-    repositorio            https://.../workshop/participantes/.../ambiente.git
+    repositorio            https://gitlab.../rhcl/esteira/ambiente.git
     pasta                  esteira  (branch main)
     ultimo commit no Git   a7cd25fb
     commit aplicado        a7cd25fb
@@ -79,7 +112,7 @@ ifeval::["{argocd_url}" != ""]
 a Application {argocd_url}/applications/openshift-gitops/esteira-local[`esteira-local`^]
 (abre em aba nova). A tela é para ler: sincronizar continua sendo pelo Git.
 
-.Figura: a sua Application no Argo CD, com ① *Synced*: o cluster bate com o Git, e as duas policies da esteira penduradas nela -- edição 1.0; clique para ampliar
+.Figura: a sua Application no Argo CD, com ① *Synced*: o cluster bate com o Git, e as policies da esteira penduradas nela -- edição 1.0; clique para ampliar
 image::capturas/5-1-argo-synced.png[A Application esteira no Argo CD com o status Synced marcado,360,link=self,window=_blank]
 
 .Navegando, passo a passo
@@ -93,42 +126,50 @@ image::capturas/5-1-argo-synced.png[A Application esteira no Argo CD com o statu
   "cluster x Git".
 . *Last Sync* diz quando o Argo CD aplicou alguma coisa pela última vez, e o
   commit pode ser **outro**, mais antigo: um commit que não muda nada dentro
-  de `esteira/` (como o da conferência, que mexe em `.tekton/`) passa a ser o
-  que está valendo sem que haja o que aplicar.
+  de `esteira/` (como um que mexe só em `.tekton/`) passa a ser o que está
+  valendo sem que haja o que aplicar.
 . A árvore mostra o que a pasta declara: a `PlanPolicy travels-plans`, e
   depois da fase, o que você acrescentar.
 . Sem passar por ela: no menu da esquerda, *Applications* lista todas as
-  Applications do cluster -- as do golden path (`rhcl-golden-path`,
-  `rhcl-travel`, `rhcl-samples`) e a da esteira.
+  Applications do cluster -- as do golden path e a `esteira-local`, no
+  projeto `esteira`.
 ====
 endif::[]
 
-== Passo 2 -- o que há na pasta
+== Passo 3 -- o que há na pasta
 
 [source,bash,role="execute"]
 ----
+ls
 grep -v '^#' esteira/kustomization.yaml
 git log --oneline -3 -- esteira
 ----
 
 [source,text]
 ----
+README.md  ci  esteira  scripts
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - planos.yaml
-... esteira: o que o Argo CD aplica
+a7cd25fb esteira: o que o Argo CD aplica e a conferencia antes do merge
 ----
 
-**O que isso diz:** a pasta tem um arquivo de policy, `planos.yaml`, e a lista
-que diz ao Argo CD o que aplicar. É a mesma `PlanPolicy` da parte
-xref:m1-02-planos.adoc[{p-planos}], que até aqui você aplicava à mão. A
-segunda saída é o histórico da pasta: cada linha é uma mudança, com autor e
-data.
+**O que isso diz:** o repositório tem a pasta `esteira/` -- um arquivo de
+policy, `planos.yaml`, e a lista que diz ao Argo CD o que aplicar -- e, fora
+dela, os arquivos da administração: `.tekton/confere.yaml` (a conferência),
+`ci/sem-pipeline.yml`, `scripts/esteira.sh` e o `README.md`. É a mesma
+`PlanPolicy` da parte xref:m1-02-planos.adoc[{p-planos}], que até aqui você
+aplicava à mão. A última saída é o histórico da pasta: cada linha é uma
+mudança, com autor e data.
 
-ifeval::["{repo_no_ambiente}" != ""]
+Antes de seguir, preveja: dos arquivos que o `ls` listou, quais um merge
+request pode mudar? A parte xref:esteira-confere.adoc[{p-confere}] responde
+com uma recusa.
+
+ifeval::["{repo_esteira}" != ""]
 **Ou pela console web, no lugar do terminal:** o mesmo histórico, no GitLab --
-os commits da pasta {repo_no_ambiente}/-/commits/main/esteira[`esteira`^]
+os commits da pasta {repo_esteira}/-/commits/main/esteira[`esteira`^]
 (abre em aba nova), cada um com autor, data e o diff de cada arquivo.
 
 .Figura: os commits da pasta ① `esteira` no GitLab: cada mudança com autor e data, inclusive os reverts -- edição 1.0; clique para ampliar
@@ -138,7 +179,8 @@ image::capturas/5-1-gitlab-commits-esteira.png[A lista de commits da pasta estei
 [%collapsible]
 ====
 . Abra o link acima. Na tela de login do GitLab, clique em **Keycloak** e use
-  a persona `{usuario_persona}` (está em xref:acessos.adoc[Seus acessos]).
+  a persona `{usuario_persona}` (está em xref:acessos.adoc[Seus acessos]). O
+  projeto é privado: só as duas personas o veem.
 . A lista é a mesma do `git log --oneline -3 -- esteira`, do commit mais
   recente para o mais antigo: o identificador curto, a mensagem, o autor e a
   data.
@@ -150,7 +192,7 @@ image::capturas/5-1-gitlab-commits-esteira.png[A lista de commits da pasta estei
 ====
 endif::[]
 
-== Passo 3 -- o que a esteira já aplicou
+== Passo 4 -- o que a esteira já aplicou
 
 [source,bash,role="execute"]
 ----
@@ -159,12 +201,19 @@ bash scripts/esteira.sh historico
 
 [source,text]
 ----
-    2026-10-12T14:34:20Z  a7cd25fb
+    2026-11-28T14:34:20Z  a7cd25fb
 ----
 
 **O que isso diz:** cada linha é uma vez em que a esteira levou um commit ao
 cluster. "O que estava valendo ontem?" deixa de ser memória de alguém: é uma
-linha desta lista, e o commit dela diz quem mudou e por quê.
+linha desta lista, e o commit dela diz quem mudou e por quê. Ao fim da fase,
+volte aqui: a lista terá uma linha por merge aceito.
+
+== O que isso prova
+
+**A configuração da borda cabe em arquivos com dono e histórico.** O que vale
+no cluster é o que está numa pasta, num branch, num repositório -- e um
+comando diz se as duas cópias batem.
 
 .O que você pode fazer com a esteira, e o que não pode
 [%collapsible]
@@ -172,7 +221,7 @@ linha desta lista, e o commit dela diz quem mudou e por quê.
 Quem usa a esteira a **lê**, e não a edita: quem edita a esteira troca a
 cerca que a segura (ver xref:fase-esteira.adoc[a cerca da esteira]).
 
-[source,bash,role="execute",subs="attributes+"]
+[source,bash,role="execute"]
 ----
 oc auth can-i get applications.argoproj.io/esteira-local -n openshift-gitops
 oc auth can-i patch applications.argoproj.io/esteira-local -n openshift-gitops
@@ -181,7 +230,9 @@ oc auth can-i list applications.argoproj.io -n openshift-gitops
 
 No seu cluster as três respostas são `yes`: você é `cluster-admin`. Numa
 plataforma com vários times, quem usa a esteira responde `yes`, `no`, `no` --
-lê a Application dele, não a edita, e não lista as dos outros.
+lê a Application dele, não a edita, e não lista as dos outros. As personas
+`plat-eng` e `app-dev` estão nesse segundo caso: o projeto `esteira` do
+Argo CD as deixa ver a Application, sem agir.
 
 O `oc auth can-i` responde pela permissão do Kubernetes, que é a que o
 `esteira.sh` usa. A tela do Argo CD segue a RBAC do próprio Argo CD, que o

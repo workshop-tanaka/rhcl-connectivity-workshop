@@ -3,27 +3,14 @@ include::partial$numeros.adoc[]
 :navtitle: {p-confere}A esteira confere antes
 :page-trilhas: Intermediário · Avançado · Desenvolvedor
 
-**Para quem:** Engenheiro de Plataforma -- quem escreve a regra -- e Desenvolvedor -- quem a encontra no caminho. · **15 min, parte deles esperando**
+**Para quem:** Engenheiro de Plataforma -- quem escreve a regra -- e Desenvolvedor -- quem a encontra no caminho. · **Prática · ~15 min · muda estado, e devolve**
 
 include::partial$trilha.adoc[]
 
 [NOTE.antes]
 ====
 **Antes:** a parte xref:esteira-mr.adoc[{p-mr}Mudança por merge request], que mostra o caminho de um
-merge request até o cluster.
-====
-
-[WARNING]
-.Esta fase depende da esteira
-====
-Os comandos desta fase pressupõem a **esteira**: a pasta `esteira/` num
-projeto do GitLab do cluster, a Application `esteira-local` no Argo CD e a
-conferência no namespace `esteira-ci`. O cluster dedicado ainda não a
-provisiona -- `bash scripts/esteira.sh estado` responde que a Application não
-existe. Até isso existir, leia a fase como o desenho do caminho de uma mudança;
-o GitLab ({repo_policies}[o repositório de policies^]), o Argo CD e o OpenShift
-Pipelines (a pipeline `valida-policies`, em `travel-agency`) estão no seu
-cluster.
+merge request até o cluster. Os comandos rodam de dentro de `~/ambiente`.
 ====
 
 A plataforma tem uma regra desde a parte
@@ -33,18 +20,25 @@ teto do Gateway alcançá-la, e você já viu isso acontecer. Nesta parte a
 regra vira **portão**: o merge request que a fere não entra no `main`.
 
 Quem confere é o **OpenShift Pipelines**. A cada push num merge request, o
-Pipelines as Code recebe o aviso do GitLab, roda um `PipelineRun` no namespace
-`esteira-ci` e devolve o resultado ao merge request. A definição do
-pipeline é lida do `main`, e o script da regra é uma cópia da plataforma: quem
-abre o merge request não escolhe o pipeline nem a regra que o conferem.
+Pipelines as Code recebe o aviso do GitLab, roda a `PipelineRun confere` no
+namespace `esteira-ci` e devolve o resultado ao merge request, como o status
+**Pipelines as Code CI / confere**. A definição do pipeline é lida do `main`
+(`.tekton/confere.yaml`), e o script da regra é a cópia que a administração
+guardou no cluster: quem abre o merge request não escolhe o pipeline nem a
+regra que o conferem.
 
 == Passo 1 -- uma rota nova, sem policy
 
 A equipe precisa publicar `/relatorios` na API de viagens. O comando cria a
-rota na pasta da esteira e roda a mesma conferência do CI, no seu terminal.
+rota na pasta da esteira e roda, no seu terminal, a mesma conferência que o
+pipeline roda.
+
+Antes de rodar, preveja: a rota é válida, o cluster a aceitaria. Das quatro
+regras da conferência, qual vai falhar?
 
 [source,bash,role="execute",subs="attributes+"]
 ----
+cd ~/ambiente
 git checkout -q main && git pull -q
 git checkout -q -B rota-relatorios
 cat > esteira/relatorios.yaml <<'EOF'
@@ -63,9 +57,9 @@ bash scripts/esteira.sh confere
 [source,text]
 ----
     ok  PlanPolicy/travels-plans                 tipo aceito pela esteira
-    ok  PlanPolicy/travels-plans                 no namespace travel-agency-...
+    ok  PlanPolicy/travels-plans                 no namespace travel-agency
     ok  HTTPRoute/relatorios                     tipo aceito pela esteira
-    ok  HTTPRoute/relatorios                     no namespace travel-agency-...
+    ok  HTTPRoute/relatorios                     no namespace travel-agency
     NAO HTTPRoute/relatorios                     tem AuthPolicy propria na pasta
     ok  HTTPRoute/relatorios                     presa a um Gateway deste ambiente
 
@@ -85,51 +79,49 @@ cluster e fica aberta. É por isso que ela precisa de um portão antes.
 == Passo 2 -- abra o merge request mesmo assim
 
 Suponha que você não rodou a conferência, ou ignorou o resultado. O comando
-abre o merge request e, meio minuto depois, lê o que o OpenShift Pipelines
-decidiu.
+abre o merge request e, depois de ~40 segundos, lê o que o OpenShift
+Pipelines decidiu -- a `PipelineRun` e as linhas de recusa no log dela.
 
-[source,bash,role="execute",subs="attributes+"]
+[source,bash,role="execute"]
 ----
 git add esteira && git commit -q -m 'relatorios: rota nova'
 git push -f -o merge_request.create -o merge_request.title='rota de relatorios' origin rota-relatorios 2>&1 | grep -E 'merge_requests|new branch'
-sleep 30
-tkn pipelinerun list -n esteira-ci --limit 1
-tkn pipelinerun logs --last -n esteira-ci 2>&1 | grep -E 'NAO|RECUSADO'
+sleep 40
+oc get pipelinerun -n esteira-ci --sort-by=.metadata.creationTimestamp | tail -1
+oc logs -n esteira-ci "$(oc get pod -n esteira-ci -l tekton.dev/pipelineTask=confere --sort-by=.metadata.creationTimestamp -o name | tail -1)" -c step-confere | grep -E 'NAO|RECUSADO'
 ----
 
 [source,text]
 ----
-remote:   https://.../workshop/participantes/.../ambiente/-/merge_requests/N
+remote:   https://gitlab.../rhcl/esteira/ambiente/-/merge_requests/2
  * [new branch]      rota-relatorios -> rota-relatorios
-NAME            STARTED          DURATION   STATUS
-confere-...     25 seconds ago   8s         Failed
-[confere : confere]     NAO HTTPRoute/relatorios                     tem AuthPolicy propria na pasta
-[confere : confere]     RECUSADO: 1 regra(s) nao atendida(s) -- corrija antes do merge request
+confere-7x4kq   False       Failed    45s         12s
+    NAO HTTPRoute/relatorios                     tem AuthPolicy propria na pasta
+    RECUSADO: 1 regra(s) nao atendida(s) -- corrija antes do merge request
 ----
 
-Abra o endereço do merge request. O status **Pipelines as Code CI /
-confere** está vermelho e o merge, bloqueado.
+Abra o endereço do merge request, como `plat-eng`. O status **Pipelines as
+Code CI / confere** está vermelho e o merge, bloqueado.
 
 .Figura: a aba ① *Pipelines* do merge request: um *Failed* por push sem policy e um *Passed* depois da correção -- edição 1.0; clique para ampliar
 image::capturas/5-3-gitlab-mr-pipelines.png[A aba Pipelines do merge request no GitLab com Failed e Passed por push,360,link=self,window=_blank]
 
-**Ou pela console web, no lugar do terminal:** o mesmo `PipelineRun`, na console do OpenShift -- os
+**Ou pela console web, no lugar do terminal:** a mesma `PipelineRun`, na console do OpenShift -- as
 PipelineRuns de {openshift_console_url}/k8s/ns/esteira-ci/tekton.dev{tilde}v1{tilde}PipelineRun[`esteira-ci`^]
 (abre em aba nova), com o seu login da console.
 
-.Figura: os PipelineRuns da conferência, com ① um *Failed* (a rota sem policy) e ② um *Succeeded* -- edição 1.0; clique para ampliar
+.Figura: as PipelineRuns da conferência, com ① uma *Failed* (a rota sem policy) e ② uma *Succeeded* -- edição 1.0; clique para ampliar
 image::capturas/5-3-console-pipelineruns.png[PipelineRuns da conferencia na console com um Failed e um Succeeded marcados,360,link=self,window=_blank]
 
 .Navegando, passo a passo
 [%collapsible]
 ====
 . Abra o link e entre com o seu login da console.
-. A lista traz um `confere-...` por push num merge request, com *Succeeded*
-  ou *Failed* -- o do passo 2 aparece como falho, como no
-  `tkn pipelinerun list`.
-. Clique nele: a aba *Logs* mostra a mesma recusa do
-  `tkn pipelinerun logs` (`NAO HTTPRoute/relatorios ...`), e a aba
-  *TaskRuns*, a tarefa `confere`.
+. A lista traz uma `confere-...` por push num merge request, com *Succeeded*
+  ou *Failed* -- a do passo 2 aparece como falha, como no
+  `oc get pipelinerun`.
+. Clique nela: a aba *Logs* mostra a mesma recusa do `oc logs`
+  (`NAO HTTPRoute/relatorios ...`), e a aba *TaskRuns*, a tarefa `confere`.
 . Em *Actions*, *Rerun* existe para você, que é administrador do cluster --
   mas quem roda a conferência que vale para o merge request é o webhook do
   GitLab, não você: um *Rerun* à mão não muda o status no merge request.
@@ -140,9 +132,11 @@ image::capturas/5-3-console-pipelineruns.png[PipelineRuns da conferencia na cons
 [WARNING]
 .Recusa esperada -- o merge request não entra sem a conferência verde
 ====
-O status vermelho e o merge bloqueado são o resultado -- **nem quem é
-Maintainer** consegue aceitar este merge request: o projeto só aceita merge com
-a conferência verde.
+O status vermelho e o merge bloqueado são o resultado -- **nem o `plat-eng`,
+que é Maintainer**, consegue aceitar este merge request: o projeto só aceita
+merge com a conferência verde (`only_allow_merge_if_pipeline_succeeds`). Se
+você insistir, o GitLab responde `merge_status: ci_must_pass` e, pela API,
+`405`.
 ====
 
 **O que isso diz:** a aprovação humana não substitui a conferência. Quem
@@ -176,25 +170,27 @@ git push origin rota-relatorios 2>&1 | grep -E 'rota-relatorios'
 [source,text]
 ----
     CONFERIDO: pode abrir o merge request
-   ...  rota-relatorios -> rota-relatorios
+   3f1c9e2..8a21d04  rota-relatorios -> rota-relatorios
 ----
 
 O push atualiza o **mesmo** merge request, e uma conferência nova roda sobre
-ele.
+ele -- cerca de 35 segundos até `Succeeded`.
 
 [IMPORTANT]
-.Quem aprova -- no GitLab
+.Quem aprova -- no GitLab, como `plat-eng`
 ====
-Quem aceita é quem tem o papel *Maintainer* no projeto. No navegador, abra o
-endereço do merge request: na aba **Changes** está a rota **e** a policy dela;
-espere a conferência **Pipelines as Code CI / confere** ficar verde e clique em
-**Merge**.
+No navegador, abra o endereço do merge request: na aba **Changes** está a
+rota **e** a policy dela; espere a conferência **Pipelines as Code CI /
+confere** ficar verde e clique em **Merge**.
 ====
 
 **O que isso diz:** a conferência ficou verde porque a mudança passou a
 cumprir a regra -- e só então o merge pôde ser aceito.
 
 == Passo 4 -- espere a esteira, e chame a rota
+
+Antes de rodar, preveja: a rota e a policy entram no cluster no mesmo commit.
+Em algum instante `/relatorios` responde sem chave?
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -207,17 +203,14 @@ curl -s -o /dev/null -w 'com chave: %{http_code}\n' -H 'Authorization: APIKEY {a
 
 [source,text]
 ----
-    esperando o commit 385d9922 chegar ao cluster .............................
-    aplicado em 227s  (cluster x Git: Synced)
+    esperando o commit 385d9922 chegar ao cluster ..
+    aplicado em 13s  (cluster x Git: Synced)
       PlanPolicy/travels-plans  Synced
       HTTPRoute/relatorios  Synced
       AuthPolicy/relatorios-chave  Synced
 sem chave: 401
 com chave: 404
 ----
-
-Os seus tempos vão ser outros: o GitLab avisa o Argo CD a cada push, e a
-espera vai de um segundo a quase quatro minutos neste ambiente.
 
 **O que isso diz:** a rota e a policy chegaram ao cluster **no mesmo commit**
 -- não houve um instante em que `/relatorios` respondesse sem chave. O `404`
@@ -234,12 +227,11 @@ git push -f -o merge_request.create -o merge_request.title='tira a rota de relat
 ----
 
 [IMPORTANT]
-.Quem aprova -- no GitLab
+.Quem aprova -- no GitLab, como `plat-eng`
 ====
-Quem aceita é quem tem o papel *Maintainer* no projeto. No navegador, abra o
-endereço do merge request: na aba **Changes** está o revert: as duas saem;
-espere a conferência **Pipelines as Code CI / confere** ficar verde e clique em
-**Merge**.
+No navegador, abra o endereço do merge request: na aba **Changes** está o
+revert: as duas saem; espere a conferência **Pipelines as Code CI / confere**
+ficar verde e clique em **Merge**.
 ====
 
 Depois do merge, de volta ao terminal:
@@ -253,8 +245,8 @@ bash scripts/esteira.sh estado | tail -2
 
 [source,text]
 ----
-    esperando o commit 6fcfe2ac chegar ao cluster
-    aplicado em 1s  (cluster x Git: Synced)
+    esperando o commit 6fcfe2ac chegar ao cluster .
+    aplicado em 4s  (cluster x Git: Synced)
     cluster x Git          Synced
       PlanPolicy/travels-plans  Synced
 ----
@@ -262,6 +254,39 @@ bash scripts/esteira.sh estado | tail -2
 **O que isso diz:** a rota e a policy saíram do cluster porque saíram do Git.
 A esteira apaga o que deixou de estar na pasta -- e só o que ela mesma
 aplicou.
+
+== Desafio -- mude o que não é seu
+
+Antes de fazer, preveja: o `README.md` está fora de `esteira/`. Um merge
+request que o edita tem um YAML válido na pasta, então o `esteira.sh confere`
+do terminal passa. E o do pipeline?
+
+[source,bash,role="execute"]
+----
+git checkout -q main && git pull -q
+git checkout -q -B muda-readme
+echo 'nota minha' >> README.md
+git commit -q -am 'readme: nota' && git push -f -o merge_request.create -o merge_request.title='muda o readme' origin muda-readme 2>&1 | grep merge_requests
+sleep 40
+oc logs -n esteira-ci "$(oc get pod -n esteira-ci -l tekton.dev/pipelineTask=confere --sort-by=.metadata.creationTimestamp -o name | tail -1)" -c step-confere | grep -E 'NAO|RECUSADO|README'
+----
+
+[source,text]
+----
+    NAO o merge request so pode mudar a pasta esteira/:
+          README.md
+    RECUSADO: tire do merge request o que esta fora de esteira/
+----
+
+A `PipelineRun` fica `Failed`, o merge request fica `ci_must_pass`, e o
+`plat-eng` que insistir leva `405`. O mesmo vale para `.tekton/confere.yaml`
+e para `scripts/esteira.sh`: **a regra que confere não é editável por quem é
+conferido.** Feche o merge request no GitLab (**Close**) e volte ao `main`:
+
+[source,bash,role="execute"]
+----
+git checkout -q main && git branch -q -D muda-readme
+----
 
 == O que isso prova
 
@@ -274,15 +299,17 @@ encontra no caminho é cada merge request.
 [%collapsible]
 ====
 * o **OpenShift Pipelines**, com o **Pipelines as Code** que vem nele; o GitLab
-  o avisa a cada push num merge request;
-* um `Repository` do Pipelines as Code, no namespace `esteira-ci`, que lê a definição do pipeline do `main`
+  o avisa a cada push num merge request, por webhook;
+* um `Repository` do Pipelines as Code chamado `ambiente`, no namespace
+  `esteira-ci`, que lê a definição do pipeline do `main`
   (`.tekton/confere.yaml`), nunca do branch do merge request;
 * o pipeline recusa merge request que mexa fora de `esteira/` e roda
-  `esteira.sh confere` a partir de uma cópia da plataforma;
-* o projeto só aceita merge com a conferência verde; quem propõe é
-  *Developer* nele: abre o merge request e não o aceita -- quem aceita é
+  `esteira.sh confere` a partir da cópia que a administração guardou no
+  ConfigMap `conferencia` -- não a do branch;
+* o projeto só aceita merge com a conferência verde; `app-dev` é *Developer*
+  nele: abre o merge request e não o aceita -- quem aceita é `plat-eng`,
   *Maintainer* -- e nenhum dos dois muda essas configurações;
-* em `esteira-ci` as execuções ficam visíveis a quem usa a esteira, e só o
+* em `esteira-ci` as execuções ficam visíveis às duas personas, e só o
   webhook as dispara.
 ====
 
