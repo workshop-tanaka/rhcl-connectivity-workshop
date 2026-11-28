@@ -3,17 +3,18 @@ include::partial$numeros.adoc[]
 :navtitle: {p-fora} O banco não vai para o Kubernetes
 :page-trilhas: Avançado · Infra
 
-**Para quem:** Arquitetura e Operação -- e quem já ouviu "esse banco não vai para o Kubernetes". · **Prática · ~7 min · não muda estado**
+**Prática · ~7 min · não muda estado**
+
+**Para quem:** Arquitetura e Operação -- e quem já ouviu "esse banco não vai para o Kubernetes".
 
 include::partial$trilha.adoc[]
 
 [WARNING.antes]
 ====
-**Antes: a camada opcional ligada.** Rode `bash scripts/interconnect.sh status`;
-se o bloco `sites` vier vazio, o pedido veio sem o Service Interconnect, e
-`bash scripts/provision.sh interconnect` o sobe em alguns minutos (você é
-administrador do cluster). A parte xref:m1-01-fechada.adoc[{p-fechada}] é a
-única leitura prévia: a API só responde com chave.
+**Antes:** a camada do Service Interconnect ligada -- a
+xref:m4-00-intro.adoc[introdução do módulo] diz como conferir e como subir --
+e a parte xref:m1-01-fechada.adoc[{p-fechada}], para saber que a API só
+responde com chave.
 ====
 
 A frase vem sempre igual, e quase nunca é preguiça: licenciamento, auditoria,

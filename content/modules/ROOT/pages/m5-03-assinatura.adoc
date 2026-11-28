@@ -10,8 +10,7 @@ include::partial$trilha.adoc[]
 [WARNING.antes]
 ====
 **Antes:** a parte xref:m5-02-produto.adoc[{p-produto}], que criou a API
-`reservas`. Esta parte abre um merge request **no repositório dela**. Se você
-deu outro nome ao serviço, troque `reservas` nos comandos.
+`reservas`; se deu outro nome ao serviço, troque `reservas` nos comandos.
 ====
 
 A API existe e responde `401` a todo mundo. Falta o outro lado do produto: um

@@ -3,18 +3,18 @@ include::partial$numeros.adoc[]
 :navtitle: {p-decisao} Quando é a resposta certa
 :page-trilhas: Avançado · Infra
 
-**Para quem:** Arquitetura e quem decide -- a conversa de antes do desenho. · **Prática · ~8 min · muda estado**
+**Prática · ~8 min · muda estado e desfaz no fim**
+
+**Para quem:** Arquitetura e quem decide -- a conversa de antes do desenho.
 
 include::partial$trilha.adoc[]
 
 [WARNING.antes]
 ====
-**Antes: a camada opcional ligada e as partes xref:m4-01-fora.adoc[{p-fora}],
-xref:m4-02-link.adoc[{p-link}] e xref:m4-03-saltos.adoc[{p-saltos}].** Esta
-parte **muda estado**: leva o banco para dentro do cluster e o traz de volta.
-Se interromper no meio, o fim da página diz como devolver o desenho do módulo.
-Se `bash scripts/interconnect.sh status` vier com o bloco `sites` vazio,
-`bash scripts/provision.sh interconnect` sobe a camada em alguns minutos.
+**Antes:** as partes xref:m4-01-fora.adoc[{p-fora}] a
+xref:m4-03-saltos.adoc[{p-saltos}]. Esta leva o banco para dentro do cluster e
+o traz de volta; se interromper no meio, *Se algo não bater*, no fim, diz como
+devolver o desenho.
 ====
 
 As três partes anteriores mostraram o que o Service Interconnect faz. Esta

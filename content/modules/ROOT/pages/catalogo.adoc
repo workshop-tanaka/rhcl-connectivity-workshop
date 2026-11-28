@@ -53,6 +53,9 @@ em **Request API Key**.
 
 include::partial$entrar-ocp.adoc[]
 
+.Figura: *My API Keys* no projeto `kuadrant-system`, com ① o seletor de projeto, ② o botão *Request API Key* e ③ os três pedidos dos parceiros da história, pendentes -- captura da edição 1.3; clique para ampliar
+image::capturas/cat-console-my-api-keys.png[A pagina My API Keys da console com os tres pedidos pendentes,360,link=self,window=_blank]
+
 No formulário:
 
 [cols="1,2",options="header"]
@@ -107,8 +110,13 @@ e, **no seletor de projeto no alto da página, escolha `travel-agency`**.
 ====
 **A fila é por projeto, e a página não lê o projeto da URL.** Com *All
 Projects* ela responde *Access Denied* -- que parece erro de permissão e não
-é. Escolha o projeto da sua API no seletor e a fila aparece.
+é; com o último projeto que você usou (por exemplo `kuadrant-system`, vindo
+do passo 1), responde *No API key requests*, que também não é verdade.
+Escolha o projeto da sua API no seletor e a fila aparece.
 ====
+
+.Figura: *API Key Approvals* com ① o projeto `travel-agency` escolhido no seletor e ② a fila dos pedidos, cada um com o menu de ações -- captura da edição 1.3; clique para ampliar
+image::capturas/cat-console-apikey-approvals.png[A fila API Key Approvals do projeto travel-agency com os pedidos pendentes,360,link=self,window=_blank]
 
 Na fila estão os quatro pedidos: quem pediu, o produto, o plano e o caso de
 uso. Na linha de `chave-nova-gold`, no menu **⋮**, **Approve**, confira os

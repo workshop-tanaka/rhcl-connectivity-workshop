@@ -3,16 +3,16 @@ include::partial$numeros.adoc[]
 :navtitle: {p-link} Dois sites, um link de saída
 :page-trilhas: Avançado · Infra
 
-**Para quem:** Arquitetura, Segurança e quem cuida de rede -- a conversa sobre firewall. · **Prática · ~8 min · não muda estado**
+**Prática · ~8 min · não muda estado**
+
+**Para quem:** Arquitetura, Segurança e quem cuida de rede -- a conversa sobre firewall.
 
 include::partial$trilha.adoc[]
 
 [WARNING.antes]
 ====
-**Antes: a camada opcional ligada e a parte xref:m4-01-fora.adoc[{p-fora}].**
-Se `bash scripts/interconnect.sh status` vier com o bloco `sites` vazio, o
-pedido veio sem o Service Interconnect; `bash scripts/provision.sh interconnect`
-o sobe em alguns minutos.
+**Antes:** a parte xref:m4-01-fora.adoc[{p-fora}], com a camada do Service
+Interconnect ligada (a xref:m4-00-intro.adoc[introdução do módulo] diz como).
 ====
 
 A parte {p-fora} mostrou a aplicação lendo um banco que não roda no cluster
@@ -210,10 +210,17 @@ Ela entra com o login do OpenShift.
 include::partial$entrar-ocp.adoc[]
 endif::[]
 
-O que procurar: os **dois sites** e o link entre eles, o serviço publicado
-pela chave **`appconn`**, e os **bytes** que passaram por ele -- o mesmo
-tráfego que o contador do `status` conta. Gere mais algumas chamadas com o
-`curl` da parte {p-fora} e veja o número subir.
+O que procurar: em **Topology → Sites**, os **dois sites** e o link entre
+eles; em **Services**, o serviço publicado pela chave **`appconn`** e, dentro
+dele, os **bytes** que passaram -- o mesmo tráfego que o contador do `status`
+conta. Gere mais algumas chamadas com o `curl` da parte {p-fora} e veja o
+número subir.
+
+.Figura: *Topology → Sites* da console da rede de serviços, com ① o site `remoto`, ② o site `cluster` e ③ o link entre os dois -- captura da edição 1.3; clique para ampliar
+image::capturas/m4-2-interconnect-sites.png[A topologia de sites do Network Observer com os dois sites e o link,360,link=self,window=_blank]
+
+.Figura: *Services → appconn*, com ① a chave de roteamento, ② o processo do MySQL no site `remoto` que a atende e ③ os bytes que atravessaram o link no último minuto -- captura da edição 1.3; clique para ampliar
+image::capturas/m4-2-interconnect-appconn.png[O servico appconn no Network Observer com o trafego TCP entre os sites,360,link=self,window=_blank]
 
 **Esta console não é o Kiali.** O Kiali desenha o que passa pelo Service Mesh
 **dentro** do cluster, serviço a serviço. Esta desenha **sites**, o link entre

@@ -9,10 +9,9 @@ include::partial$trilha.adoc[]
 
 [WARNING.antes]
 ====
-**Antes:** a parte {p-exposta} (a mesma API, à mão) e a leitura
-xref:m5-01-colheita.adoc[{p-colheita}] (o formulário e o repositório, no
-papel). Esta parte cria o serviço que as partes {p-assinatura} e {p-v2} usam:
-guarde o nome que escolher.
+**Antes:** a parte {p-exposta} e a leitura xref:m5-01-colheita.adoc[{p-colheita}].
+Esta cria o serviço que as partes {p-assinatura} e {p-v2} usam: guarde o nome
+que escolher.
 ====
 
 Na parte {p-exposta} você publicou uma API em {n-exposta} arquivos, um a um, e
@@ -67,10 +66,16 @@ há nada. Tudo o que aparecer a partir daqui veio do formulário.
 == Passo 2 -- o formulário
 
 Abra o Developer Hub (o endereço e o login estão em
-xref:acessos.adoc[Seus acessos]) e, no menu, **Create**. Escolha o template
-**1. API como produto — projeto, Service Mesh e Connectivity Link**.
+xref:acessos.adoc[Seus acessos]) e clique no ícone **⊕** da barra do alto --
+a página chama-se **Self-service** e o endereço é `/create`; não há entrada
+*Create* no menu lateral. Escolha o template
+**1. API como produto — projeto, Service Mesh e Connectivity Link**. O filtro
+*Tags* → `ato-6` deixa na tela só os três templates deste módulo.
 
 include::partial$entrar-rhdh.adoc[]
+
+.Figura: a página *Self-service* do Developer Hub com ① o template 1 e ② o filtro de tag `ato-6`, que deixa só os três templates do módulo -- captura da edição 1.3; clique para ampliar
+image::capturas/m5-2-rhdh-create.png[A pagina Self-service do Developer Hub com os tres templates do modulo,360,link=self,window=_blank]
 
 O formulário tem cinco seções. A leitura {p-colheita} já disse o que cada
 campo vira; aqui, o que preencher:
@@ -133,17 +138,25 @@ campo vira; aqui, o que preencher:
 
 .3+| **Repositorio e GitOps**
 | *Destino* (host, owner, repositório)
-| o host é o GitLab deste ambiente e o owner já vem travado em `rhcl/apis`;
-  no repositório, **o mesmo nome do serviço**: `reservas`
+| o rótulo da seção diz *Destino no GitHub*, mas o host é o GitLab deste
+  ambiente e o owner já vem travado em `rhcl/apis`; no repositório, **o mesmo
+  nome do serviço**: `reservas`
 
-| popup de autorização
-| ao preencher o destino, uma janela do GitLab pede para autorizar o
-  Developer Hub a escrever em seu nome -- **autorize**; é com o seu token que
-  o projeto vai nascer
+| diálogo *Login Required*
+| ao entrar nesta seção, o Developer Hub abre o diálogo **Login Required →
+  GitLab** com o botão **Log in**. Clique nele: a janela do GitLab que se abre
+  tem o botão **Red Hat SSO** (o Keycloak das personas); entre com a sua e, na
+  tela *rhcl-portal is requesting access*, clique em **Authorize
+  rhcl-portal**. É com o seu token que o projeto vai nascer
 
 | *Como o cluster recebe estes manifestos*
-| **ApplicationSet descobre (nada a aplicar)**
+| **ApplicationSet descobre pelo topic (nada a aplicar)** -- o rótulo ainda
+  fala em *topic*; o que adota é estar no grupo `rhcl/apis`, como o passo 4
+  mostra
 |===
+
+.Figura: a seção *O produto (Connectivity Link)* do formulário, com ① a emissão de chave manual e ② a leitura defensiva do plano -- captura da edição 1.3; clique para ampliar
+image::capturas/m5-2-rhdh-template-form.png[A secao O produto do template 1, com emissao manual e leitura defensiva do plano,360,link=self,window=_blank]
 
 [IMPORTANT]
 .O campo que vale a parte: *Como o plano e lido da chave*
@@ -167,10 +180,13 @@ chave"*.
 
 [NOTE]
 ====
-**Se o popup não aparecer**, pode ser que você já tenha autorizado antes: a
+**Se o diálogo não aparecer**, pode ser que você já tenha autorizado antes: a
 ausência dele não é falha. Se a publicação terminar com *Unauthorized*, foi a
 janela: bloqueador de popup ou fechada antes de autorizar. Repita o template.
 ====
+
+.Figura: a seção *Repositorio e GitOps* com ① o diálogo *Login Required* do GitLab, que abre sozinho, e ② o nome do repositório, igual ao do serviço -- captura da edição 1.3; clique para ampliar
+image::capturas/m5-2-rhdh-gitlab-login.png[A secao Repositorio e GitOps do template 1 com o dialogo Login Required do GitLab,360,link=self,window=_blank]
 
 == Passo 3 -- o repositório que nasceu
 
@@ -377,6 +393,14 @@ do outro lado.
   O conserto é um merge request no repositório -- ou apagar e refazer.
 * **A publicação falhou com `Unauthorized`.** A janela de autorização do GitLab
   não completou. Repita o template e autorize.
+* **O diálogo *Login Required* volta com *User not found* depois de autorizar.**
+  Não é a sua senha: o GitLab autorizou (a janela fechou sozinha) e foi o
+  Developer Hub que não casou o usuário do GitLab com a entidade `User` do
+  catálogo. Acontece quando o provedor `gitlab` do portal está sem um *sign-in
+  resolver* por nome de usuário (`usernameMatchingUserEntityName`) -- a
+  configuração padrão procura uma anotação `gitlab.<host>/user-id` que as
+  personas não têm. É conserto de quem opera a plataforma, no `app-config` do
+  Developer Hub, não do formulário; até lá, nenhum dos três templates publica.
 * O resto: xref:se-algo-nao-responder.adoc[Se algo não responder].
 
 A API existe e está fechada. Alguém precisa pedir a chave:

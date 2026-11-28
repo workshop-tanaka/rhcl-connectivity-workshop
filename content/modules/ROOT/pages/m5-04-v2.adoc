@@ -9,10 +9,9 @@ include::partial$trilha.adoc[]
 
 [WARNING.antes]
 ====
-**Antes:** as partes xref:m5-02-produto.adoc[{p-produto}] (o serviço, criado
-com *subsets e VirtualService* marcados) e xref:m5-03-assinatura.adoc[{p-assinatura}]
-(uma chave que funciona). Se você deu outro nome ao serviço, troque `reservas`
-nos comandos.
+**Antes:** as partes xref:m5-02-produto.adoc[{p-produto}] (com *subsets e
+VirtualService* marcados) e xref:m5-03-assinatura.adoc[{p-assinatura}]; se deu
+outro nome ao serviço, troque `reservas` nos comandos.
 ====
 
 É o dia 2 de qualquer API: sai uma segunda versão. O jeito comum é um deploy
@@ -25,7 +24,8 @@ A parte {p-canario} fez isso à mão no `discounts`, com `oc patch`; a parte
 {p-versoes}, na borda, por caminho (`/v1`, `/v2`). Esta faz pela esteira.
 endif::[]
 ifdef::foco_rhcl[]
-A parte {p-versoes}fez versão como decisão da **borda**: dois caminhos, duas
+A parte xref:versoes.adoc[{p-versoes}Uma API, duas versões] fez versão como
+decisão da **borda**: dois caminhos, duas
 regras com nome na `HTTPRoute`. Esta é a outra fronteira: a divisão acontece
 **atrás** da borda, no proxy do Service Mesh ao lado de cada pod, e a borda nem
 sabe que houve v2. As duas convivem -- e a leitura

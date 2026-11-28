@@ -3,16 +3,16 @@ include::partial$numeros.adoc[]
 :navtitle: {p-saltos} Salto a salto, o que está cifrado
 :page-trilhas: Avançado · Infra
 
-**Para quem:** Segurança e Engenheiro de Plataforma -- onde "temos mTLS" é verdade, e onde deixa de ser. · **Prática · ~8 min · não muda estado**
+**Prática · ~8 min · não muda estado**
+
+**Para quem:** Segurança e Engenheiro de Plataforma -- onde "temos mTLS" é verdade, e onde deixa de ser.
 
 include::partial$trilha.adoc[]
 
 [WARNING.antes]
 ====
-**Antes: a camada opcional ligada e as partes xref:m4-01-fora.adoc[{p-fora}] e
-xref:m4-02-link.adoc[{p-link}].** Se `bash scripts/interconnect.sh status`
-vier com o bloco `sites` vazio, `bash scripts/provision.sh interconnect` sobe
-a camada em alguns minutos. A parte xref:m2-04-canal.adoc[{p-canal}] usou o
+**Antes:** as partes xref:m4-01-fora.adoc[{p-fora}] e
+xref:m4-02-link.adoc[{p-link}]. A parte xref:m2-04-canal.adoc[{p-canal}] usou o
 mesmo mapa com o banco dentro do cluster; vale tê-la em mente.
 ====
 
@@ -57,9 +57,13 @@ com sidecar:
 
 include::partial$entrar-kiali.adoc[]
 
-Repare no destino `mysqldb` do namespace `travel-db`: ele aparece como um
-serviço de fora do grafo da aplicação, sem cadeado. É o salto 3, e o próximo
-passo mostra por quê.
+Repare nas arestas azuis (TCP) que saem dos vendedores para um nó fora do
+namespace, **`PassthroughCluster`**: é o nome que o Envoy dá a um destino que
+o Service Mesh não conhece -- aqui, o `mysqldb` de `travel-db` --, e elas não
+têm cadeado. É o salto 3, e o próximo passo mostra por quê.
+
+.Figura: o *Versioned app graph* de `travel-agency` com *Security* ligado, com ① o cadeado em cada aresta entre serviços com sidecar e ② o destino `PassthroughCluster` (o banco, fora do Service Mesh), sem cadeado -- captura da edição 1.3; clique para ampliar
+image::capturas/m4-3-kiali-security.png[O grafo do Kiali com os cadeados do mTLS e o destino PassthroughCluster sem cadeado,360,link=self,window=_blank]
 
 == Passo 2 -- o mapa, do tráfego real
 
