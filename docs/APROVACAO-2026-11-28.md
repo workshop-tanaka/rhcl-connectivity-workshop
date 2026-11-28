@@ -332,6 +332,46 @@ decisão que recomendo e já comecei a aplicar:
   como "como usar o guia"; `fronteiras` sem os quatro avisos por sessão;
   xrefs por título em vez de "Fase N" e "página anterior".
 
+### 3.4 Módulos 2 e 3 em formato workshop (`453dc9c`; demo `7d5bd17`)
+
+Resposta direta à sua observação "apresentação, não workshop". Oito páginas
+(m2-01, m2-02, m2-03, m3-01, m3-02, m3-03, m3-06, m3-08) deixam de ser "um
+comando e a saída". O participante aplica os arquivos de `passos/` da demo
+(novos: `passos/leste-oeste/`, `passos/canario/`, `passos/resiliencia/`) ou
+roda os comandos crus (curl, oc, a API do Tempo, o audit log, o Thanos), com
+"preveja" antes do resultado, saídas reais do 27zfm, "o que isso prova",
+desafio e "desfazer". O `demo.sh` fica numa nota, como atalho declarado.
+
+- [ ] **3.4.1 m2-01** — PERMISSIVE → sonda 403; STRICT → `exit=56`; os cinco
+  serviços (travels 403, vendedores 200); apagar o VirtualService e ver o
+  round-robin, aplicar o 90/10 e ver 89/11. Desafio: deixar o travels falar
+  com o discounts, e desfazer.
+- [ ] **3.4.2 m2-02** — os quatro pesos do canário aplicados um a um
+  (75/25, 50/50, 25/75, 0/100) com a divisão conferida a cada passo; desafio:
+  o rollback. Antes era um comando que fazia tudo.
+- [ ] **3.4.3 m2-03** — 20 chamadas sequenciais, o circuit breaker, 40
+  concorrentes, o flag lido direto no sidecar. **Fato que mudou:** no 27zfm,
+  em três rajadas, só aparece `UO` (overflow); o `UH` (ejeção) depende do
+  destino falhar de verdade. A página e o YAML de referência dizem isso.
+- [ ] **3.4.4 m3-01 e m3-02** — o contador do discounts nos dois sidecars;
+  chamadas com e sem o header `user`; a API do Tempo lida pelo participante:
+  Gateway 18,1 ms contra travels 7,8 ms, a diferença é a plataforma; desafio:
+  o trace de um `401` tem um span só.
+- [ ] **3.4.5 m3-03** — as seis estações viram comandos crus, com aposta
+  antes e as saídas reais (os dois `realm` do 401, o 429 com os cabeçalhos,
+  `RBAC: access denied`, a rota pega-tudo).
+- [ ] **3.4.6 m3-06** — `oc patch --as=app-dev` Forbidden; o audit log lido
+  com `oc adm node-logs`; managedFields antes e depois; o histórico do Argo;
+  o Thanos por plano e por parceiro. Desafio: a chave vazada.
+- [ ] **3.4.7 m3-08** — "preveja" nos três passos, tempos do 27zfm,
+  desafio `/travels/Rome`, seção "Desfazer".
+- [ ] **3.4.8 Decisões pendentes de você:** (a) o desafio da 2.3 ensina
+  `pilot-agent request POST reset_counters` (zera o contador do sidecar); a
+  alternativa é comparar antes/depois; (b) um desafio "desligar o próprio
+  tracing" foi descartado porque `Telemetry disableSpanReporting` não
+  surtiu efeito em 20 s no 27zfm, vale investigar; (c) na sessão rhcl a 3.3
+  perdeu o `negado.sh N` por estação (virou comando cru).
+
 ## 4. Recomendações que ficam para a próxima onda
 
 Em ordem do que eu faria primeiro.
