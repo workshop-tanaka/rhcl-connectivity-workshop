@@ -2,44 +2,178 @@ include::partial$numeros.adoc[]
 = 3.2 O que um contador não responde
 :navtitle: 3.2 O que um contador não responde
 
-**Para quem:** Operação/SRE (o custo da policy) e Desenvolvedor (as três linhas de propagação são dele). · **4 min** · **depois da parte {p-rastreavel}**
+**Para quem:** Operação/SRE (o custo da policy) e Desenvolvedor (as três linhas de propagação são dele). · **8 min** · **não muda estado** · **depois da parte {p-rastreavel}**
 
-[WARNING.antes]
+[NOTE.antes]
 ====
-**Antes: a parte {p-rastreavel}** (ou `bash scripts/traffic.sh mesh`) na última hora, para
-o terceiro movimento, que procura traces de fan-out do `travels`. Os dois
-primeiros geram as próprias chamadas. Se faltar, o script pergunta se dispara
-a parte {p-rastreavel} agora.
+**Antes: a parte {p-rastreavel}**, ou pelo menos o passo 1 abaixo, que gera
+as próprias chamadas. Os traces levam cerca de 30 s para aparecer depois da
+chamada: o span sai do proxy, passa pelo collector e só então é indexado.
 ====
 
 A parte {p-negocio} mostrou a métrica, que **agrega**. O trace **correlaciona**: amarra
 os pedaços de uma requisição. Quando alguém pergunta "quanto essa policy me
 custa em latência?", nenhum contador responde.
 
-== Terminal
+== O que você vai ver
+
+Seis chamadas suas, e os spans delas lidos do Tempo pela API, no terminal: o
+mesmo salto visto da borda e da aplicação (a diferença é o custo da
+plataforma), e até onde a árvore alcança -- que é a parte que quase ninguém
+mostra.
+
+== Passo 1 -- meia dúzia de chamadas limpas
+
+Com fan-out (`/travels/<cidade>` e o header `user`, como a parte
+{p-rastreavel} explicou), para a árvore ter o que mostrar:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+for i in 1 2 3 4 5 6; do curl -s -o /dev/null -w '%{http_code} ' -H 'Authorization: APIKEY {api_key_gold}' -H 'user: theonlyuser' "https://{api_host}/travels/Rome"; done; echo
+echo "esperando a coleta (~30 s)"; sleep 30
+----
+
+[source,text]
+----
+200 200 200 200 200 200
+----
+
+== Passo 2 -- o mesmo salto, visto das duas pontas
+
+A API do Tempo responde com o token da sua sessão. O comando pede os traces
+do serviço `travels.travel-agency` dos últimos cinco minutos e imprime, para
+cada um, os spans em ordem: quem emitiu, de que lado (`client` ou `server`),
+o código e a duração.
+
+**Antes de rodar, preveja:** numa mesma chamada, o span do Gateway é maior ou
+menor que o span do `travels`? Por quanto?
 
 [source,bash,role="execute"]
 ----
-bash scripts/demo.sh trace
+TOK=$(oc whoami -t); R=$(oc get route tempo-tempo-jaegerui -n tracing-system -o jsonpath='{.spec.host}')
+curl -s -H "Authorization: Bearer $TOK" "https://$R/api/traces/v1/dev/api/traces?service=travels.travel-agency&start=$(( $(date +%s) - 300 ))000000&end=$(date +%s)000000&limit=8" \
+  | python3 -c 'import sys, json
+for t in json.load(sys.stdin)["data"]:
+    svcs = sorted({t["processes"][s["processID"]]["serviceName"] for s in t["spans"]})
+    print("trace %s: %d spans, %d servico(s): %s" % (t["traceID"][:16], len(t["spans"]), len(svcs), ", ".join(svcs)))
+    for s in sorted(t["spans"], key=lambda s: s["startTime"]):
+        kind = next((x["value"] for x in s["tags"] if x["key"] == "span.kind"), "?")
+        code = next((x["value"] for x in s["tags"] if x["key"] == "http.status_code"), "?")
+        print("    %-32s %-6s %-4s %7.1fms" % (t["processes"][s["processID"]]["serviceName"], kind, code, s["duration"] / 1000))'
 ----
 
-Gera seis chamadas, espera ~25 s pela indexação e imprime o span de borda e o
-de aplicação de cada uma, lado a lado: **a diferença é o custo da policy**
--- neste cluster, com estas policies.
+[source,text]
+----
+trace 65cbabf52c606572: 3 spans, 2 servico(s): prod-web-istio.ingress-gateway, travels.travel-agency
+    prod-web-istio.ingress-gateway   server 200     18.1ms
+    prod-web-istio.ingress-gateway   client 200      8.5ms
+    travels.travel-agency            server 200      7.8ms
+trace e6822cec18e09558: 2 spans, 2 servico(s): hotels.travel-agency, travels.travel-agency
+    travels.travel-agency            client 200      6.7ms
+    hotels.travel-agency             server 200      5.7ms
+...
+----
 
-O terceiro movimento é a parte que quase ninguém mostra: o fan-out tem seis
-serviços atrás do `travels`, e o trace alcança **dois**.
+**O que isso diz:** olhe um trace de três spans. O `server` do Gateway é a
+requisição inteira como a borda a viu: 18,1 ms. O `server` do `travels` é o
+que a aplicação levou: 7,8 ms. **A diferença -- cerca de 10 ms -- é o que a
+plataforma cobrou nesta chamada**: as duas chamadas gRPC fora do processo
+(autenticação e rate limit) mais o roteamento. Nenhum contador separa isso:
+"a API respondeu em 18 ms" é um número só, e a conta de quem opera a
+plataforma depende de saber qual pedaço é dela. Os seus números serão outros;
+a forma, não. A parte {p-tempo-borda} abre esses 10 ms salto por salto.
+
+Se a lista vier vazia, a coleta ainda não alcançou as suas chamadas: espere
+vinte segundos e repita só o segundo comando.
+
+== Passo 3 -- onde a visibilidade acaba
+
+Agora leia a primeira linha de cada trace: **quantos serviços** ele alcança.
+
+**Antes de rodar, preveja:** o fan-out tem seis serviços atrás do `travels`
+(quatro vendedores, o `discounts` e o `mysqldb`). Quantos aparecem num trace?
+
+[source,bash,role="execute"]
+----
+curl -s -H "Authorization: Bearer $TOK" "https://$R/api/traces/v1/dev/api/traces?service=travels.travel-agency&start=$(( $(date +%s) - 300 ))000000&end=$(date +%s)000000&limit=20" \
+  | python3 -c 'import sys, json
+from collections import Counter
+c = Counter(); exemplo = {}
+for t in json.load(sys.stdin)["data"]:
+    svcs = sorted({t["processes"][s["processID"]]["serviceName"] for s in t["spans"]})
+    c[len(svcs)] += 1; exemplo.setdefault(len(svcs), svcs)
+for n in sorted(c):
+    print("  %2d trace(s) alcancam %d servico(s): %s" % (c[n], n, ", ".join(exemplo[n])))'
+----
+
+[source,text]
+----
+  20 trace(s) alcancam 2 servico(s): flights.travel-agency, travels.travel-agency
+----
+
+**O que isso diz:** todo trace alcança **dois** serviços, nunca mais. Cada
+`/travels/Rome` virou vários traces soltos -- Gateway → `travels`, `travels` →
+`hotels`, `travels` → `flights`... -- em vez de uma árvore. Não é defeito de
+coleta: o Service Mesh instrumenta o **transporte**. Ele abre um span em cada
+salto que passa pelo proxy, sem tocar no código -- e essa é a metade difícil.
+Mas só a **aplicação** pode levar o cabeçalho de correlação de uma chamada
+que ela **recebeu** para a próxima que ela **faz**. Onde o código não repassa
+o header, a árvore se parte em pedaços órfãos, cada um correto e sozinho.
+
+== Desafio: a chamada que a aplicação nunca viu
+
+Uma chamada **sem chave** leva `401` na borda. Ela deixa trace?
+
+**Antes de rodar, preveja:** quantos spans, e de quem?
+
+[source,bash,role="execute",subs="attributes+"]
+----
+for i in 1 2 3; do curl -s -o /dev/null -w '%{http_code} ' "https://{api_host}/travels/Rome"; done; echo
+echo "esperando a coleta (~30 s)"; sleep 30
+curl -s -H "Authorization: Bearer $TOK" "https://$R/api/traces/v1/dev/api/traces?service=prod-web-istio.ingress-gateway&start=$(( $(date +%s) - 120 ))000000&end=$(date +%s)000000&limit=10" \
+  | python3 -c 'import sys, json
+for t in json.load(sys.stdin)["data"]:
+    for s in t["spans"]:
+        code = next((x["value"] for x in s["tags"] if x["key"] == "http.status_code"), "?")
+        kind = next((x["value"] for x in s["tags"] if x["key"] == "span.kind"), "?")
+        if code == "401": print("trace %s: %d span(s)  %s %s %s %.1fms" % (t["traceID"][:16], len(t["spans"]), t["processes"][s["processID"]]["serviceName"], kind, code, s["duration"] / 1000))'
+----
+
+[source,text]
+----
+401 401 401
+trace 3d0fe444b6670b72: 1 span(s)  prod-web-istio.ingress-gateway server 401 6.0ms
+----
+
+Um span só, do Gateway, e nenhum do `travels`: a recusa aconteceu antes de
+qualquer backend, e a aplicação nunca soube. É a estação do `401` da parte
+{p-negado}, agora com o tempo ao lado -- 6 ms, e nada atrás. O que esses 6 ms
+contêm, salto por salto, é a parte {p-tempo-borda}.
 
 == Navegador
 
 {traces_url}[A tela de traces^] -- abra um trace de `200` e compare os dois spans
-do mesmo salto.
+do mesmo salto, como no passo 2.
 
 include::partial$entrar-ocp.adoc[]
 
 NOTE: Se o endereço acabar na raiz do Tempo, você verá um JSON com uma lista
 de caminhos: aquilo é o gateway, não a tela. A interface fica em `/<tenant>`
 -- neste ambiente, `/dev`.
+
+== Desfazer
+
+Nada a desfazer: a parte só lê.
+
+[NOTE]
+====
+**Se preferir ver o ato inteiro de uma vez:** `bash scripts/demo.sh trace`
+gera as seis chamadas, espera a indexação e imprime, lado a lado, o span de
+borda e o de aplicação de cada uma (com a mediana e a diferença), e depois
+quantos serviços cada trace do `travels` alcança. É o roteiro de
+apresentação; o que você fez acima é o mesmo, lendo a API do Tempo com as
+mãos.
+====
 
 == Configuração
 
@@ -58,4 +192,3 @@ só a aplicação pode fazer -- levar o cabeçalho de correlação de uma chamad
 que recebeu para a próxima que faz. São três linhas por serviço, e saber disso
 **antes** é o que separa uma adoção que entrega a árvore completa de uma que
 descobre o buraco na primeira semana.
-

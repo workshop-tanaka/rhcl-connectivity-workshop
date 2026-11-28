@@ -2,15 +2,15 @@ include::partial$numeros.adoc[]
 = 2.1 A borda não é a única fronteira
 :navtitle: 2.1 A borda não é a única fronteira
 
-**Para quem:** Segurança e Engenheiro de Plataforma -- identidade de serviço, não de cliente. · **8 min** · mesh no estado base
+**Para quem:** Segurança e Engenheiro de Plataforma -- identidade de serviço, não de cliente. · **12 min** · **muda estado** (e devolve) · mesh no estado base
 
 [WARNING.antes]
 ====
 **Antes: o estado base do Service Mesh** -- mTLS `STRICT`, `discounts` em
 90/10, sem fault injection. Nenhuma parte antes; mas as partes {p-canario} e
-{p-resiliencia} mexem nesse estado e o devolvem ao sair, e um Ctrl-C no meio
-delas não. O script confere os três ao começar e oferece o passo `mesh_base`
-(~5 s) se algo estiver fora.
+{p-resiliencia} mexem nesse estado e o devolvem ao sair. Se algo estiver fora,
+`oc apply -k base/mesh/` devolve os quatro objetos ao que o repositório
+declara (~5 s).
 ====
 
 Esta parte é do Service Mesh, não do Connectivity Link, e existe porque a
@@ -18,6 +18,30 @@ pergunta vem sozinha depois da parte {p-fechada}: "então a chave de API
 protege tudo?". Não protege -- ela abre a porta da rua. E o argumento fecha
 porque é o **mesmo** Envoy nas duas pontas: o Gateway `prod-web` é um gateway
 do Istio, e o proxy ao lado de cada serviço também.
+
+== O que você vai ver
+
+Três fronteiras que a chave de API não cruza, uma por passo: quem **pode
+falar** (mTLS), quem pode falar **com quem** (identidade de serviço) e **qual
+versão** atende. Em cada uma você aplica um arquivo, prevê o efeito e o lê no
+terminal; nenhum dos arquivos é do Connectivity Link.
+
+include::partial$diagrama.adoc[]
+
+[mermaid]
+....
+flowchart LR
+  M1["<b>1</b> PeerAuthentication<br/>PERMISSIVE: 403 · STRICT: exit=56"] --> M2["<b>2</b> AuthorizationPolicy<br/>travels 403, vendedores 200"]
+  M2 --> M3["<b>3</b> VirtualService<br/>sem ele ~50/50 · com ele 90/10"]
+....
+
+Os quatro arquivos estão no seu repositório, em `passos/leste-oeste/`. Vale
+abrir cada um antes de aplicar: nenhum tem mais de vinte linhas de YAML.
+
+[source,bash,role="execute"]
+----
+ls passos/leste-oeste/
+----
 
 == Antes de começar: o grafo
 
@@ -29,38 +53,112 @@ tráfego chegar:
 Troque o tipo do grafo para **Versioned app graph** e, em *Display*, marque
 **Security**: as arestas ganham um cadeado, que é o mTLS visto de fora. Se o
 grafo abrir vazio, é porque não houve tráfego nos últimos cinco minutos; o
-terceiro movimento gera.
+passo 3 gera.
 
 include::partial$entrar-kiali.adoc[]
 
-== Terminal
+== Passo 1 -- ninguém fala em texto claro
+
+A sonda é um pod descartável num namespace que **não** está no Service Mesh,
+chamando o `discounts` pelo nome, em HTTP puro. Você vai rodá-la duas vezes:
+primeiro com o namespace em `PERMISSIVE` (o contraste), depois em `STRICT`
+(o estado base).
+
+**Antes de rodar, preveja:** com o servidor aceitando texto claro
+(`PERMISSIVE`), a sonda sem certificado recebe um código HTTP? E em `STRICT`?
 
 [source,bash,role="execute"]
 ----
-bash scripts/demo.sh ato7
+cat passos/leste-oeste/01-mtls-permissive.yaml
+oc apply -f passos/leste-oeste/01-mtls-permissive.yaml
+sleep 5
+oc run mtls-probe -n default --image=registry.access.redhat.com/ubi9/ubi-minimal \
+  --restart=Never --rm -i -- curl -s -m 6 -o /dev/null \
+  -w 'HTTP=%{http_code} exit=%{exitcode}\n' \
+  http://discounts.travel-agency:8000/discounts/probe
 ----
 
-Três movimentos, sequenciais:
+[source,text]
+----
+peerauthentication.security.istio.io/travel-agency-mtls configured
+HTTP=403 exit=0
+pod "mtls-probe" deleted from default namespace
+----
 
-. **Ninguém fala em texto claro** -- o script lê o modo da
-  `PeerAuthentication` (`STRICT`) e sobe uma sonda **sem sidecar**, no
-  namespace `default`, que tenta chamar o `discounts` em HTTP puro:
-  `HTTP=000 exit=56`. Conexão resetada, **não houve HTTP**: o servidor
-  derrubou antes, porque o cliente não apresentou certificado.
-. **A chave abriu a porta da rua, não o cofre** -- a mesma chamada ao
-  `discounts`, agora de dentro de cada serviço: `travels` recebe `403`, os
-  quatro vendedores (`cars`, `flights`, `hotels`, `insurances`) recebem `200`.
-  A recusa vem do sidecar, e o processo do `discounts` nunca foi acordado.
-  O que o sidecar compara não é IP nem header: é o SPIFFE ID que o mTLS
-  provou, e os quatro vendedores rodam com o ServiceAccount
-  `discount-access-sa`, que o `travels` não tem.
-. **Versão é decisão de plataforma** -- `bash scripts/traffic.sh mesh-split`
-  manda tráfego pela borda, com a chave gold, e lê no Envoy de cada pod do
-  `discounts` quanto chegou em cada versão: cerca de 90 % na v1, 10 % na v2.
-  Antes do `VirtualService` o mesmo comando daria ~50/50, que é o round-robin
-  do Service.
+**O que isso diz:** a conexão em texto claro **completou**, e quem recusou foi
+a `AuthorizationPolicy` do passo 2 -- só que, sem mTLS, não há identidade
+nenhuma do outro lado para ela autorizar. Agora o estado base:
 
-A saída do segundo movimento fecha assim:
+[source,bash,role="execute"]
+----
+oc apply -f passos/leste-oeste/02-mtls-strict.yaml
+sleep 5
+oc run mtls-probe -n default --image=registry.access.redhat.com/ubi9/ubi-minimal \
+  --restart=Never --rm -i -- curl -s -m 6 -o /dev/null \
+  -w 'HTTP=%{http_code} exit=%{exitcode}\n' \
+  http://discounts.travel-agency:8000/discounts/probe
+----
+
+[source,text]
+----
+peerauthentication.security.istio.io/travel-agency-mtls configured
+HTTP=000 exit=56
+pod "mtls-probe" deleted from default namespace
+pod default/mtls-probe terminated (Error)
+----
+
+**O que isso diz:** `exit=56` é o `curl` dizendo que a conexão foi encerrada
+pelo outro lado antes de qualquer resposta -- **não houve HTTP**. Quem
+encerrou foi o sidecar do `discounts`, que em `STRICT` só aceita conexões com
+certificado de cliente. O `STRICT` é o que garante que a pergunta "quem é
+você?" tem resposta antes de "você pode?".
+
+.Mais detalhes: o que há no arquivo -- e por que ele é tão curto
+[%collapsible]
+====
+[source,yaml]
+----
+kind: PeerAuthentication
+metadata:
+  name: travel-agency-mtls
+  namespace: travel-agency      # <1>
+spec:
+  mtls:
+    mode: STRICT                # <2>
+----
+
+<1> **Sem `selector`**, vale para todos os workloads do namespace. É o objeto
+    mais curto do módulo: um modo, para o namespace inteiro.
+<2> **`STRICT`** exige certificado de cliente emitido pela CA do Service
+    Mesh; **`PERMISSIVE`** aceita os dois. O cadeado do Kiali aparece nos dois
+    casos, porque o auto-mTLS já cifra por padrão -- a diferença é que sem
+    `STRICT` o servidor **ainda aceita** texto claro, que é o que a primeira
+    sonda mostrou.
+
+O que isto não quebra: o Gateway `prod-web` (é um gateway do Istio e
+apresenta certificado como qualquer sidecar), o scrape do Prometheus e as
+probes do kubelet, que o Istio isenta por construção.
+====
+
+== Passo 2 -- a chave abriu a porta da rua, não o cofre
+
+Não há arquivo a aplicar aqui: a `AuthorizationPolicy` `discounts-only-sellers`
+já está no cluster, e você vai lê-la em ação. A mesma chamada ao `discounts`,
+agora de **dentro** de cada um dos cinco serviços que o antecedem.
+
+**Antes de rodar, preveja:** cinco serviços chamam o `discounts`. Quantos
+recebem `200`? Repare na coluna `sa=` antes de olhar o código.
+
+[source,bash,role="execute"]
+----
+for app in travels cars flights hotels insurances; do
+  P=$(oc get pod -n travel-agency -l app=$app -o name | head -1)
+  SA=$(oc get $P -n travel-agency -o jsonpath='{.spec.serviceAccountName}')
+  printf '%-11s (sa=%-18s) -> ' "$app" "$SA"
+  oc exec -n travel-agency $P -c $app -- curl -s -m 4 -o /dev/null \
+    -w '%{http_code}\n' "http://discounts.travel-agency:8000/discounts/$app"
+done
+----
 
 [source,text]
 ----
@@ -71,58 +169,115 @@ hotels      (sa=discount-access-sa) -> 200
 insurances  (sa=discount-access-sa) -> 200
 ----
 
-== A sonda, à mão
+**O que isso diz:** `travels` recebe `403`, os quatro vendedores recebem
+`200`. A recusa vem do sidecar, e o processo do `discounts` nunca foi acordado.
+O que o sidecar compara não é IP nem header: é o SPIFFE ID que o mTLS provou,
+e os quatro vendedores rodam com o ServiceAccount `discount-access-sa`, que o
+`travels` não tem. A regra não foi inventada para o exercício: quem vende
+produto consulta desconto; o orquestrador não.
 
-O primeiro movimento é um comando só, e vale rodá-lo fora do script para ver
-que não há truque: um pod descartável num namespace que **não** está no
-Service Mesh, chamando o serviço pelo nome.
+A requisição que chegou aqui já passou pela chave de API no Gateway. Mesmo
+assim o `travels` não entra. São duas perguntas diferentes: quem é o cliente,
+e quem é o serviço.
+
+A policy é onde está o nome que o sidecar comparou -- procure `principals`:
 
 [source,bash,role="execute"]
 ----
-oc run mtls-probe -n default --image=registry.access.redhat.com/ubi9/ubi-minimal \
-  --restart=Never --rm -i -- curl -s -m 6 -o /dev/null \
-  -w 'HTTP=%{http_code} exit=%{exitcode}\n' \
-  http://discounts.travel-agency:8000/discounts/probe
+oc get authorizationpolicy discounts-only-sellers -n travel-agency -o yaml
 ----
 
-O `exit=56` é o `curl` dizendo que a conexão foi encerrada pelo outro lado
-antes de qualquer resposta. Quem encerrou foi o sidecar do `discounts`, que
-em `STRICT` só aceita conexões com certificado de cliente.
+É `cluster.local/ns/travel-agency/sa/discount-access-sa`, o SPIFFE ID do
+ServiceAccount dos vendedores. `action: ALLOW` cria a negação implícita:
+havendo qualquer regra `ALLOW` no workload, o que não casa é recusado com
+`RBAC: access denied`. Não há deny-all a escrever.
 
-.O contraste, se quiser ver: a mesma sonda em `PERMISSIVE`
+== Passo 3 -- versão é decisão de plataforma
+
+O `discounts` tem dois Deployments de pé, `v1` e `v2`, e o Service seleciona os
+dois. Você vai ler quanto chega em cada versão **sem** o `VirtualService` e
+depois **com** ele. O `mesh-split` manda vinte chamadas pela borda, com a
+chave gold, e lê no proxy de cada pod do `discounts` quanto entrou.
+
+**Antes de rodar, preveja:** sem ninguém decidir, quanto do tráfego chega na
+`v2`?
+
+[source,bash,role="execute"]
+----
+oc delete virtualservice discounts -n travel-agency
+sleep 5
+bash scripts/traffic.sh mesh-split
+----
+
+[source,text]
+----
+divisao de trafego em discounts   (79 chamadas)
+  v1    31   39%
+  v2    48   61%
+----
+
+**O que isso diz:** por volta de meio a meio -- é o round-robin do Service,
+porque o Kubernetes só sabe balancear por pod, e "quantos pods de cada versão"
+é uma unidade grosseira demais para decidir exposição. O número exato varia a
+cada rodada (cada vendedor balanceia por conta própria); o que não varia é que
+ninguém o decidiu. Agora a decisão:
+
+[source,bash,role="execute"]
+----
+cat passos/leste-oeste/03-divisao-90-10.yaml
+oc apply -f passos/leste-oeste/03-divisao-90-10.yaml
+sleep 5
+bash scripts/traffic.sh mesh-split
+----
+
+[source,text]
+----
+virtualservice.networking.istio.io/discounts created
+divisao de trafego em discounts   (79 chamadas)
+  v1    70   89%
+  v2     9   11%
+----
+
+**O que isso diz:** 90/10 declarado, e o tráfego obedeceu sem reiniciar pod
+nenhum. Não procure a versão na resposta: `v1` e `v2` são a mesma imagem e
+devolvem o mesmo corpo. A divisão só existe na métrica e no grafo.
+
+.Mais detalhes: o que cada campo do VirtualService faz
 [%collapsible]
 ====
-Sozinho, o `STRICT` parece redundante -- afinal a `AuthorizationPolicy` do
-segundo movimento já recusa quem não é vendedor. O contraste mostra por que
-não é. Troque o modo:
-
-[source,bash,role="execute"]
+[source,yaml]
 ----
-oc patch peerauthentication travel-agency-mtls -n travel-agency \
-  --type=merge -p '{"spec":{"mtls":{"mode":"PERMISSIVE"}}}'
+spec:
+  hosts:
+    - discounts.travel-agency.svc.cluster.local   # <1>
+  http:
+    - route:
+        - destination: {host: ..., subset: v1}
+          weight: 90                              # <2>
+        - destination: {host: ..., subset: v2}
+          weight: 10
+      timeout: 3s                                 # <3>
+      retries: {attempts: 2, perTryTimeout: 1s, retryOn: 5xx,reset,connect-failure}
 ----
 
-Repita a sonda acima. Agora ela devolve `HTTP=403 exit=0`: a conexão em texto
-claro **completa**, e quem recusa é a `AuthorizationPolicy` -- só que, sem
-mTLS, não há identidade nenhuma do outro lado para ela autorizar. O `STRICT`
-é o que garante que a pergunta "quem é você?" tem resposta antes de "você
-pode?".
+<1> **O Service que esta regra intercepta.** Quem chama `discounts` continua
+    chamando o mesmo nome; o proxy de quem chama é que aplica a divisão.
+<2> **A decisão.** Dois números, independentes do número de réplicas. A
+    parte {p-canario} troca só estes dois, cinco vezes.
+<3> **Resiliência na mesma rota.** Timeout e retry moram no mesmo arquivo que
+    o peso -- e a parte {p-resiliencia} volta a eles.
 
-Volte ao estado base antes de seguir; as próximas partes o conferem:
-
-[source,bash,role="execute"]
-----
-bash scripts/demo.sh mesh_base
-----
+Os subsets `v1` e `v2` vêm da `DestinationRule` `discounts`, que continuou no
+cluster o tempo todo: o subset é propriedade do **destino**, o peso é decisão
+de **roteamento**. Separar os dois objetos parece burocracia e não é.
 ====
 
 == Navegador
 
-De volta ao Kiali, depois do terceiro movimento: em **Versioned app graph**,
-duas arestas chegam ao `discounts`, uma para `v1` e outra para `v2`, com o
-percentual em cada uma. A versão não aparece na resposta -- v1 e v2 são a
-mesma imagem e devolvem o mesmo corpo. A divisão só existe na métrica e no
-grafo.
+De volta ao Kiali, em **Versioned app graph**: duas arestas chegam ao
+`discounts`, uma para `v1` e outra para `v2`, com o percentual em cada uma --
+o mesmo que o `mesh-split` leu no terminal, com o atraso da coleta. E, com
+*Security* marcado, o cadeado em cada aresta.
 
 == Evidência
 
@@ -131,42 +286,94 @@ Painel **Canário · Divisão entre v1 e v2 no discounts** em
 
 include::partial$entrar-grafana.adoc[]
 
+== Desafio: deixe o `travels` entrar
+
+Se a recusa do passo 2 é por identidade, autorizar o `travels` é acrescentar
+**uma linha** à policy: o SPIFFE ID do ServiceAccount dele, `default`. O
+arquivo é a mesma `AuthorizationPolicy`, com esse principal a mais.
+
+**Antes de rodar, preveja:** o `travels` vai precisar reiniciar para o `403`
+virar `200`?
+
+[source,bash,role="execute"]
+----
+oc apply -f passos/leste-oeste/04-desafio-travels-tambem.yaml
+sleep 5
+P=$(oc get pod -n travel-agency -l app=travels -o name | head -1)
+oc exec -n travel-agency $P -c travels -- curl -s -m 4 -o /dev/null \
+  -w 'travels -> %{http_code}\n' http://discounts.travel-agency:8000/discounts/travels
+----
+
+[source,text]
+----
+authorizationpolicy.security.istio.io/discounts-only-sellers configured
+travels -> 200
+----
+
+Nenhum pod reiniciou: a regra chegou ao sidecar do `discounts`, e ele passou
+a aceitar a identidade nova. Desfaça antes de seguir -- a parte {p-negado}
+conta com o `403` do `travels` na estação 5:
+
+[source,bash,role="execute"]
+----
+oc apply -f base/mesh/authorizationpolicy-discounts.yaml
+sleep 5
+oc exec -n travel-agency $P -c travels -- curl -s -m 4 -o /dev/null \
+  -w 'travels -> %{http_code}\n' http://discounts.travel-agency:8000/discounts/travels
+----
+
+[source,text]
+----
+authorizationpolicy.security.istio.io/discounts-only-sellers configured
+travels -> 403
+----
+
+== Desfazer
+
+Os quatro objetos desta parte voltam ao que o repositório declara com um
+comando -- é o mesmo estado em que você os encontrou:
+
+[source,bash,role="execute"]
+----
+oc apply -k base/mesh/
+----
+
+[source,text]
+----
+destinationrule.networking.istio.io/discounts unchanged
+virtualservice.networking.istio.io/discounts unchanged
+authorizationpolicy.security.istio.io/discounts-only-sellers unchanged
+peerauthentication.security.istio.io/travel-agency-mtls unchanged
+----
+
+Os quatro `unchanged` são a confirmação de que você devolveu tudo. As partes
+{p-canario} e {p-resiliencia} partem daqui.
+
+[NOTE]
+====
+**Se preferir ver o ato inteiro de uma vez:** `bash scripts/demo.sh ato7`
+percorre os três passos sem tocar em arquivo -- lê o modo da
+`PeerAuthentication`, sobe a sonda, roda o laço dos cinco serviços e o
+`mesh-split`. É o roteiro de apresentação desta parte; o que você fez acima
+é o mesmo, com as mãos.
+====
+
 == Configuração
 
-Quatro objetos, um por movimento:
+Quatro objetos, e nenhum é do Connectivity Link:
 
-* a `PeerAuthentication` `travel-agency-mtls` -- exige mTLS no namespace
-* a `AuthorizationPolicy` `discounts-only-sellers` -- compara a identidade provada
-* o `VirtualService` `discounts` -- a divisão 90/10
-* a `DestinationRule` `discounts` -- os subsets v1 e v2
-
-Os quatro, como estão no cluster:
+* a `PeerAuthentication` `travel-agency-mtls` -- exige mTLS no namespace (passo 1)
+* a `AuthorizationPolicy` `discounts-only-sellers` -- compara a identidade provada (passo 2)
+* o `VirtualService` `discounts` -- a divisão 90/10 (passo 3)
+* a `DestinationRule` `discounts` -- os subsets `v1` e `v2`, que o passo 3 cita
 
 [source,bash,role="execute"]
 ----
 oc get peerauthentication,authorizationpolicy,virtualservice,destinationrule -n travel-agency
 ----
 
-E dois deles por inteiro. A `PeerAuthentication` é o objeto mais curto do
-módulo: um modo, para o namespace inteiro.
-
-[source,bash,role="execute"]
-----
-oc get peerauthentication travel-agency-mtls -n travel-agency -o yaml
-----
-
-A `AuthorizationPolicy` é onde está o nome que o segundo movimento comparou --
-procure `principals`: é o SPIFFE ID do ServiceAccount dos vendedores,
-`cluster.local/ns/travel-agency/sa/discount-access-sa`.
-
-[source,bash,role="execute"]
-----
-oc get authorizationpolicy discounts-only-sellers -n travel-agency -o yaml
-----
-
-Os quatro arquivos estão em `base/mesh/`, no terminal, em
-`/home/lab-user/rhcl-connectivity-demo`.
-
+Os quatro arquivos estão em `base/mesh/`, na raiz do repositório do seu
+terminal; os de `passos/leste-oeste/` são cópias deles com uma linha mudada.
 **Nenhum destes objetos é do Connectivity Link.** São todos do Service Mesh --
 e é justamente esse o ponto do exercício: a fronteira leste-oeste tem outro
 dono.
@@ -176,4 +383,5 @@ dono.
 O Connectivity Link respondeu quem entra, quanto pode e quanto custa. O
 Service Mesh respondeu quem fala com quem, em qual versão, e o que acontece
 quando quebra. São duas fronteiras diferentes, com produtos diferentes -- e
-nenhuma linha de aplicação mudou em nenhuma das duas.
+nenhuma linha de aplicação mudou em nenhuma das duas. Você mudou três
+arquivos e leu o efeito de cada um sem reiniciar um pod sequer.

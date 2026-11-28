@@ -2,21 +2,53 @@ include::partial$numeros.adoc[]
 = 2.2 A promoção acontecendo, ao vivo
 :navtitle: 2.2 A promoção ao vivo
 
-**Para quem:** Desenvolvedor e Engenheiro de Plataforma -- quem promove, e quem decide o peso. · **3 min** · **muda estado** · depois da parte {p-leste}
+**Para quem:** Desenvolvedor e Engenheiro de Plataforma -- quem promove, e quem decide o peso. · **8 min** · **muda estado** (e devolve) · depois da parte {p-leste}
 
 [NOTE.antes]
 ====
 **Antes:** a parte {p-leste} na narrativa (ela mostra o 90/10 parado; esta o
 põe em movimento). Tecnicamente roda sozinha, desde que o `discounts` esteja
-em 90/10 -- ponto de partida e de retorno, e o script confere.
+em 90/10 -- ponto de partida e de retorno. Se não estiver,
+`oc apply -f base/mesh/virtualservice-discounts.yaml` o devolve.
 ====
+
+== O que você vai ver
+
+Uma promoção de versão feita só com arquivos: cinco `VirtualService`, cada um
+com dois números diferentes, e o tráfego obedecendo a cada um sem reiniciar
+pod nenhum. Você aplica, prevê e lê a divisão no proxy dos pods.
+
+Os cinco arquivos estão em `passos/canario/`. Abra dois deles lado a lado:
+a **única** diferença são as linhas `weight`.
+
+[source,bash,role="execute"]
+----
+ls passos/canario/
+diff passos/canario/01-v2-25.yaml passos/canario/04-v2-100.yaml
+----
+
+[source,text]
+----
+01-v2-25.yaml  02-v2-50.yaml  03-v2-75.yaml  04-v2-100.yaml  05-desafio-rollback.yaml  README.md
+...
+<           weight: 75
+---
+>           weight: 0
+...
+<           weight: 25
+---
+>           weight: 100
+----
+
+(O `diff` mostra também os comentários de cabeçalho, que mudam de um arquivo
+para o outro; o YAML em si só difere nesses dois números.)
 
 == As telas, antes do terminal
 
 Abra **antes** o painel *Canário · Peso efetivo da v2* em
 {grafana_url}/d/rhcl-evidencia[Evidência das partes^]. Deixe-o visível ao lado
 do terminal: é a única tela do workshop que se move sozinha, acompanhando os
-cinco passos.
+seus passos.
 
 include::partial$entrar-grafana.adoc[]
 
@@ -25,35 +57,177 @@ Se tiver uma segunda aba, deixe nela o Kiali da parte anterior,
 em **Versioned app graph**: o percentual escrito nas duas arestas que chegam
 ao `discounts` muda a cada passo, com o atraso da coleta.
 
-== Terminal
+== Passo 1 -- a v2 sai dos 10 %
+
+Cada passo tem a mesma forma: aplicar o arquivo e medir com o `mesh-split`,
+que manda vinte chamadas pela borda com a chave gold (cada uma vira quatro no
+`discounts`, uma por vendedor) e lê no proxy de cada pod quanto entrou.
+
+**Antes de rodar, preveja:** com `weight: 75` e `weight: 25`, de cerca de 80
+chamadas ao `discounts`, quantas caem na `v2`?
 
 [source,bash,role="execute"]
 ----
-bash scripts/demo.sh canario
+oc apply -f passos/canario/01-v2-25.yaml
+sleep 4
+bash scripts/traffic.sh mesh-split
 ----
 
-Cinco passos, 10 → 25 → 50 → 75 → 100. Em cada um, o script altera os dois
-pesos do `VirtualService` com um `oc patch`, manda doze chamadas pela borda
-com a chave gold para o painel ter o que mostrar, e segue. No fim reverte
-para 90/10 -- e também reverte se você sair com Ctrl-C.
+[source,text]
+----
+virtualservice.networking.istio.io/discounts configured
+divisao de trafego em discounts   (80 chamadas)
+  v1    60   75%
+  v2    20   25%
+----
 
-Para ver as requisições caindo em cada pod, rode com os logs ligados: verde
-é a v1, amarelo é a v2.
+**O que isso diz:** 20 de 80, exatamente o declarado. O pod da `v2` é o mesmo
+de antes -- o binário já estava no ar com 10 %; o que mudou foi quanto chega
+nele. Olhe o painel do Grafana: o medidor começou a subir.
+
+== Passos 2 a 4 -- 50, 75, 100
+
+Os três seguintes são o mesmo movimento. Entre um e outro, olhe o Kiali: o
+percentual nas duas arestas acompanha, com o atraso da coleta.
+
+**Antes de rodar, preveja:** no passo 4, com `weight: 0` na `v1`, o pod da
+`v1` sai do ar?
 
 [source,bash,role="execute"]
 ----
-LOGS=1 bash scripts/demo.sh canario
+oc apply -f passos/canario/02-v2-50.yaml
+sleep 4
+bash scripts/traffic.sh mesh-split
 ----
 
-== Evidência
+[source,text]
+----
+divisao de trafego em discounts   (76 chamadas)
+  v1    30   39%
+  v2    46   61%
+----
 
-O medidor indo de 10 a 100 % é a evidência. E, com os logs ligados, o amarelo
-acelerando enquanto o verde esvazia.
+O 50/50 é o único passo que vem torto: cada um dos quatro vendedores
+balanceia por conta própria, e com dois destinos de peso igual a soma de
+quatro sorteios curtos oscila. Com pesos desiguais a conta fecha melhor, como
+o passo 1 mostrou e os dois seguintes mostram.
+
+[source,bash,role="execute"]
+----
+oc apply -f passos/canario/03-v2-75.yaml
+sleep 4
+bash scripts/traffic.sh mesh-split
+----
+
+[source,text]
+----
+divisao de trafego em discounts   (78 chamadas)
+  v1    20   26%
+  v2    58   74%
+----
+
+[source,bash,role="execute"]
+----
+oc apply -f passos/canario/04-v2-100.yaml
+sleep 4
+bash scripts/traffic.sh mesh-split
+oc get pods -n travel-agency -l app=discounts
+----
+
+[source,text]
+----
+divisao de trafego em discounts   (79 chamadas)
+  v1     0    0%
+  v2    79  100%
+NAME                            READY   STATUS    RESTARTS   AGE
+discounts-v1-...                2/2     Running   ...
+discounts-v2-...                2/2     Running   ...
+----
+
+**O que isso diz:** promoção completa, e o pod da `v1` continua `Running` --
+ele só não recebe mais nada. O rollback é trocar os dois números de volta,
+não um deploy. No Grafana, o medidor chegou a 100 %.
+
+.Para ver as requisições caindo em cada pod
+[%collapsible]
+====
+A versão não aparece na resposta (v1 e v2 são a mesma imagem), mas aparece no
+log de cada pod: cada chamada ao `discounts` deixa uma linha dizendo de qual
+vendedor veio.
+
+[source,bash,role="execute"]
+----
+oc logs -n travel-agency -l app=discounts,version=v2 -c discounts --since=2m | tail -3
+oc logs -n travel-agency -l app=discounts,version=v1 -c discounts --since=2m | tail -3
+----
+
+[source,text]
+----
+I1128 15:22:54  1 discounts.go:86] [discounts/v2] GetDiscounts for user theonlyuser from flights
+I1128 15:22:56  1 discounts.go:86] [discounts/v2] GetDiscounts for user theonlyuser from hotels
+I1128 15:22:57  1 discounts.go:86] [discounts/v2] GetDiscounts for user theonlyuser from cars
+----
+
+Depois do passo 4, o log da `v1` para de andar, e o da `v2` recebe tudo.
+====
+
+== Desafio: o rollback
+
+Algo deu errado na `v2`. Volte **tudo** para a `v1` com um arquivo só -- e
+confira que a `v2`, agora com peso zero, continua de pé.
+
+**Antes de rodar, preveja:** o `mesh-split` vai mostrar quantas chamadas na
+`v2`?
+
+[source,bash,role="execute"]
+----
+cat passos/canario/05-desafio-rollback.yaml
+oc apply -f passos/canario/05-desafio-rollback.yaml
+sleep 4
+bash scripts/traffic.sh mesh-split
+----
+
+[source,text]
+----
+divisao de trafego em discounts   (80 chamadas)
+  v1    80  100%
+  v2     0    0%
+----
+
+O rollback levou o mesmo tempo que a promoção, e pelo mesmo caminho. É a
+diferença entre "voltar a versão" com um deploy -- minutos, e um pod a menos
+-- e com um peso: segundos, e os dois pods intactos.
+
+== Desfazer
+
+Volte ao 90/10 que a parte {p-leste} lê e a {p-resiliencia} pressupõe:
+
+[source,bash,role="execute"]
+----
+oc apply -f base/mesh/virtualservice-discounts.yaml
+oc get virtualservice discounts -n travel-agency -o jsonpath='v1={.spec.http[0].route[0].weight} v2={.spec.http[0].route[1].weight}{"\n"}'
+----
+
+[source,text]
+----
+virtualservice.networking.istio.io/discounts configured
+v1=90 v2=10
+----
+
+[NOTE]
+====
+**Se preferir ver o ato inteiro de uma vez:** `bash scripts/demo.sh canario`
+faz os cinco passos (10 → 25 → 50 → 75 → 100) com um `oc patch` em cada,
+manda doze chamadas por passo para o painel ter o que mostrar, e reverte para
+90/10 no fim -- também se você sair com Ctrl-C. `LOGS=1 bash scripts/demo.sh
+canario` acrescenta os logs das duas versões, coloridos: verde é a v1, amarelo
+é a v2.
+====
 
 == Configuração
 
-O `VirtualService` `discounts` -- o peso é uma linha nele, e mudá-la é o que a
-parte faz cinco vezes:
+O `VirtualService` `discounts` -- o peso são duas linhas nele, e mudá-las é o
+que você fez cinco vezes:
 
 [source,bash,role="execute"]
 ----

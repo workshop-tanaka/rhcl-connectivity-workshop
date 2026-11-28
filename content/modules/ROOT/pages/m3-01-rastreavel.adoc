@@ -2,12 +2,12 @@ include::partial$numeros.adoc[]
 = 3.1 O caminho todo é rastreável
 :navtitle: 3.1 O caminho é rastreável
 
-**Para quem:** Operação/SRE e Desenvolvedor -- a mesma tela serve a incidente e a debug. · **3 min**
+**Para quem:** Operação/SRE e Desenvolvedor -- a mesma tela serve a incidente e a debug. · **6 min** · **não muda estado**
 
 [NOTE.antes]
 ====
-**Antes:** nada -- gera o próprio tráfego de fan-out, e não precisa da parte {p-planos}.
-O que ele gera, a parte {p-trace} aproveita.
+**Antes:** nada -- você gera o próprio tráfego de fan-out, e não precisa da
+parte {p-planos}. O que você gera aqui, a parte {p-trace} aproveita.
 ====
 
 O tráfego de `/travels` **não** atravessa o Service Mesh: a resposta é local
@@ -15,16 +15,103 @@ ao `travels`. Quem provoca o fan-out é `/travels/<cidade>` com o header
 `user` -- e só com a chave gold, porque `429` é recusado na borda e nunca
 entra no mesh.
 
-== Terminal
+== O que você vai ver
+
+A mesma requisição em três telas que já estavam no cluster -- Traffic Graph,
+Traces e o contador do proxy -- e o detalhe que decide se o grafo enche ou
+não: **um header**.
+
+== Passo 1 -- o contador do `discounts`, antes
+
+O `discounts` é o último serviço do fan-out e o único com duas versões. O
+proxy de cada pod dele conta o que entrou; anote os dois números:
 
 [source,bash,role="execute"]
 ----
-bash scripts/demo.sh ato5
+for v in v1 v2; do
+  P=$(oc get pod -n travel-agency -l app=discounts,version=$v -o name | head -1)
+  printf "discounts-%s: " $v
+  oc exec -n travel-agency $P -c istio-proxy -- pilot-agent request GET stats/prometheus 2>/dev/null \
+    | awk '/^istio_requests_total/ && /reporter="destination"/ {sub(/.*} /, ""); s+=$1} END{print s+0}'
+done
 ----
 
-Deixa tráfego de fan-out rodando em segundo plano por 4 min. A coleta leva
-cerca de 1 min, porque a raspagem é a cada 30 s -- abra as telas abaixo e
-espere o grafo encher.
+[source,text]
+----
+discounts-v1: 399
+discounts-v2: 278
+----
+
+== Passo 2 -- cinco chamadas, sem o header
+
+**Antes de rodar, preveja:** cinco chamadas a `/travels/Rome` com a chave
+gold, **sem** o header `user`. Quanto o contador do `discounts` anda?
+
+[source,bash,role="execute",subs="attributes+"]
+----
+for i in 1 2 3 4 5; do curl -s -o /dev/null -w '%{http_code} ' -H 'Authorization: APIKEY {api_key_gold}' "https://{api_host}/travels/Rome"; done; echo
+sleep 3
+for v in v1 v2; do
+  P=$(oc get pod -n travel-agency -l app=discounts,version=$v -o name | head -1)
+  printf "discounts-%s: " $v
+  oc exec -n travel-agency $P -c istio-proxy -- pilot-agent request GET stats/prometheus 2>/dev/null \
+    | awk '/^istio_requests_total/ && /reporter="destination"/ {sub(/.*} /, ""); s+=$1} END{print s+0}'
+done
+----
+
+[source,text]
+----
+200 200 200 200 200
+discounts-v1: 399
+discounts-v2: 278
+----
+
+**O que isso diz:** cinco `200`, e o `discounts` não recebeu nada. Sem o
+header `user`, os quatro vendedores respondem sozinhos e não consultam o
+desconto -- no grafo isso custa o nível mais profundo da topologia, e o único
+serviço com duas versões. Na tela, lê-se como coleta quebrada; é a aplicação
+fazendo o que o pedido mandou.
+
+== Passo 3 -- as mesmas cinco, com o header
+
+[source,bash,role="execute",subs="attributes+"]
+----
+for i in 1 2 3 4 5; do curl -s -o /dev/null -w '%{http_code} ' -H 'Authorization: APIKEY {api_key_gold}' -H 'user: theonlyuser' "https://{api_host}/travels/Rome"; done; echo
+sleep 3
+for v in v1 v2; do
+  P=$(oc get pod -n travel-agency -l app=discounts,version=$v -o name | head -1)
+  printf "discounts-%s: " $v
+  oc exec -n travel-agency $P -c istio-proxy -- pilot-agent request GET stats/prometheus 2>/dev/null \
+    | awk '/^istio_requests_total/ && /reporter="destination"/ {sub(/.*} /, ""); s+=$1} END{print s+0}'
+done
+----
+
+[source,text]
+----
+200 200 200 200 200
+discounts-v1: 417
+discounts-v2: 280
+----
+
+**O que isso diz:** vinte chamadas a mais (18 + 2): cada `/travels/Rome` com
+`user` virou quatro no `discounts`, uma por vendedor -- e a divisão entre `v1`
+e `v2` é o 90/10 da parte {p-leste}. O mesmo `200` de fora, um caminho
+completamente diferente por dentro.
+
+== Passo 4 -- tráfego por quatro minutos, para as telas encherem
+
+Cinco chamadas não enchem um grafo de cinco minutos. O gerador faz o mesmo
+que você acabou de fazer, com a lista de cidades lida da própria API, duas
+chamadas por segundo, em segundo plano:
+
+[source,bash,role="execute"]
+----
+( DURATION=240 RATE=2 bash scripts/traffic.sh mesh >/dev/null 2>&1 & )
+echo "trafego de fan-out rodando por 4 min"
+----
+
+A coleta leva cerca de 1 min, porque a raspagem é a cada 30 s -- abra as
+telas abaixo e espere o grafo encher.
 
 == Navegador
 
@@ -55,6 +142,56 @@ CAUTION: Não acrescente `travel-db` à lista de namespaces. Ele foi aposentado
 em 2026-08-31 -- o `mysqldb` mora em `travel-agency` -- e o Kiali responde
 `403 namespace is not accessible` para o grafo **inteiro**, não só para ele.
 
+== Desafio: o grafo é uma métrica desenhada
+
+O Kiali não tem fonte própria: ele desenha `istio_requests_total`, a mesma
+métrica que você leu no proxy. Faça a pergunta "quem chamou o `discounts` nos
+últimos cinco minutos?" direto ao Prometheus do cluster.
+
+**Antes de rodar, preveja:** o `travels` aparece na lista?
+
+[source,bash,role="execute"]
+----
+TH=$(oc get route thanos-querier -n openshift-monitoring -o jsonpath='{.spec.host}')
+curl -s -H "Authorization: Bearer $(oc whoami -t)" "https://$TH/api/v1/query" \
+  --data-urlencode 'query=sum by (source_app, destination_version) (round(increase(istio_requests_total{destination_service_name="discounts", reporter="destination"}[5m])))' \
+  | python3 -c 'import sys, json
+for x in sorted(json.load(sys.stdin)["data"]["result"], key=lambda y: y["metric"].get("source_app", "")):
+    print("  %-12s %-4s %s" % (x["metric"].get("source_app", "-"), x["metric"].get("destination_version", "-"), x["value"][1]))'
+----
+
+[source,text]
+----
+  cars         v1   14
+  cars         v2   3
+  flights      v1   16
+  flights      v2   2
+  hotels       v1   17
+  hotels       v2   1
+  insurances   v1   18
+  insurances   v2   0
+  travels      v1   0
+  travels      v2   0
+----
+
+Quatro origens com chamadas, e o `travels` com zero: ele nunca chama o
+`discounts` (e, pela parte {p-leste}, nem poderia). São as mesmas arestas do
+grafo, em texto. Se a lista vier vazia, a coleta ainda não alcançou as suas
+chamadas -- espere trinta segundos e repita.
+
+== Desfazer
+
+Nada a desfazer: a parte só gera tráfego. O gerador do passo 4 para sozinho
+em quatro minutos.
+
+[NOTE]
+====
+**Se preferir ver o ato inteiro de uma vez:** `bash scripts/demo.sh ato5`
+dispara o mesmo gerador em segundo plano e imprime os endereços das duas
+telas. O que você fez acima é o mesmo, com o contador na mão para ver o
+header fazer diferença.
+====
+
 == Configuração
 
 `platform-reference/mesh-control-plane/telemetry-tracing.yaml` -- a ordem de
@@ -73,5 +210,5 @@ CAUTION: Telemetry no namespace do workload **substitui** a do namespace raiz
 
 Policy Topology, Traffic Graph e Traces: três telas para a mesma requisição,
 e nenhuma ferramenta nova entrou na conta. São as do OpenShift e as dos
-operadores que já sustentam o Service Mesh.
-
+operadores que já sustentam o Service Mesh -- e o que você leu no proxy com
+um comando é o que elas desenham.

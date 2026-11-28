@@ -19,9 +19,14 @@ de folheto: é o **trace** de uma chamada, com cada salto da borda e a duração
 dele. O Connectivity Link exporta esses saltos por conta própria -- o filtro
 do Gateway, o Authorino e o Limitador --, e este ambiente os guarda num Tempo.
 Você vai ler três traces: uma chamada que passa, uma que leva `401` e uma que
-leva `429`.
+leva `429`. Em cada uma você faz a chamada, prevê a forma do trace e lê os
+spans no terminal.
 
 == Passo 1 -- uma chamada que passa
+
+**Antes de rodar, preveja:** quantos componentes da borda uma chamada com
+chave válida visita antes de chegar à aplicação -- e qual deles é o mais
+caro?
 
 A chamada guarda o `x-request-id` que a borda devolve: é o que liga o seu
 `curl` ao trace dele. O collector envia em lotes, e o script espera o lote
@@ -36,27 +41,33 @@ bash scripts/trace.sh id "$RID"
 
 [source,text]
 ----
-x-request-id: 3e21e476-...
-trace 3e21e4760b442cf86a5370bef8d1c5db
-  +   0.00ms  wasm-shim  kuadrant_filter                         22.70ms  api-travels.apps...
-    +   0.04ms  wasm-shim  grpc                                     8.10ms  authpolicy
-      +   0.50ms  authorino  envoy.service.auth.v3.Authorization/     6.24ms  grpc=OK
-        +   0.71ms  authorino  Check                                    5.95ms
-    +   8.15ms  wasm-shim  grpc                                     2.39ms  ratelimitpolicy
-      +   9.64ms  limitador  should_rate_limit                        0.08ms  limited=False
-  tela: https://tempo-...-tracing-system.apps.../api/traces/v1/dev/trace/3e21e476...
+x-request-id: ea243622-b58c-9221-80f6-ba8831f95dd4
+trace 6ebe3de4c224aa69f2c65bec08cba45a
+  +   0.00ms  wasm-shim  kuadrant_filter                         30.34ms  api-travels.apps...
+    +   0.04ms  wasm-shim  grpc                                     7.89ms  authpolicy
+      +   2.17ms  authorino.kuadrant-system authorino-authorino-authorization.ku     5.32ms
+        +   2.76ms  authorino  envoy.service.auth.v3.Authorization/     4.49ms  grpc=OK
+          +   2.91ms  authorino  Check                                    4.30ms
+    +   7.93ms  wasm-shim  grpc                                     2.59ms  ratelimitpolicy
+      +   8.91ms  limitador.kuadrant-system limitador-limitador.kuadrant-system.     0.89ms
+        +   9.47ms  limitador  should_rate_limit                        0.10ms  limited=False
+  tela: https://console-openshift-console.apps.../observe/traces/6ebe3de4...
 ----
 
 **O que isso diz:** a borda é três saltos, e cada um tem preço. `wasm-shim` é
 o filtro dentro do Gateway, e o span `kuadrant_filter` vai do início da
 requisição até os cabeçalhos da resposta -- inclui a aplicação. Dentro dele,
 dois `grpc`: a ida e volta ao Authorino, que decidiu **quem entra** (o
-`Check`, ~6 ms), e a ida e volta ao Limitador, que decidiu **quanto passa**
-(o `should_rate_limit`, 0,08 ms -- o resto dos 2,4 ms é rede e serialização).
+`Check`, ~4 ms), e a ida e volta ao Limitador, que decidiu **quanto passa**
+(o `should_rate_limit`, 0,10 ms -- o resto dos 2,6 ms é rede e serialização).
 Somados, cerca de 10 ms: é o que a plataforma acrescentou nesta chamada. Os
-seus números serão outros; a forma do trace, não.
+seus números serão outros; a forma do trace, não. (As linhas
+`authorino.kuadrant-system` e `limitador.kuadrant-system` são o lado cliente
+de cada gRPC, visto do Gateway; as de dentro, o lado servidor.)
 
 == Passo 2 -- uma recusa de autenticação
+
+**Antes de rodar, preveja:** sem chave, o trace ainda visita o Limitador?
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -67,23 +78,27 @@ bash scripts/trace.sh id "$RID"
 
 [source,text]
 ----
-trace 8f7c9ac6636f15353b9ae9e1a2fbfb0f
-  +   0.00ms  wasm-shim  kuadrant_filter                          4.30ms  api-travels.apps...
-    +   0.04ms  wasm-shim  grpc                                     4.25ms  authpolicy
-      +   0.33ms  authorino  envoy.service.auth.v3.Authorization/     2.51ms  grpc=OK
-        +   0.49ms  authorino  Check                                    2.31ms
-      +   4.22ms  wasm-shim  send_reply                               0.06ms  status=401
+trace 9dffa16e2273da1a35f26d7d3a0dbd8e
+  +   0.00ms  wasm-shim  kuadrant_filter                          7.08ms  api-travels.apps...
+    +   0.04ms  wasm-shim  grpc                                     7.03ms  authpolicy
+      +   2.04ms  authorino.kuadrant-system authorino-authorino-authorization.ku     4.22ms
+        +   2.70ms  authorino  envoy.service.auth.v3.Authorization/     3.37ms  grpc=OK
+          +   2.88ms  authorino  Check                                    3.14ms
+      +   6.99ms  wasm-shim  send_reply                               0.08ms  status=401
 ----
 
 **O que isso diz:** o trace **para no Authorino**. Não há span do Limitador:
 a requisição que não se identificou nem chega a contar. O `send_reply` com
 `status=401` é o filtro respondendo por conta própria, antes de qualquer
-backend -- a estação do `401` da {p-negado}, agora com o tempo ao lado: 4 ms
+backend -- a estação do `401` da {p-negado}, agora com o tempo ao lado: 7 ms
 no total, e a aplicação nunca soube.
 
 == Passo 3 -- uma recusa de limite
 
 Quatro chamadas com a chave free: a quarta estoura o plano.
+
+**Antes de rodar, preveja:** recusar por limite sai mais barato que aceitar?
+O trace do `429` vai ser mais curto que o do `200`?
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -94,22 +109,67 @@ bash scripts/trace.sh id "$RID"
 
 [source,text]
 ----
-trace 110c0586b0a0ad928ca08c2989b1948
-  +   0.68ms  wasm-shim  kuadrant_filter                          6.63ms  api-travels.apps...
-    +   0.72ms  wasm-shim  grpc                                     5.54ms  authpolicy
-      +   0.00ms  authorino  envoy.service.auth.v3.Authorization/     4.15ms  grpc=OK
-        +   0.10ms  authorino  Check                                    3.95ms
-    +   6.26ms  wasm-shim  grpc                                     1.05ms  ratelimitpolicy
-      +   6.75ms  limitador  should_rate_limit                        0.09ms  limited=True
-      +   7.22ms  wasm-shim  send_reply                               0.08ms  status=429
+trace ea75d012fd74bec79e6f2d62f993a373
+  +   0.00ms  wasm-shim  kuadrant_filter                         10.38ms  api-travels.apps...
+    +   0.04ms  wasm-shim  grpc                                     8.68ms  authpolicy
+      +   0.66ms  authorino.kuadrant-system authorino-authorino-authorization.ku     7.53ms
+        +   1.08ms  authorino  envoy.service.auth.v3.Authorization/     6.83ms  grpc=OK
+          +   1.21ms  authorino  Check                                    6.65ms
+    +   8.71ms  wasm-shim  grpc                                     1.66ms  ratelimitpolicy
+      +   9.16ms  limitador.kuadrant-system limitador-limitador.kuadrant-system.     0.66ms
+        +   9.56ms  limitador  should_rate_limit                        0.08ms  limited=True
+      +  10.30ms  wasm-shim  send_reply                               0.07ms  status=429
 ----
 
 **O que isso diz:** a chave valeu (o Authorino disse quem é), o Limitador
 disse `limited=True`, e o filtro respondeu `429`. Repare no
-`should_rate_limit`: 0,09 ms, o mesmo de quando a chamada passa. **Recusar por
+`should_rate_limit`: 0,08 ms, o mesmo de quando a chamada passa. **Recusar por
 limite não sai mais barato que aceitar** -- a borda paga a autenticação e a
 contagem inteiras para dizer não. É um argumento de capacidade: uma rajada
 recusada custa à plataforma quase o mesmo que uma servida.
+
+== Desafio: a chamada que atravessa a aplicação inteira
+
+Os três traces acima são de `/travels`, que a aplicação responde sozinha. Faça
+uma chamada que provoca o fan-out -- `/travels/Rome` com o header `user`, como
+a parte {p-rastreavel} explica -- e leia o trace dela.
+
+**Antes de rodar, preveja:** o que cresce, o `kuadrant_filter` ou os dois
+`grpc`?
+
+[source,bash,role="execute",subs="attributes+"]
+----
+RID=$(curl -s -D - -o /dev/null -H 'Authorization: APIKEY {api_key_gold}' -H 'user: theonlyuser' "https://{api_host}/travels/Rome" | awk 'tolower($1)=="x-request-id:"{print $2}' | tr -d '\r')
+echo "x-request-id: $RID"
+bash scripts/trace.sh id "$RID"
+----
+
+[source,text]
+----
+trace 953e7c4d50bda0eddf2f155878e45a62
+  +   0.00ms  wasm-shim  kuadrant_filter                         36.90ms  api-travels.apps...
+    +   0.04ms  wasm-shim  grpc                                     7.20ms  authpolicy
+      +   1.94ms  authorino.kuadrant-system authorino-authorino-authorization.ku     4.88ms
+        +   2.54ms  authorino  envoy.service.auth.v3.Authorization/     4.10ms  grpc=OK
+          +   2.71ms  authorino  Check                                    3.88ms
+    +   7.24ms  wasm-shim  grpc                                     2.28ms  ratelimitpolicy
+      +   7.98ms  limitador.kuadrant-system limitador-limitador.kuadrant-system.     0.84ms
+        +   8.48ms  limitador  should_rate_limit                        0.10ms  limited=False
+----
+
+**O que isso diz:** o `kuadrant_filter` foi de 30 para 37 ms -- ele inclui a
+aplicação, e a aplicação agora chamou quatro vendedores e o `discounts`. Os
+dois `grpc` ficaram onde estavam, ~7 e ~2 ms. **O custo da plataforma não
+cresce com o que a aplicação faz atrás dela**: é o mesmo preço para uma
+resposta local e para um fan-out de seis serviços. O que acontece dentro
+desses 37 ms, salto por salto, é o trace do Service Mesh -- a parte
+{p-trace}.
+
+== Desfazer
+
+Nada a desfazer: a parte só faz chamadas e lê traces. As quatro chamadas do
+passo 3 consumiram cota do plano free; `bash scripts/demo.sh reset` a devolve
+se você for repetir a parte {p-planos} hoje.
 
 == A tela
 

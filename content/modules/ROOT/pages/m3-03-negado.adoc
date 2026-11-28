@@ -22,8 +22,11 @@ palavras desta parte, com os links oficiais. A parte funciona sem ele.
 
 == O método: apostar antes de rodar
 
-Esta parte **não é para assistir**. Cada estação descreve um sintoma e pára,
-esperando que você **aposte** em qual é a causa antes de ver a resposta.
+Esta parte **não é para assistir**. Cada estação é **um comando seu**, um
+`curl` ou um `oc` que você poderia rodar num chamado de verdade. Antes de
+cada um, leia o sintoma e **aposte** em qual é a causa; depois leia a saída
+perguntando não "o que aconteceu?", mas **"o que isto já me permite parar de
+investigar?"**.
 
 A aposta errada ensina mais que a saída certa lida em silêncio. Erre à
 vontade: nada aqui muda a configuração do ambiente.
@@ -89,76 +92,83 @@ ifdef::foco_rhcl[]
 ====
 **A estação 5 é do Service Mesh.** É o proxy ao lado de um serviço recusando
 a chamada de outro -- e ele está no seu cluster: os serviços do `travel-agency`
-rodam com sidecar, e o script percorre a estação como as outras cinco. As
+rodam com sidecar, e você percorre a estação como as outras cinco. As
 demais são da borda. A xref:papel-ossm.adoc[leitura sobre o papel do Service
 Mesh] diz o que mais ele faz, além dessa recusa.
 ====
 endif::[]
 
-== Terminal
+== Estação 1 -- a que parece a pior: sem resposta nenhuma
 
-ifndef::foco_rhcl[]
-[source,bash,role="execute"]
-----
-bash scripts/demo.sh negado
-----
-
-O script percorre as seis, na ordem. Leia cada uma perguntando não "o que
-aconteceu?", mas **"o que isto já me permite parar de investigar?"**.
-
-Para rever uma sozinha:
+**Aposte:** um cliente diz "sua API está fora do ar". O que você vai ver?
 
 [source,bash,role="execute"]
 ----
-bash scripts/negado.sh 3
+curl -s -m 15 -o /dev/null -w 'HTTP=%{http_code} exit=%{exitcode}\n' https://api-que-nao-existe.exemplo.invalid/travels
 ----
-endif::[]
-ifdef::foco_rhcl[]
-São seis estações, **uma por comando**. Antes de rodar cada uma, leia o
-título da seção e aposte na causa. Depois leia a saída perguntando não "o que
-aconteceu?", mas **"o que isto já me permite parar de investigar?"**.
 
-=== A estação que parece a pior: sem resposta nenhuma
-
-[source,bash,role="execute"]
+[source,text]
 ----
-bash scripts/negado.sh 1
+HTTP=000 exit=6
 ----
 
 Não há código HTTP: o `curl` sai com `exit=6`, que é "não consegui traduzir o
 nome". A chamada nunca saiu da máquina de quem chamou. **Descarte tudo do lado
-do servidor** -- Gateway, policies, aplicação -- e olhe o nome.
-endif::[]
+do servidor** -- Gateway, policies, aplicação -- e olhe o nome. Nenhum
+contador se move do lado de cá: a **ausência** de registro é, ela própria, a
+evidência.
 
-=== A estação que mais engana: o `503`
+== Estação 2 -- a que mais engana: o `503`
 
-ifdef::foco_rhcl[]
-[source,bash,role="execute"]
+**Aposte:** agora o nome resolve -- e a resposta é `503`. A aplicação caiu?
+
+[source,bash,role="execute",subs="attributes+"]
 ----
-bash scripts/negado.sh 2
+curl -s -m 20 -o /dev/null -w 'HTTP=%{http_code}\n' https://nao-existe-rota.{cluster_domain}/
 ----
 
-endif::[]
+[source,text]
+----
+HTTP=503
+----
 
-Um `503` normalmente significa "a aplicação está fora do ar". Na estação 2
-ele significa outra coisa: **esse endereço nunca foi publicado**.
+Um `503` normalmente significa "a aplicação está fora do ar". Aqui ele
+significa outra coisa: **esse endereço nunca foi publicado**.
 
-Acontece porque o cluster tem DNS curinga -- qualquer nome terminado no
-domínio dele é traduzido para o mesmo endereço, que é a porta de entrada do
-OpenShift. Ela recebe a chamada, procura quem publicou aquele nome, não
+Acontece porque o cluster tem DNS curinga -- qualquer nome terminado em
+`{cluster_domain}` é traduzido para o mesmo endereço, que é a porta de entrada
+do OpenShift. Ela recebe a chamada, procura quem publicou aquele nome, não
 encontra ninguém, e responde `503`. A chamada nem chegou perto da API.
+Descarte, de novo, tudo que vem depois: o que falta é publicação -- ou um erro
+de digitação no endereço.
 
 https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503[O que o 503 significa no padrão HTTP^]
 
-=== A estação mais útil: dois `401` de causas opostas
+== Estação 3 -- a mais útil: dois `401` de causas opostas
 
-ifdef::foco_rhcl[]
-[source,bash,role="execute"]
+**Aposte:** dois clientes levam `401` no **mesmo** endereço. Mesma causa?
+
+[source,bash,role="execute",subs="attributes+"]
 ----
-bash scripts/negado.sh 3
+echo '--- sem chave nenhuma:'
+curl -s -D - -o /dev/null https://{api_host}/travels | grep -iE '^(HTTP/|www-authenticate|x-ext-auth-reason)'
+echo '--- com uma chave que nao vale:'
+curl -s -D - -o /dev/null -H 'Authorization: APIKEY chave-errada' https://{api_host}/travels | grep -iE '^(HTTP/|www-authenticate|x-ext-auth-reason)'
 ----
 
-endif::[]
+[source,text]
+----
+--- sem chave nenhuma:
+HTTP/2 401
+www-authenticate: APIKEY realm="api-key-authn"
+www-authenticate: APIKEY realm="api-key-catalogo"
+x-ext-auth-reason: {"api-key-authn":"credential not found","api-key-catalogo":"credential not found"}
+--- com uma chave que nao vale:
+HTTP/2 401
+www-authenticate: APIKEY realm="api-key-authn"
+www-authenticate: APIKEY realm="api-key-catalogo"
+x-ext-auth-reason: {"api-key-authn":"the API Key provided is invalid","api-key-catalogo":"the API Key provided is invalid"}
+----
 
 [cols="1,1",options="header"]
 |===
@@ -171,12 +181,14 @@ endif::[]
 | mandou, e ela **não vale** -- revogada, trocada, ou com erro de digitação
 |===
 
-Mesmo código, investigações completamente diferentes. E há um detalhe que
+Mesmo código, investigações completamente diferentes -- e quem as separa é um
+cabeçalho de resposta, não o corpo (que vem vazio). E há um detalhe que
 poucos usam: cada cabeçalho `www-authenticate` traz um `realm`, que é o
-**nome da regra** de identidade que recusou -- na travel-agency,
-`api-key-authn`; uma policy com mais de uma regra manda um por regra. Você
-descobre em qual regra o cliente caiu
-sem abrir um arquivo de configuração e sem ter acesso ao cluster.
+**nome da regra** de identidade que recusou. A `AuthPolicy` da travel-agency
+tem duas regras de chave (`api-key-authn`, a dos parceiros, e
+`api-key-catalogo`, a das chaves do catálogo), e por isso vêm dois `realm` e
+dois motivos. Você descobre em qual regra o cliente caiu sem abrir um arquivo
+de configuração e sem ter acesso ao cluster.
 
 https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/401[O que o 401 significa no padrão HTTP^]
 
@@ -199,54 +211,94 @@ Cinco etapas confirmadas por um cabeçalho. É por isso que a primeira coisa a
 pedir ao cliente é *"me mande os cabeçalhos da resposta"*, e não o log dele.
 
 Um detalhe que costuma surpreender: um **caminho inexistente também responde
-`401`**, e não `404`. A `HTTPRoute` casa `PathPrefix: /`, então a `AuthPolicy`
-decide antes de a aplicação entrar
-na conversa -- ela nunca chega a ser acordada para dizer "não tenho essa
-página". Isso é deliberado: uma API fechada não deve revelar quais caminhos
-existem para quem ainda não se identificou.
+`401`**, e não `404`. Confira:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+curl -s -o /dev/null -w 'HTTP=%{http_code}\n' https://{api_host}/nao-existe
+----
+
+[source,text]
+----
+HTTP=401
+----
+
+A `HTTPRoute` casa `PathPrefix: /`, então a `AuthPolicy` decide antes de a
+aplicação entrar na conversa -- ela nunca chega a ser acordada para dizer
+"não tenho essa página". Isso é deliberado: uma API fechada não deve revelar
+quais caminhos existem para quem ainda não se identificou.
 ====
 
-=== A estação muda: o `429`
+== Estação 4 -- a muda: o `429`
 
-ifdef::foco_rhcl[]
-[source,bash,role="execute"]
+**Aposte:** o cliente jura que a chave está certa -- e às vezes funciona
+mesmo. Seis chamadas seguidas com a chave do plano gratuito, e depois os
+cabeçalhos de uma sétima. O que vem junto com o `429`?
+
+[source,bash,role="execute",subs="attributes+"]
 ----
-bash scripts/negado.sh 4
+for i in 1 2 3 4 5 6; do curl -s -o /dev/null -w '%{http_code} ' -H 'Authorization: APIKEY {api_key_free}' https://{api_host}/travels; done; echo
+curl -s -D - -o /dev/null -H 'Authorization: APIKEY {api_key_free}' https://{api_host}/travels | tr -d '\r'
 ----
 
-A estação consome um pouco da cota do plano gratuito. Para repetir a parte dos
-planos hoje, `bash scripts/demo.sh reset` devolve as cotas.
-
-endif::[]
+[source,text]
+----
+200 200 200 429 429 429
+HTTP/2 429
+x-request-id: 41c114aa-2289-928c-bb80-b4ebd5c1c570
+content-length: 18
+content-type: text/plain
+date: Sat, 28 Nov 2026 15:15:29 GMT
+server: istio-envoy
+----
 
 Quando a cota do plano estoura, a resposta é `429` -- e **só isso**. Sem
 `retry-after`, sem `x-ratelimit-*`. O cliente não descobre qual é o limite,
 quanto já usou, nem quando pode tentar de novo.
 
-Medimos: **não há configuração para ligar esses cabeçalhos** nesta versão.
-É uma limitação real, e é melhor você saber disso agora do que procurar o
-botão por uma tarde.
+**Não há configuração para ligar esses cabeçalhos** nesta versão. É uma
+limitação real, e é melhor você saber disso agora do que procurar o botão por
+uma tarde.
 
 O que o `429` **prova** é valioso mesmo assim: a credencial é válida e o
 plano dela foi identificado. A recusa é sobre **quanto**, não sobre **quem**.
+De fora não dá para diagnosticar; de dentro, sim -- a métrica separa as
+chamadas servidas das recusadas por cliente.
+
+A estação consome um pouco da cota do plano gratuito. Para repetir a parte
+{p-planos} hoje, `bash scripts/demo.sh reset` devolve as cotas.
 
 https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429[O que o 429 significa no padrão HTTP^]
 
-=== A estação invisível de fora: um serviço recusando outro
-
-ifdef::foco_rhcl[]
-[source,bash,role="execute"]
-----
-bash scripts/negado.sh 5
-----
-
-A mesma chamada sai de dois serviços diferentes, e só um deles é atendido.
-
-endif::[]
+== Estação 5 -- a invisível de fora: um serviço recusando outro
 
 As estações 1 a 4 acontecem **antes** de a chamada entrar. A 5 acontece
 depois: a chamada externa responde `200`, e mesmo assim parte da tela fica
 vazia -- porque, lá dentro, um serviço tentou chamar outro e foi recusado.
+
+**Aposte:** a mesma chamada ao `discounts`, de dentro do `travels` e de dentro
+do `cars`. Mesma resposta?
+
+[source,bash,role="execute"]
+----
+P=$(oc get pod -n travel-agency -l app=travels -o name | head -1)
+echo '--- de dentro do travels:'
+oc exec -n travel-agency $P -c travels -- curl -s -m 6 -w '\nHTTP=%{http_code}\n' http://discounts:8000/
+P2=$(oc get pod -n travel-agency -l app=cars -o name | head -1)
+echo '--- a MESMA chamada, de dentro do cars:'
+oc exec -n travel-agency $P2 -c cars -- curl -s -m 6 -w '\nHTTP=%{http_code}\n' http://discounts:8000/
+----
+
+[source,text]
+----
+--- de dentro do travels:
+RBAC: access denied
+HTTP=403
+--- a MESMA chamada, de dentro do cars:
+404 page not found
+
+HTTP=404
+----
 
 ifndef::foco_rhcl[]
 Quem recusa não é a aplicação nem o Gateway: é o **sidecar** do serviço de
@@ -260,47 +312,44 @@ identidade mTLS de quem chamou.
 endif::[]
 A frase `RBAC: access denied` no corpo é a assinatura dessa recusa.
 
-A parte mostra duas chamadas ao mesmo destino, de origens diferentes: uma
-recebe `403`, a outra `404`. E aqui **o `404` é boa notícia** -- só quem foi
-atendido pode responder "não tenho essa página". Quem é recusado nunca chega
-a existir para o serviço do outro lado.
+E aqui **o `404` é boa notícia** -- só quem foi atendido pode responder "não
+tenho essa página". Quem é recusado nunca chega a existir para o serviço do
+outro lado. Um `403` sem `x-ext-auth-reason` não veio do Gateway: veio de
+dentro. Descarte toda a entrada.
 
 https://istio.io/latest/docs/concepts/security/[Como a identidade entre serviços funciona^]
 
-=== A estação que custa mais tempo: a regra que não valia
+== Estação 6 -- a que custa mais tempo: a regra que não valia
 
-ifdef::foco_rhcl[]
+**Aposte:** você abre a configuração, ela está correta -- e não é obedecida.
+O que o status do objeto vai dizer?
+
 [source,bash,role="execute"]
 ----
-bash scripts/negado.sh 6
+oc get authpolicy prod-web-deny-all -n ingress-gateway -o jsonpath='{range .status.conditions[*]}{.type}={.status}  {.message}{"\n"}{end}'
 ----
-
-endif::[]
-
-Esta não tem sintoma na resposta. O comportamento simplesmente **contradiz a
-configuração que você está lendo**.
-
-O status da regra mostra duas linhas que parecem se contradizer:
 
 [source,text]
 ----
-Accepted=True    AuthPolicy has been accepted
-Enforced=False   AuthPolicy is overridden by [travel-agency/travel-agency-authpolicy]
+Accepted=True  AuthPolicy has been accepted
+Enforced=False  AuthPolicy is overridden by [ingress-gateway/pega-tudo-421 travel-agency/travel-agency-authpolicy]
 ----
 
-Traduzindo: a regra **está escrita corretamente** e foi aceita -- e **não
-está valendo**, porque outra, mais específica, a substitui. O próprio status
-diz o nome de quem a substituiu.
+Esta não tem sintoma na resposta. O comportamento simplesmente **contradiz a
+configuração que você está lendo**. As duas linhas parecem se contradizer, e
+não se contradizem: a regra **está escrita corretamente** e foi aceita -- e
+**não está valendo**, porque outra, mais específica, a substitui. O próprio
+status diz o nome de quem a substituiu.
 
-Se a lista trouxer também `ingress-gateway/pega-tudo-421`, é uma rota da
-plataforma: ela responde `421` aos nomes que chegam ao Gateway sem serem da
-API -- o navegador reaproveita a conexão de um endereço para outro -- e, como
-toda rota do `prod-web`, tem `AuthPolicy` própria. Por isso ela também sobrepõe
-o nega-tudo.
+A `ingress-gateway/pega-tudo-421` é uma rota da plataforma: ela responde `421`
+aos nomes que chegam ao Gateway sem serem da API -- o navegador reaproveita a
+conexão de um endereço para outro -- e, como toda rota do `prod-web`, tem
+`AuthPolicy` própria. Por isso ela também sobrepõe o nega-tudo.
 
 É o mesmo princípio de qualquer sistema de permissões: a regra específica
 vence a regra ampla. O que engana é que o arquivo que você abre está certo;
-ele só não é o que decide.
+ele só não é o que decide. Esta é a **primeira** a confirmar quando o
+comportamento contradiz a configuração.
 
 https://gateway-api.sigs.k8s.io/concepts/security-model/[Como a delegação de regras funciona no Gateway API^]
 
@@ -334,6 +383,15 @@ As duas perguntas que resolvem a maioria dos chamados:
 . **"a regra que você leu está valendo?"** -- separa a estação 6, que contradiz
   a configuração e por isso engana mais.
 
+[NOTE]
+====
+**Se preferir ver o ato inteiro de uma vez:** `bash scripts/demo.sh negado`
+percorre as seis estações com os mesmos comandos acima, pedindo a aposta
+antes de cada uma; `bash scripts/negado.sh 3` repete uma só. O que você fez
+acima é o mesmo, com os `curl` nas suas mãos -- que é como eles chegam num
+chamado.
+====
+
 == O que esta plataforma ainda não responde
 
 Um workshop honesto também diz onde a ferramenta não chega. Tudo abaixo vale
@@ -357,4 +415,3 @@ pedaço do caminho, e os dois cabeçalhos certos eliminam mais da metade dele.
 E há uma simetria que vale notar: é a **mesma evidência** que a parte {p-auditoria} usa
 para auditar. A auditoria parte da mudança e pergunta o efeito; o diagnóstico
 parte do efeito e pergunta a mudança.
-

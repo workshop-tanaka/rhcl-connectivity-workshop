@@ -1,8 +1,8 @@
 include::partial$numeros.adoc[]
-= 2.3 Circuit breaker: dois `503`, e como distingui-los
+= 2.3 Circuit breaker: o `503` que não veio do serviço
 :navtitle: 2.3 Circuit breaker
 
-**Para quem:** Operação/SRE -- response flags do Envoy, ejeção de instância, e o que fault injection não prova. · **5 min** · **muda estado** · depois da parte {p-leste}
+**Para quem:** Operação/SRE -- response flags do Envoy, as duas metades do circuit breaker, e o que fault injection não prova. · **8 min** · **muda estado** (e devolve) · depois da parte {p-leste}
 
 [NOTE.antes]
 ====
@@ -13,7 +13,10 @@ include::partial$numeros.adoc[]
 
 O Service Mesh tem duas respostas para "e quando o serviço do outro lado
 começa a falhar?", e as duas devolvem `503`. O que as distingue é o
-`response_flag` do Envoy: `UO` (fila cheia) e `UH` (instância **ejetada**).
+`response_flag` do Envoy: `UO` (a fila de quem chama recusou) e `UH` (a
+instância do outro lado foi **ejetada**). Nesta parte você vai provocar o
+primeiro, ler o flag no proxy e descobrir por que o segundo não aparece com
+pods sãos.
 
 include::partial$diagrama.adoc[]
 
@@ -26,53 +29,102 @@ flowchart LR
   SC -->|"passou"| D["discounts"]
 ....
 
-Mesmo código, duas decisões de plataforma opostas. O que as separa é o
-`response_flag` do Envoy.
+Mesmo código de erro, duas decisões de plataforma opostas. O que as separa é
+o `response_flag` do Envoy.
 
-== Terminal
+== O que você vai ver
+
+Vinte chamadas que passam, uma `DestinationRule` com limites absurdos, e a
+mesma carga em paralelo voltando `503` -- com o flag que diz **qual** das duas
+defesas recusou. Os arquivos estão em `passos/resiliencia/`.
 
 [source,bash,role="execute"]
 ----
-bash scripts/demo.sh resiliencia
+ls passos/resiliencia/
 ----
 
-Cinco movimentos:
-
-. **Antes** -- vinte chamadas ao `discounts` a partir do pod do `cars`, em
-  sequência: todas `200`.
-. **O circuit breaker entra** -- o script aplica uma `DestinationRule` com
-  `connectionPool` de uma conexão e uma pendente, e `outlierDetection` que
-  ejeta um pod ao primeiro `5xx`.
-. **Carga concorrente** -- as mesmas chamadas, agora quarenta em paralelo.
-  Aparecem os `503`. É a concorrência que abre o circuit breaker, não o
-  volume.
-. **A tabela de flags** -- o script espera cerca de 30 s pela coleta e
-  consulta a métrica `istio_requests_total` do `discounts`, agrupada por código
-  e por `response_flags`.
-. **A parte honesta** -- o `timeout` e o `retries` do `VirtualService`, e por
-  que fault injection não os prova.
-
-A reversão é automática, no fim e com Ctrl-C; a ejeção do pod expira sozinha
-em 30 s.
-
-IMPORTANT: Os limites do manifesto são **absurdos de propósito** -- uma
+IMPORTANT: Os limites do arquivo são **absurdos de propósito** -- uma
 conexão, uma pendente. É o que faz o circuit breaker abrir no tempo de um
 exercício; nenhum ambiente real roda assim.
 
-== Evidência
+== Passo 0 -- antes: o `discounts` atende
 
-A tabela que o script imprime, no quarto movimento:
+A carga sai de **dentro** do pod do `cars`, que a `AuthorizationPolicy` da
+parte {p-leste} autoriza (do `travels` viria `403`, que é outra história).
+Vinte chamadas em sequência:
+
+[source,bash,role="execute"]
+----
+P=$(oc get pod -n travel-agency -l app=cars -o name | head -1)
+oc exec -n travel-agency $P -c cars -- sh -c 'for i in $(seq 20); do curl -s -o /dev/null -w "%{http_code} " http://discounts.travel-agency:8000/discounts/cars; done; echo'
+----
 
 [source,text]
 ----
-CODIGO FLAG    QUANTAS   O QUE E
-200    -          ...   resposta normal
-503    UH         ...   no healthy upstream -> outlierDetection EJETOU o pod
-503    UO         ...   upstream overflow  -> connectionPool recusou por fila
+200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200
 ----
 
-Quem só olha o código vê "503 e deu ruim". Quem olha o flag sabe se foi fila
-cheia ou instância ejetada -- e são decisões de plataforma opostas.
+== Passo 1 -- o circuit breaker entra
+
+O arquivo é a `DestinationRule` `discounts` de sempre, com um `trafficPolicy`
+a mais: `connectionPool` de uma conexão e uma pendente, e `outlierDetection`
+que ejeta um pod ao primeiro `5xx` que ele devolver.
+
+**Antes de rodar, preveja:** depois do arquivo, as mesmas vinte chamadas em
+sequência passam? E quarenta **ao mesmo tempo**?
+
+[source,bash,role="execute"]
+----
+cat passos/resiliencia/01-circuit-breaker.yaml
+oc apply -f passos/resiliencia/01-circuit-breaker.yaml
+sleep 12
+oc exec -n travel-agency $P -c cars -- sh -c 'for i in $(seq 40); do (curl -s -o /dev/null -w "%{http_code} " http://discounts.travel-agency:8000/discounts/cars &); done; sleep 6; echo'
+----
+
+[source,text]
+----
+destinationrule.networking.istio.io/discounts configured
+503 503 503 503 503 503 503 503 200 503 503 503 503 200 503 503 200 503 503 503 200 503 503 200 503 503 503 503 200 503 503 503 200 200 503 503 503 503 200 200
+----
+
+**O que isso diz:** é a **concorrência** que abre o circuit breaker, não o
+volume. As vinte em sequência passariam de novo (uma conexão basta para uma
+chamada por vez); quarenta ao mesmo tempo disputam uma conexão e uma vaga na
+fila, e o resto é recusado -- pelo proxy do `cars`, antes de sair do pod. O
+`discounts` nunca viu essas chamadas.
+
+== Observe: o flag no proxy de quem chamou
+
+O código não diz qual das duas defesas recusou. O flag diz, e ele está no
+contador do proxy do `cars`, sem esperar coleta:
+
+[source,bash,role="execute"]
+----
+oc exec -n travel-agency $P -c istio-proxy -- pilot-agent request GET stats/prometheus 2>/dev/null \
+  | grep '^istio_requests_total' | grep 'destination_service_name="discounts"' \
+  | sed -E 's/.*response_code="([0-9]+)".*response_flags="([^"]*)".*} ([0-9]+).*/\1 \2 \3/' \
+  | awk '{a[$1" "$2]+=$3} END{for (k in a) print k, a[k]}' | sort
+----
+
+[source,text]
+----
+200 - 30
+503 UO 30
+----
+
+Três colunas: código, flag, quantas. Os `503` são todos `UO` -- *upstream
+overflow*: o `connectionPool` recusou por fila. E repare no que **não**
+apareceu: nenhum `UH`.
+
+**Por que não há `UH`:** a ejeção (`outlierDetection`) conta erros que o
+**destino** devolve -- um pod respondendo `5xx`, uma conexão que falha. Os
+`503 UO` são decisão local do proxy de quem chama; o pod do `discounts` não
+falhou nenhuma vez, e não há o que ejetar. Com os pods sãos, a fila recusa
+antes, e a segunda defesa fica armada sem disparar. O `UH` -- *no healthy
+upstream* -- é o que você veria quando uma instância do `discounts` começasse
+a devolver erro de verdade: o proxy a tira de circulação por 30 s
+(`baseEjectionTime`) e, com `maxEjectionPercent: 100` e as duas ejetadas, não
+sobra para quem mandar.
 
 https://istio.io/latest/docs/tasks/traffic-management/circuit-breaking/[Circuit breaking, na documentação do Istio^]
 · https://istio.io/latest/docs/reference/config/networking/destination-rule/[a referência de `DestinationRule`^]
@@ -83,42 +135,104 @@ No Kiali,
 {kiali_url}/console/graph/namespaces?namespaces=travel-agency&duration=300[Traffic Graph: travel-agency^],
 a aresta `cars → discounts` fica vermelha enquanto os `503` entram na janela.
 Clique nela: o painel lateral traz a taxa de erro e os códigos de resposta
-do salto. A fonte é a mesma que o quarto movimento consulta no terminal, a
-métrica `istio_requests_total` -- o grafo é ela desenhada.
+do salto. A fonte é a mesma que você acabou de ler no terminal, a métrica
+`istio_requests_total` -- o grafo é ela desenhada, depois da coleta.
 
 include::partial$entrar-kiali.adoc[]
 
-== Configuração
+== Desafio: só a segunda metade
 
-`platform-reference/mesh/destinationrule-discounts-circuitbreaker.yaml` --
-fora do kustomization de propósito, para não entrar sem alguém pedir. Está no
-terminal, em `/home/lab-user/rhcl-connectivity-demo`; a `DestinationRule` que
-ele sobrepõe é a `discounts`, e ela deve estar de volta ao normal quando o
-script termina -- sem `trafficPolicy`:
+Tire o `connectionPool` e deixe só o `outlierDetection`. O arquivo
+`02-desafio-so-ejecao.yaml` é isso.
+
+**Antes de rodar, preveja:** a mesma rajada de quarenta -- quantos `503`?
 
 [source,bash,role="execute"]
 ----
-oc get destinationrule discounts -n travel-agency -o yaml
+oc apply -f passos/resiliencia/02-desafio-so-ejecao.yaml
+sleep 12
+oc exec -n travel-agency $P -c istio-proxy -- pilot-agent request POST reset_counters >/dev/null 2>&1
+oc exec -n travel-agency $P -c cars -- sh -c 'for i in $(seq 40); do (curl -s -o /dev/null -w "%{http_code} " http://discounts.travel-agency:8000/discounts/cars &); done; sleep 6; echo'
+oc exec -n travel-agency $P -c istio-proxy -- pilot-agent request GET stats/prometheus 2>/dev/null \
+  | grep '^istio_requests_total' | grep 'destination_service_name="discounts"' \
+  | sed -E 's/.*response_code="([0-9]+)".*response_flags="([^"]*)".*} ([0-9]+).*/\1 \2 \3/' \
+  | awk '{a[$1" "$2]+=$3} END{for (k in a) print k, a[k]}' | sort
 ----
 
-Se o `trafficPolicy` ainda estiver lá, o script foi interrompido fora do
-caminho que ele cobre; `bash scripts/demo.sh mesh_base` resolve.
+[source,text]
+----
+destinationrule.networking.istio.io/discounts configured
+200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200
+200 - 40
+503 UO 0
+----
+
+Quarenta de quarenta. Sem a fila curta ninguém produz `503`, e sem `5xx` a
+ejeção não tem o que contar. É a prova de que os `503` do passo 1 eram
+decisão do proxy de quem chama, não falha do `discounts`: a **fila** protege
+de um chamador que exagera; a **ejeção** protege de um destino que falha. São
+defesas para problemas diferentes, com o mesmo código de erro.
+
+(O `reset_counters` zera os contadores do proxy do `cars` para a leitura sair
+limpa; o Prometheus trata o reinício de um contador como parte da vida dele.)
+
+== Desfazer
+
+A `DestinationRule` volta ao que `base/mesh/` declara -- sem `trafficPolicy`:
+
+[source,bash,role="execute"]
+----
+oc apply -f base/mesh/destinationrule-discounts.yaml
+oc get destinationrule discounts -n travel-agency -o jsonpath='{.spec.trafficPolicy}{"\n"}'
+----
+
+[source,text]
+----
+destinationrule.networking.istio.io/discounts configured
+
+----
+
+A linha vazia é a confirmação: não há mais `trafficPolicy`.
+
+[NOTE]
+====
+**Se preferir ver o ato inteiro de uma vez:** `bash scripts/demo.sh resiliencia`
+faz os cinco movimentos -- as vinte em sequência, a `DestinationRule`, as
+quarenta em paralelo, a tabela de flags lida do Prometheus depois de ~30 s de
+coleta, e a parte honesta abaixo -- e reverte a `DestinationRule` no fim,
+também com Ctrl-C. É o roteiro de apresentação; o que você fez acima é o
+mesmo, lendo o flag direto do proxy.
+====
 
 == A parte honesta
 
 Timeout e retry estão configurados no `VirtualService` e são legítimos de
-produção. Mas **não se demonstram com fault injection**:
-`delay 5s` com `timeout 3s` devolve `200` em 5,03 s; `abort 503 em 50%`
-falha ~55 % mesmo com retry. O delay acontece antes da chamada upstream; o
-abort é um *local reply* que o retry não vê.
+produção:
+
+[source,bash,role="execute"]
+----
+oc get virtualservice discounts -n travel-agency -o jsonpath='{.spec.http[0].timeout}{"  retries="}{.spec.http[0].retries.attempts}{"\n"}'
+----
+
+[source,text]
+----
+3s  retries=2
+----
+
+Mas **não se demonstram com fault injection**: `delay 5s` com `timeout 3s`
+devolve `200` em 5,03 s; `abort 503 em 50%` falha ~55 % mesmo com retry. O
+delay acontece antes da chamada upstream; o abort é um *local reply* que o
+retry não vê -- pelo mesmo motivo que o `UO` desta parte não conta para a
+ejeção: nenhum dos dois é o destino falhando.
 
 == O que isso prova
 
 Fault injection **provoca** o cenário; ela não **prova** o retry. Muito
 tutorial encadeia as duas coisas como se compusessem, e o que parece uma
-demonstração vira uma promessa que o ambiente não cumpre. Os dois mecanismos
-que você viu -- `UO` e `UH` -- esses sim são visíveis, e são decisões de
-plataforma opostas com o mesmo código de erro.
+demonstração vira uma promessa que o ambiente não cumpre. O que você viu --
+`UO` com a fila curta, nada com a fila normal -- é visível no proxy de quem
+chamou, com o flag que separa "recusei por fila" de "ejetei o destino":
+decisões de plataforma opostas, com o mesmo código de erro.
 
 == Falta um salto
 

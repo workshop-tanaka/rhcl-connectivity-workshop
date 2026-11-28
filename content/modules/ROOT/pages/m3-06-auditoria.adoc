@@ -3,7 +3,7 @@ include::partial$numeros.adoc[]
 :navtitle: {p-auditoria} Quatro perguntas, quatro fontes
 :page-trilhas: Avançado · Operações
 
-**Para quem:** Segurança, Compliance e Operação -- e a quem vai responder a auditoria de verdade. · **10 min** · **opcional**
+**Para quem:** Segurança, Compliance e Operação -- e a quem vai responder a auditoria de verdade. · **12 min** · **opcional**
 
 include::partial$trilha.adoc[]
 
@@ -12,7 +12,7 @@ include::partial$trilha.adoc[]
 **Antes: as partes {p-papeis} e {p-planos}.** A {p-papeis} deixa o `Forbidden` que você levou como
 `app-dev`; a {p-planos} deixa as chamadas contadas por plano.
 Sem elas as fontes respondem "não há rastro" -- o que é verdade, mas não
-ensina nada.
+ensina nada. Se faltou alguma, o passo 1 gera o rastro de novo.
 ====
 
 Auditoria costuma ser demonstrada com um exemplo inventado. Aqui as quatro
@@ -33,15 +33,11 @@ flowchart TB
   P --> D["<b>metricas do RHCL</b><br/>quem EXERCEU o acesso<br/><i>nao diz se era legitimo</i>"]
 ....
 
-== Terminal
+== O que você vai ver
 
-[source,bash,role="execute"]
-----
-bash scripts/demo.sh auditoria
-----
-
-Quatro blocos, um por fonte. Vale ler a saída pensando em qual pergunta cada
-uma **não** consegue responder:
+Quatro comandos, um por fonte, cada um respondendo a uma pergunta e calando
+sobre a seguinte. Vale ler cada saída pensando em qual pergunta aquela fonte
+**não** consegue responder:
 
 [cols="1,2,2",options="header"]
 |===
@@ -64,20 +60,14 @@ uma **não** consegue responder:
 | se o acesso era legítimo
 |===
 
-Para rodar uma de cada vez:
+== Fonte 1 -- o audit log: quem tentou, e o cluster recusou
 
-[source,bash,role="execute"]
-----
-bash scripts/auditoria.sh negadas
-----
+Primeiro, deixe um rastro que você sabe que vai virar registro. É o mesmo
+movimento da parte {p-papeis}: tentar, como `app-dev`, alterar o teto do
+Gateway.
 
-As outras três são `config`, `argo` e `consumo`.
-
-== Exercício: encontre-se no log
-
-O audit log **rotaciona**. Se o bloco 1 disser que não há recusa na janela
-atual, gere uma agora -- é o mesmo movimento da parte {p-papeis}, e desta vez você sabe
-que vai virar registro:
+**Antes de rodar, preveja:** o `app-dev` é dono da rota dele. O que o cluster
+responde a um `patch` no `prod-web-deny-all`?
 
 [source,bash,role="execute"]
 ----
@@ -85,29 +75,53 @@ oc patch authpolicy prod-web-deny-all -n ingress-gateway --as=app-dev \
    --type=merge -p '{"metadata":{"annotations":{"auditoria":"1"}}}'
 ----
 
-A resposta é `Forbidden`: o `app-dev` é dono da rota dele, não do teto do
-gateway. Agora procure a tentativa:
+[source,text]
+----
+Error from server (Forbidden): authpolicies.kuadrant.io "prod-web-deny-all" is forbidden: User "app-dev" cannot get resource "authpolicies" in API group "kuadrant.io" in the namespace "ingress-gateway"
+----
 
+Agora procure a tentativa. O audit log fica nos nós de control-plane, um
+arquivo por nó, em JSON; o comando lê os três, filtra as recusas do `app-dev`
+e imprime a última de forma legível:
 
 [source,bash,role="execute"]
 ----
-bash scripts/auditoria.sh negadas
+oc adm node-logs --role=master --path=kube-apiserver/audit.log \
+  | grep -F 'decision":"forbid' | grep -F '"app-dev"' | tail -1 | sed 's/^[^{]*//' \
+  | python3 -c 'import sys, json
+e = json.loads(sys.stdin.read())
+print("quem:    ", e["impersonatedUser"]["username"], "(pela sessao de", e["user"]["username"] + ")")
+print("verbo:   ", e["verb"], e["objectRef"]["resource"] + "/" + e["objectRef"]["name"], "em", e["objectRef"]["namespace"])
+print("decisao: ", e["annotations"]["authorization.k8s.io/decision"])
+print("quando:  ", e["requestReceivedTimestamp"])'
 ----
 
-Seu `app-dev` aparece na tabela, com o verbo e o recurso que tentou. **A
-recusa foi registrada com nome** -- e é isso que separa "o cluster negou" de
-"o cluster negou e alguém consegue provar".
+[source,text]
+----
+quem:     app-dev (pela sessao de admin)
+verbo:    get authpolicies/prod-web-deny-all em ingress-gateway
+decisao:  forbid
+quando:   2026-11-28T15:15:37.247618Z
+----
 
-Repare no verbo: a tabela mostra `get`, não `patch`. O `oc patch` lê o objeto
-antes de alterá-lo, e o `app-dev` foi barrado já na leitura -- a alteração
-nunca chegou a ser pedida. O audit log registra o que **de fato** trafegou,
-não a intenção de quem digitou.
+**O que isso diz:** a recusa foi registrada **com nome** -- e é isso que
+separa "o cluster negou" de "o cluster negou e alguém consegue provar". Dois
+detalhes:
+
+* **O verbo é `get`, não `patch`.** O `oc patch` lê o objeto antes de
+  alterá-lo, e o `app-dev` foi barrado já na leitura -- a alteração nunca
+  chegou a ser pedida. O audit log registra o que **de fato** trafegou, não a
+  intenção de quem digitou.
+* **"Pela sessão de `admin`."** O `--as` é impersonação: o log guarda os dois
+  nomes, quem pediu e em nome de quem. Numa auditoria real, é o `app-dev` que
+  interessa; o segundo nome diz que foi uma impersonação, e não um login dele.
 
 [NOTE]
 ====
 A chave do evento é `authorization.k8s.io/decision`, e o valor da recusa é
 `forbid`. Procurar só por `decision` não acha nada: há outros campos com esse
-nome no mesmo JSON.
+nome no mesmo JSON. E o `sed` tira o nome do nó que o `oc adm node-logs`
+põe na frente de cada linha quando lê mais de um.
 ====
 
 .Mais detalhes: por que o audit log não basta sozinho
@@ -118,12 +132,13 @@ responde só metade da pergunta de auditoria. Três limites que aparecem na
 primeira auditoria de verdade:
 
 **Ele rotaciona.** É um arquivo por nó de control-plane, com tamanho máximo.
-Num cluster movimentado, a janela pode ser de horas. Auditoria que precisa de
+Num cluster movimentado, a janela pode ser de horas -- se o comando acima não
+achar nada, repita o `oc patch` e procure de novo. Auditoria que precisa de
 retenção manda os eventos para fora -- e isso é configuração de cluster, não
 do RHCL.
 
 **Ele registra a intenção, não o motivo.** Sabe que `app-dev` tentou alterar
-a policy às 14h03 e foi recusado. Não sabe se foi engano, teste ou tentativa
+a policy às 15h15 e foi recusado. Não sabe se foi engano, teste ou tentativa
 deliberada. O motivo só existe onde houve conversa: o commit, o merge request,
 o chamado.
 
@@ -131,6 +146,135 @@ o chamado.
 apiserver e não aparece aqui -- ela está na métrica e no trace. Por isso a
 quarta fonte existe.
 ====
+
+== Fonte 2 -- `managedFields`: quem escreveu cada campo
+
+O próprio objeto guarda quem tocou em cada campo, e quando. A `PlanPolicy`
+dos planos, que a parte {p-planos} exercitou:
+
+[source,bash,role="execute"]
+----
+oc get planpolicy travels-plans -n travel-agency -o jsonpath='{range .metadata.managedFields[*]}{.manager}{"\t"}{.operation}{"\t"}{.time}{"\n"}{end}'
+----
+
+[source,text]
+----
+kubectl-client-side-apply	Update	2026-11-27T21:10:45Z
+plan-policy	Update	2026-11-27T21:10:45Z
+argocd-controller	Update	2026-11-28T14:49:28Z
+plan-policy	Update	2026-11-28T14:49:30Z
+----
+
+`kubectl-client-side-apply` é alguém com um terminal (o provisionamento);
+`argocd-controller` e `plan-policy` são controladores. Agora deixe **a sua**
+marca e leia de novo:
+
+**Antes de rodar, preveja:** com que nome o seu `oc annotate` vai aparecer?
+
+[source,bash,role="execute"]
+----
+oc annotate planpolicy travels-plans -n travel-agency rhcl.demo/motivo='teste de auditoria' --overwrite
+oc get planpolicy travels-plans -n travel-agency -o jsonpath='{range .metadata.managedFields[*]}{.manager}{"\t"}{.operation}{"\t"}{.time}{"\n"}{end}'
+----
+
+[source,text]
+----
+planpolicy.extensions.kuadrant.io/travels-plans annotated
+kubectl-client-side-apply	Update	2026-11-27T21:10:45Z
+plan-policy	Update	2026-11-27T21:10:45Z
+argocd-controller	Update	2026-11-28T14:49:28Z
+plan-policy	Update	2026-11-28T14:49:30Z
+kubectl-annotate	Update	2026-11-28T15:16:34Z
+----
+
+**O que isso diz:** `kubectl-annotate`, com a hora -- a **ferramenta**, não a
+pessoa, e muito menos o motivo. O texto que você escreveu na anotação (`teste
+de auditoria`) está no objeto, mas ninguém o exigiu: é a diferença entre o
+cluster e o git, onde a mensagem do commit é obrigatória e passa por alguém.
+Tire a marca antes de seguir:
+
+[source,bash,role="execute"]
+----
+oc annotate planpolicy travels-plans -n travel-agency rhcl.demo/motivo-
+----
+
+== Fonte 3 -- o histórico do Argo CD: qual revisão está no ar
+
+Cada `Application` guarda, a cada sync, a revisão do git, o momento e quem
+pediu:
+
+[source,bash,role="execute"]
+----
+oc get applications -n openshift-gitops -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{range .status.history[*]}{"   "}{.revision}{"  "}{.deployedAt}{"  "}{.initiatedBy.username}{"\n"}{end}{end}'
+----
+
+[source,text]
+----
+esteira-local
+   b4c2df9c27646b34bdd2db65dd751c8b7629f669  2026-11-28T14:41:32Z
+   6987343fbbf4f1f2630ef770a11dd80a29ad8c99  2026-11-28T14:47:30Z
+   0c005d203640d0f800618d4296271798a145de1e  2026-11-28T14:49:28Z
+field-content
+sample-bookinfo
+   d243f41a60b88b487c85f7af79c54e875c0553ef  2026-11-27T21:22:33Z
+travel-cars
+travel-discounts
+...
+----
+
+**O que isso diz:** cada linha amarra uma **revisão do git** a um momento; o
+nome de quem pediu vem vazio quando o sync foi automático. Do outro lado do
+link está o diff, a mensagem e o merge request. As aplicações sem linha nunca
+foram sincronizadas (o `ApplicationSet` as criou e o `selfHeal` está
+desligado de propósito, para as edições ao vivo deste workshop valerem) -- e
+isso também é informação: o que está no cluster delas não veio do git.
+
+== Fonte 4 -- as métricas: quem exerceu o acesso
+
+As três fontes acima respondem sobre **configuração**. Esta responde sobre
+**uso**, e nenhuma chamada à API passa pelo apiserver: o rastro está no
+Limitador e no proxy do Gateway. Por plano, na última hora:
+
+[source,bash,role="execute"]
+----
+TH=$(oc get route thanos-querier -n openshift-monitoring -o jsonpath='{.spec.host}')
+curl -s -H "Authorization: Bearer $(oc whoami -t)" "https://$TH/api/v1/query" \
+  --data-urlencode 'query=sum by (plan) (round(increase(authorized_calls[60m])))' \
+  | python3 -c 'import sys, json
+for x in json.load(sys.stdin)["data"]["result"]: print("  %-10s %s" % (x["metric"].get("plan", "-"), x["value"][1]))'
+----
+
+[source,text]
+----
+  free       3
+  gold       162
+  silver     0
+----
+
+E por **chave**, com o código de resposta -- a dimensão de parceiro da parte
+{p-negocio}, que a `Telemetry` do Gateway carimba na métrica do proxy:
+
+[source,bash,role="execute"]
+----
+curl -s -H "Authorization: Bearer $(oc whoami -t)" "https://$TH/api/v1/query" \
+  --data-urlencode 'query=sum by (partner, response_code) (round(increase(istio_requests_total{reporter="source", source_workload="prod-web-istio"}[60m])))' \
+  | python3 -c 'import sys, json
+for x in sorted(json.load(sys.stdin)["data"]["result"], key=lambda y: -float(y["value"][1])):
+    if float(x["value"][1]) > 0: print("  %-24s %-5s %s" % (x["metric"].get("partner", "-"), x["metric"].get("response_code"), x["value"][1]))'
+----
+
+[source,text]
+----
+  apikey-gold-globex       200   134
+  sistema-teste            200   25
+  apikey-gold-globex       0     8
+  unknown                  401   4
+----
+
+**O que isso diz:** quem **exerceu** o acesso, com que chave, e quantas
+vezes foi recusado (`unknown 401` é quem veio sem chave: não há parceiro a
+carimbar). O que a métrica não sabe é se o acesso era legítimo -- e essa
+pergunta só o audit log e o git respondem, cada um pela metade.
 
 .Outro caso de uso: a pergunta que a auditoria realmente faz
 [%collapsible]
@@ -166,16 +310,19 @@ e quem aceitou.
 endif::[]
 ====
 
-== Exercício: a chave vazou
+== Desafio: a chave vazou
 
-As quatro fontes acima respondem sobre **configuração**: quem mudou o quê. A
-pergunta que chega num incidente é outra, sobre **uso**:
+As quatro fontes acima respondem sobre o que **você** fez. A pergunta que
+chega num incidente é outra:
 
 [quote]
 ____
 A chave do parceiro vazou. Prove quando ela foi criada, por quem, o que ela
 acessou -- e que depois da revogação ela não acessou mais.
 ____
+
+**Antes de rodar, preveja:** das três perguntas, qual **não** tem resposta no
+objeto da chave nem na métrica -- e só o audit log sabe?
 
 [source,bash,role="execute"]
 ----
@@ -206,7 +353,8 @@ free, usa, audita, revoga e apaga. Nenhuma chave do roteiro é tocada.
   a MESMA chave, depois:  401 401 401
 ----
 
-Cada pergunta tem uma fonte diferente:
+Cada pergunta tem uma fonte diferente -- as mesmas três que você acabou de
+usar à mão:
 
 * **Quando** vem do próprio `Secret`. **Por quem**, só o audit log sabe: o
   objeto não guarda o autor em lugar nenhum. Quem aparece é você, pela conta
@@ -215,7 +363,6 @@ Cada pergunta tem uma fonte diferente:
   à API passa pelo apiserver. A contagem é **por chave**, e não por plano,
   graças à dimensão de parceiro da parte xref:m1-05-negocio.adoc[{p-negocio}]. Os
   `429` também aparecem: o rastro inclui o que a chave tentou e não pôde.
-
 * **Que parou** não é alguém afirmando que revogou. É o contador da chave que
   não anda mais, enquanto a mesma chave recebe `401`.
 
@@ -224,6 +371,19 @@ cache para invalidar à mão.
 
 TIP: Se o exercício for interrompido, `bash scripts/chave-vazada.sh limpa`
 remove a chave que sobrou.
+
+== Desfazer
+
+A anotação da fonte 2 você já tirou; o `Forbidden` da fonte 1 não mudou nada
+(foi recusado antes de ler). Não há mais o que desfazer.
+
+[NOTE]
+====
+**Se preferir ver o ato inteiro de uma vez:** `bash scripts/demo.sh auditoria`
+roda `bash scripts/auditoria.sh`, que imprime as quatro fontes em sequência
+(`negadas`, `config`, `argo` e `consumo`, cada uma também sozinha). O que você
+fez acima são os mesmos quatro comandos, abertos.
+====
 
 == Configuração
 
