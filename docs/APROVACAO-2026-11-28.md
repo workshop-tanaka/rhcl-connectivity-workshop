@@ -341,11 +341,15 @@ decisão que recomendo e já comecei a aplicar:
   ar, `numeros.adoc` com uma tabela, 15 arquivos aposentados ou fundidos
   (5.3), vocabulário "módulo e parte" em todas as páginas, m1-08 com a prova
   numa versão só, fechos duplicados viraram "Para ir além". O
-  `workshop.foco` do chart deixou de ter efeito (`a6a3ae3`). **Em curso:**
-  cinco páginas em que a versão passo a passo era a da sessão rhcl
-  (extra-dns, extra-listas, extra-contextos, m1-02, m1-07) estão sendo
-  recuperadas; e as páginas da frente de capturas (m4, m5, catálogo) perdem
-  as últimas linhas de trilha e os ramos de sessão.
+  `workshop.foco` do chart deixou de ter efeito (`a6a3ae3`). As cinco páginas
+  em que a versão passo a passo era a da sessão rhcl (extra-dns,
+  extra-listas, extra-contextos, m1-02, m1-07) foram recuperadas
+  (`2bf5235`): passos numerados com os arquivos de `passos/` e os
+  subcomandos dos scripts, e o script inteiro só como atalho.
+  `extra-contextos` (1030 linhas) virou duas páginas, "Uma API, vários
+  contextos" e **"Um hostname, várias APIs"** (`extra-prefixos.adoc`, nova).
+  `m5-01` ganhou a tabela campo → arquivo e a subseção do plano. Falta só a
+  frente de capturas tirar as últimas linhas de trilha das páginas dela.
 
 ### 3.4 Módulos 2 e 3 em formato workshop (`453dc9c`; demo `7d5bd17`)
 
