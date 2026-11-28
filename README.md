@@ -22,21 +22,32 @@ rhcl-connectivity-workshop/
 
 ## Como pedir no RHDP
 
-> **O passo a passo completo de uma entrega** — escolher entre um cluster por
-> participante e uma turma por cluster, dimensionar, subir, conferir e atualizar
-> com a turma no ar — está em
+> **Desde 2026-11-27 o workshop é um cluster por participante** (instância
+> única, `workshop.modo: unica`): o participante é admin do cluster e o
+> ambiente é a demo completa, com Service Mesh, Developer Hub, GitLab, Argo CD,
+> Tekton e Service Interconnect. O modo de turma (N participantes no mesmo
+> cluster) ficou congelado na edição `v1.2` / onda `workshop-v0.141`. O passo a
+> passo de uma entrega está em
 > [docs/IMPLANTACAO.md](https://github.com/workshop-tanaka/rhcl-connectivity-demo/blob/main/docs/IMPLANTACAO.md),
 > no repositório da demo. O que segue aqui é só o pedido.
 
-Item **Field Sourced Content - OpenShift Base**, com:
+Item **Field Sourced Content (Dedicated Clusters)**, um pedido por participante
+(ou um pedido com N clusters), com:
 
 | parâmetro | valor |
 | --- | --- |
-| `host_ocp4_installer_version` | `4.22` (medido até a 4.22.18, em 2026-10-16) |
-| `cluster_size` | `multinode`, 3 workers; turma grande pede mais (ver `docs/IMPLANTACAO.md` na demo) |
-| `create_multi_user` | `false` para um cluster por participante; o número de participantes (até 30) para uma turma num cluster só |
-| `existing_gitops` | `false` — o CI instala o GitOps; o Job não |
+| `host_ocp4_installer_version` | `4.22` (em uso: 4.22.22, 2026-11-28) |
+| `cluster_size` | `multinode`, 3 workers de 16 vCPU / 32 Gi (o padrão); um pedido `compact` está por medir |
+| *Create users* | **1** — mais de um é recusado no render do chart |
+| `existing_gitops` | `true` no Dedicated (o GitOps já vem) |
 | repositório | `https://github.com/workshop-tanaka/rhcl-connectivity-workshop.git`, **a tag da onda** (não `main`), path `.` |
+
+Antes do pedido, a Release da tag com os pacotes de plugin do portal precisa
+existir: `bash scripts/plugins-release.sh publica <tag>` na demo, de um cluster
+aprovado. Dois atributos do `values.yaml` escolhem camadas: `workshop.cadeia`
+(SonarQube, Nexus, ACS; `"0"` por padrão) e `workshop.interconnect` (o Módulo
+4; `"1"` por padrão). Com os clusters no ar, `bash scripts/frota.sh entra` na
+demo faz o login em todos a partir dos YAML do pedido.
 
 [IMPORTANT]
 O campo de revisão do pedido é a **quarta** ref da onda, e a única que não está
