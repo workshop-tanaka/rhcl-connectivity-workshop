@@ -654,13 +654,8 @@
     # nem e gravavel. A ordem nao resolve; o que resolve e FIXAR a SCC do pod
     # (openshift.io/required-scc, abaixo, depois do deploy). O binding fica
     # aqui antes so para o namespace e o subject existirem de uma vez.
-    # A SESSAO DESTE AMBIENTE (values: workshop.foco). O menu do guia decide por
-    # 'ifdef' sobre foco_rhcl / foco_ossm / foco_rhsi; na sessao completa nenhum
-    # dos tres existe, entao o atributo so e acrescentado quando ha foco.
-    - name: Sessao do workshop -- o atributo que escolhe o menu
-      ansible.builtin.set_fact:
-        _user_data: "{{ _user_data | combine({'foco_' ~ workshop_foco: '1'}) }}"
-      when: (workshop_foco | default('')) in ['rhcl', 'ossm', 'rhsi']
+    # Os atributos foco_rhcl/foco_ossm/foco_rhsi deixaram de existir no guia
+    # em 2026-11-28 (uma organizacao so, por modulos): nada a acrescentar aqui.
 
     # E a mesma informacao no cluster, para quem sobe a turma depois: o
     # tenant.sh le daqui a sessao de cada participante, sem ninguem ter de

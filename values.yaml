@@ -50,12 +50,10 @@ demo:
   timeout: "900"
 
 # O repositorio DESTE workshop: o Showroom clona daqui o conteudo Antora.
-# A SESSAO deste ambiente: 'rhcl', 'ossm', 'rhsi' ou vazio (a completa).
-# Decide o MENU do guia -- do instrutor e, pelo tenant.sh, de cada participante.
-# O workshop tem um menu por sessao: tres dedicadas a um produto e a completa.
-# 'rhcl' muda tambem o AMBIENTE: o cluster sobe sem Service Mesh, com o Gateway
-# do provedor nativo do OpenShift (provision.sh, _sem_mesh). 'ossm' e 'rhsi' por
-# enquanto so mudam o menu. Valor fora da lista e tratado como vazio.
+# A SESSAO ('rhcl', 'ossm', 'rhsi') ERA o menu por produto da turma. Desde
+# 2026-11-28 o guia tem UMA organizacao, por modulos, e o atributo nao muda
+# nada no conteudo. Fica aqui so para pedidos antigos nao falharem no render;
+# na instancia unica nunca chega ao provision.sh.
 workshop:
   foco: ""
   # O MODO do ambiente. 'turma': o de sempre -- o Job sobe a base e o
