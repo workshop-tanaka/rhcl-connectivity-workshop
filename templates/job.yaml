@@ -131,6 +131,18 @@ spec:
             && mv /tmp/work/helm /tmp/work/bin/helm
           helm version --short
 
+          # yq (mikefarah v4): o setup-plugins.sh e o setup-catalog.sh da demo
+          # exigem o yq v4 (nao o wrapper Python). A imagem ubi9/python-311 nao o
+          # tem, e no modo unica o Job caiu em 'rhdh/setup-gitlab.sh' com
+          # '[X] yq nao encontrado no PATH' nos tres clusters do pedido 8zq2q
+          # (2026-11-28), depois de 7 min e com a plataforma inteira ja no ar.
+          # Versao e sha256 pinados: o Job roda sem ninguem olhando.
+          echo "=== yq ==="
+          curl -sfL -o /tmp/work/bin/yq https://github.com/mikefarah/yq/releases/download/v4.47.1/yq_linux_amd64 \
+            && echo "0fb28c6680193c41b364193d0c0fc4a03177aecde51cfc04d506b1517158c2fb  /tmp/work/bin/yq" | sha256sum -c --quiet \
+            && chmod +x /tmp/work/bin/yq
+          yq --version
+
           echo "=== ansible ==="
           pip install --quiet --upgrade pip
           pip install --quiet -r /config/requirements.txt
