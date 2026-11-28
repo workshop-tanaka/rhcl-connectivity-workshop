@@ -76,7 +76,70 @@ dos dois; o que ainda não foi pushado está marcado.
 
 ## 2. Conteúdo revisado para o cluster dedicado
 
-(preenchido ao fim do dia, por página)
+Commit `cee029f` do workshop: 56 arquivos (53 páginas, 3 partials), mais os
+ajustes de nav, numeração e antora em `f6e36fe`. A regra aplicada em tudo:
+**um participante, um cluster, admin de tudo.** O que era mecanismo da turma
+saiu; o que era conteúdo ficou.
+
+- [ ] **2.1 Vocabulário e nomes.** `travel-agency-{user}` → `travel-agency`;
+  `api-travels-{user}.{cluster_domain}` → `{api_host}`; `area-{area}` e
+  `gw-area` → `ingress-gateway` e `prod-web`; `esteira-{user}` →
+  `esteira-local` e `esteira-ci`; chaves de parceiro em `kuadrant-system`.
+  As 93 ocorrências de `{user}`, `{sufixo}`, `{vizinho}` e `{area}`, que
+  sairiam literais na página, foram a zero.
+- [ ] **2.2 Os dois perfis de terminal (Infra e Dev) saem.** Blocos
+  `ifdef::perfis` apagados, `ifndef` desembrulhados, `role="execute
+  perfil-*"` → `role="execute"` em todos os blocos. Uma identidade
+  cluster-admin; as personas (plat-eng, app-dev, acme-trips,
+  initech-voyages, globex-travel) continuam personagens do roteiro, e o
+  `--as=app-dev` funciona porque você é admin.
+- [ ] **2.3 Instrutor, turma e login Plataforma saem.** "Instrutor" → "o
+  time Red Hat que acompanha a sua sessão"; `partials/entrar-ocp.adoc` só com
+  o admin; `aviso-versoes` sem "ambiente compartilhado".
+- [ ] **2.4 Ressalvas de ambiente.** "Este ambiente não tem Service Mesh /
+  Developer Hub / GitLab" saem de index, fronteiras, m1-05, m1-06, m3-00,
+  m3-01, m3-02, m3-08, leitura-parceiros, leitura-websocket, leitura-previas,
+  extra-bookinfo e acessos. "Medido neste ambiente" vira o fato (regra do CI).
+- [ ] **2.5 catalogo.adoc reescrita**: de "O vizinho pede a chave" para "O
+  parceiro pede a chave": o participante pede como parceiro em *My API Keys*
+  (produto Travels API, tier gold), aprova como dono em *API Key Approvals*,
+  chama 14 vezes, vê o Secret do produto e revoga. Entra no menu de todas as
+  sessões sem o atributo `catalogo` da turma. **A conferir num cluster:** o
+  nome e a chave do Secret que a console gera para um APIKey novo (l.157).
+- [ ] **2.6 Fase 5 (esteira) com WARNING no topo das cinco páginas**: ela
+  depende da esteira que só o `gitlab-turma.sh` criava. **Em curso:** uma
+  frente está construindo `scripts/esteira-seed.sh` e a etapa
+  `provision.sh esteira` para a instância única (projeto
+  `rhcl/esteira/ambiente`, Application `esteira-local`, namespace
+  `esteira-ci`), testando no 27zfm. Se ficar pronto hoje, os WARNINGs saem e
+  as páginas ganham os nomes definitivos.
+- [ ] **2.7 leitura-governanca reescrita em parte**: a seção das regras de
+  admissão (VAP `rhcl-tenant-tetos`) era a camada da turma e a demo não tem
+  nenhuma VAP; virou "o que uma plataforma compartilhada governa sobre cada
+  time", com o `--dry-run=server` voltando sem aviso no seu cluster. Se quiser
+  a prova ao vivo, a demo precisa de uma VAP opcional (§4).
+- [ ] **2.8 Leituras da Fase 7 unificadas**: os ramos `foco_rhcl` que
+  codificavam diferença de ambiente ("a sessão rhcl não tem Service Mesh")
+  foram unificados; na instância única o Service Mesh está em qualquer
+  sessão (`FOCO` deixa de ir ao `provision.sh`, commit `f6e36fe`).
+- [ ] **2.9 Abertura e ambiente**: 00-preparacao com uma identidade e o
+  terminal dentro do clone; acessos com GitLab (repositório da demo, policies
+  e `rhcl/apis`), Developer Hub e Argo CD; trilhas sem os blocos do catálogo;
+  ambiente-conferir, ambiente-recomecar, ambiente-atalhos, se-algo-nao-responder
+  e 99-encerramento sem turma. Página nova `ambiente-seu-cluster.adoc`
+  ("O seu cluster": o que roda, o que é opcional e como ligar, o que custa).
+- [ ] **2.10 Ajustes na demo que a revisão expôs**: `uso-por-versao.sh`
+  lia as chaves em `travel-agency` (agora `kuadrant-system`, `72df9f7`);
+  rótulo "Destino no GitHub" dos templates → "GitLab" (`39b158f`); três docs
+  diziam que o ApplicationSet descobre pelo topic, e é pelo subgrupo
+  (`4087164`).
+- [ ] **2.11 Pendências apontadas pela revisão, a conferir num cluster:**
+  saída do `topologia.sh` em m1-03; contagem de spans em m3-08 (escrita com o
+  Gateway nativo); legendas "edição 1.1" nas capturas de m3-05; figura órfã
+  `2-3-console-policies.png` em m1-04 (cabe um bloco "ou pela console");
+  6.3 usa NetworkPolicy enquanto `demo.sh degrada` escala o Limitador a zero
+  (escolher um); `trilhas.adoc` e o partial `trilha.adoc` não são ligados
+  por nada na instância única (aposentar ou ligar no Job).
 
 ## 3. Conteúdo novo
 
@@ -218,4 +281,28 @@ e dos skeletons, do `applicationset-golden-path.template.yaml`, do
 
 ## 4. Recomendações que ficam para a próxima onda
 
-(preenchido ao fim do dia)
+Em ordem do que eu faria primeiro.
+
+- [ ] **4.1 Validar o Módulo 5 de ponta a ponta num cluster** (template 1 →
+  Argo → 401; template 2 → MR → 429; template 3 → 75/25 → revert). As saídas
+  das páginas vieram dos skeletons e do RUNBOOK, não de uma execução.
+- [ ] **4.2 Pedido compact**: três control planes de 16 vCPU e 64 Gi, sem
+  workers, cabem os 118 Gi de reserva da demo completa. Se o preflight ficar
+  verde, o pedido padrão muda e cada participante custa metade das VMs.
+- [ ] **4.3 Trilhas na instância única**: hoje o Job não liga `trilhas`.
+  Decidir entre aposentar as sete trilhas (e a página "Escolha a sua
+  trilha") ou fazer o Job construí-las como o `tenant.sh` fazia.
+- [ ] **4.4 VAP opcional** na demo para a leitura de governança voltar a ter
+  a prova ao vivo (`--dry-run=server` com aviso).
+- [ ] **4.5 `workshop.cadeia` volta a `1`** quando o Módulo 5 ganhar a parte
+  do template 5 (API com imagem própria: SonarQube, Nexus, ACS).
+- [ ] **4.6 Developer Lightspeed** depois da primeira onda limpa (decisão
+  anterior).
+- [ ] **4.7 TLSPolicy e DNSPolicy no `prod-web`, Limitador com Valkey,
+  Extension SDK, portais de parceiro, console customizada, trilha do
+  apresentador**: candidatos já listados antes, agora sem a restrição da
+  turma.
+- [ ] **4.8 Perguntar ao time do field asset** se há variante sem ODF: são
+  27 Gi e 10 cores por cluster que a demo não usa.
+- [ ] **4.9 Edição**: `vX.Y-unica` ou a própria `vX.Y`, quando a instância
+  única virar o padrão de entrega.
