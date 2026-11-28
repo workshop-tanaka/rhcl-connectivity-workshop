@@ -457,6 +457,33 @@ desafio e "desfazer". O `demo.sh` fica numa nota, como atalho declarado.
   surtiu efeito em 20 s no 27zfm, vale investigar; (c) na sessão rhcl a 3.3
   perdeu o `negado.sh N` por estação (virou comando cru).
 
+- [ ] **5.8 Nivelamento de profundidade** (`148e575`): Módulo 1 (1.1 a 1.9),
+  `versoes`, os dez extras, planejamento e leituras no mesmo padrão dos
+  Módulos 2 a 5: toda saída com "O que isso diz", toda parte com "O que você
+  vai ver" e a aposta, "Desafio", "Se algo não bater" e uma tese só;
+  Evidência e Configuração num colapsável. Saídas atualizadas pelo 27zfm (os
+  dois `realm` do 401 em 1.1, as sete chaves em 1.2, `topologia.sh` em 1.3,
+  `can-i` em 1.4, Thanos por plano em 1.5). Páginas longas: `versoes` virou
+  "lançar a v2" (430) e "aposentar a v1" (`versoes-aposentar.adoc`, 344);
+  `extra-contextos` perde a estratégia alternativa para
+  `extra-contextos-estrategia.adoc`; `leitura-instalacao` com os campos num
+  apêndice. Seis páginas seguem acima de 400 linhas porque os YAML dos passos
+  são o exercício (m1-06, m1-08, versoes, leitura-instalacao,
+  extra-contextos, extra-prefixos).
+- [ ] **5.9 Achado que corrige o guia:** um Gateway criado num projeto novo
+  fica em "Waiting for controller" porque o istiod só olha namespaces com os
+  rótulos dos `discoverySelectors` (`rhcl.demo/lab`, `rhcl.demo/tenant`,
+  `istio-injection`); os scripts da demo rotulam, o participante à mão não.
+  As quatro páginas que criam Gateway (extra-contextos, extra-dns,
+  extra-prefixos, m1-08) ganharam o `oc label namespace ... rhcl.demo/lab=...`
+  e um bullet em "Se algo não bater".
+- [ ] **5.10 Decisões pendentes de você:** (a) 1.1 mostra agora os dois
+  `realm` do 401 (chaves de parceiro e chaves do catálogo), em vez do único
+  da edição anterior; (b) um desafio "chave sem plano → unclassified" foi
+  descartado porque um Secret só com `app: partner` devolve 401, não 429, a
+  investigar; (c) `extra-grpc` dizia "1.4.3, a versão corrente" e passou a
+  dizer "1.4, a versão deste ambiente".
+
 ## 4. Recomendações que ficam para a próxima onda
 
 Em ordem do que eu faria primeiro.
