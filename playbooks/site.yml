@@ -175,6 +175,68 @@
     # gitlab-seed.sh). E e o seed que cria rhcl/apis, rhcl/policies e o
     # espelho rhcl/base de onde o setup-gitlab.sh le templates e TechDocs. O
     # preflight completo reprovava sem ele (dcrth, 2026-11-27, 3 falhas).
+    # O application-controller do Argo que o RHDP instala vem com 2Gi e o OLM
+    # copia um CSV por namespace: no 27zfm (2026-11-28, cluster DEDICADO, sem
+    # turma) o pod ficou 40 min 0/1 Ready a 2033Mi e nenhum merge da esteira
+    # chegava ao cluster. O conserto medido na turma vale aqui: excluir o
+    # ClusterServiceVersion do cache e 4Gi no controller. O pod e recriado
+    # porque o rollout do StatefulSet espera um pod que nunca fica Ready.
+    - name: "instancia unica -- o Argo CD como esta"
+      kubernetes.core.k8s_info:
+        api_version: argoproj.io/v1beta1
+        kind: ArgoCD
+        name: openshift-gitops
+        namespace: openshift-gitops
+      register: r_argocd
+      when: _unica | bool
+
+    - name: "instancia unica -- Argo CD sem o CSV no cache e com 4Gi"
+      kubernetes.core.k8s:
+        state: patched
+        api_version: argoproj.io/v1beta1
+        kind: ArgoCD
+        name: openshift-gitops
+        namespace: openshift-gitops
+        definition:
+          spec:
+            controller:
+              resources:
+                limits: {cpu: "2", memory: 4Gi}
+                requests: {cpu: 250m, memory: 1Gi}
+            resourceExclusions: >-
+              {{ (r_argocd.resources[0].spec.resourceExclusions | default(''))
+                 ~ ('' if 'ClusterServiceVersion' in (r_argocd.resources[0].spec.resourceExclusions | default(''))
+                    else '\n- apiGroups:\n  - operators.coreos.com\n  clusters:\n  - "*"\n  kinds:\n  - ClusterServiceVersion\n') }}
+      register: r_argocd_patch
+      when:
+        - _unica | bool
+        - r_argocd.resources | length > 0
+
+    - name: "instancia unica -- recriar o application-controller depois do patch"
+      kubernetes.core.k8s:
+        state: absent
+        api_version: v1
+        kind: Pod
+        name: openshift-gitops-application-controller-0
+        namespace: openshift-gitops
+      when:
+        - _unica | bool
+        - r_argocd_patch is changed
+
+    - name: "instancia unica -- esperar o application-controller Ready"
+      kubernetes.core.k8s_info:
+        api_version: v1
+        kind: Pod
+        name: openshift-gitops-application-controller-0
+        namespace: openshift-gitops
+      register: r_ctrl
+      retries: 30
+      delay: 10
+      until:
+        - r_ctrl.resources | length > 0
+        - (r_ctrl.resources[0].status.containerStatuses | default([]) | selectattr('ready','equalto',true) | list | length) > 0
+      when: _unica | bool
+
     - name: "instancia unica -- gitlab-seed (grupos, policies e espelho no GitLab)"
       ansible.builtin.command:
         cmd: bash scripts/gitlab-seed.sh
@@ -212,7 +274,9 @@
       when: _unica | bool
       changed_when: true
 
-    - name: "instancia unica -- cicd, security, credenciais, samples"
+    # 'esteira' logo depois do Tekton: a Fase 5 do guia (projeto
+    # rhcl/esteira/ambiente, Application esteira-local, namespace esteira-ci).
+    - name: "instancia unica -- cicd, esteira, security, credenciais, samples"
       ansible.builtin.command:
         cmd: "bash scripts/provision.sh {{ item }}"
         chdir: "{{ _demo_dir }}"
@@ -220,7 +284,7 @@
       # guia. Sem a cadeia (workshop.cadeia=0), SEM_CADEIA=1 deixa Nexus e
       # SonarQube de fora dessa etapa e 'security' (ACS) nem roda.
       environment: "{{ _amb | combine({} if (_cadeia | bool) else {'SEM_CADEIA': '1'}) }}"
-      loop: "{{ ['cicd']
+      loop: "{{ ['cicd', 'esteira']
                 + (['security'] if (_cadeia | bool) else [])
                 + ['credenciais', 'samples']
                 + (['registry', 'pacotes', 'entrega']
@@ -521,6 +585,11 @@
           roteiro_url: >-
             {{ ('https://' ~ _gitlab_host ~ ('/rhcl/base/rhcl-connectivity-demo' if (_unica | bool) else '/workshop/roteiro'))
                if _gitlab_host else '' }}
+          # a Fase 5 (esteira) na instancia unica: o projeto que o
+          # provision.sh esteira cria; o terminal recebe o clone em ~/ambiente
+          repo_esteira: >-
+            {{ ('https://' ~ _gitlab_host ~ '/rhcl/esteira/ambiente')
+               if (_unica | bool and _gitlab_host) else '' }}
           # o golden path nao faz parte da TURMA; na instancia unica o
           # ApplicationSet do gitops observa o grupo rhcl/apis
           repo_apis: >-
@@ -772,6 +841,48 @@
       retries: 5
       delay: 10
       until: r_clone is not failed
+
+    # A Fase 5 roda de dentro do clone da esteira, e o app-dev (conta OIDC, sem
+    # senha local) empurra por HTTPS com o PAT que o esteira-seed guardou. O
+    # HOME do container nao e gravavel, entao a credencial fica no volume do
+    # participante (/home/lab-user/.git-credentials, 0600) e o helper e LOCAL
+    # ao clone. O token nunca aparece no log (no_log) nem na URL do remoto.
+    - name: "instancia unica -- o PAT do app-dev (esteira)"
+      kubernetes.core.k8s_info:
+        api_version: v1
+        kind: Secret
+        name: golden-path-personas
+        namespace: openshift-gitops
+      register: r_personas
+      no_log: true
+      when: _unica | bool
+
+    - name: "instancia unica -- o clone da esteira no terminal, com a credencial do app-dev"
+      kubernetes.core.k8s_exec:
+        namespace: "{{ _showroom_ns }}"
+        pod: "{{ r_showroom_pod2.resources[0].metadata.name }}"
+        container: terminal
+        command: >-
+          bash -lc "set -e;
+          H={{ _gitlab_host }}; D=/home/lab-user/ambiente; C=/home/lab-user/.git-credentials;
+          umask 077; printf 'https://app-dev:%s@%s\n' '{{ _pat_app_dev }}' \"$H\" > $C;
+          if [ -d $D/.git ]; then git -C $D fetch --quiet origin && git -C $D checkout --quiet --force main && git -C $D reset --quiet --hard origin/main;
+          else git -c credential.helper=\"store --file $C\" clone --quiet https://$H/rhcl/esteira/ambiente.git $D; fi;
+          git -C $D config credential.helper \"store --file $C\";
+          git -C $D config user.name app-dev; git -C $D config user.email app-dev@exemplo.local;
+          git -C $D log --oneline -1"
+      vars:
+        _pat_app_dev: "{{ (r_personas.resources[0].data['app-dev'] | default('')) | b64decode }}"
+      register: r_clone_esteira
+      retries: 5
+      delay: 10
+      until: r_clone_esteira is not failed
+      no_log: true
+      when:
+        - _unica | bool
+        - _gitlab_host | default('') != ''
+        - (r_personas.resources | default([])) | length > 0
+        - (r_personas.resources[0].data['app-dev'] | default('')) != ''
 
     # O terminal abre um nivel ACIMA do repositorio, e os 37 comandos do
     # conteudo sao 'bash scripts/...' -- que ali falham com "No such file or
