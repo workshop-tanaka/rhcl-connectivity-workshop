@@ -61,15 +61,24 @@ Não há ELB nem DNS público nesse item: o Gateway é publicado por Route
 passthrough com o certificado do próprio cluster. Por isso o ato de
 TLSPolicy/DNSPolicy (3b) **não** entra neste workshop.
 
-## O que o Job faz (~25–40 min)
+## O que o Job faz (~40 min na instância única)
 
-1. pré-flight de RBAC;
+1. pré-flight de RBAC; baixa `oc` (do próprio cluster), `helm` e `yq`;
 2. clona `rhcl-connectivity-demo` na tag de `values.yaml` (`demo.ref`);
 3. `new-env.sh` gera a camada de hostname a partir do domínio que o RHDP injeta;
-4. `provision.sh operators mesh platform gateway devportal demo tracing dashboards`;
+4. `provision.sh operators mesh platform gateway devportal demo consoles tracing dashboards gitlab`;
 5. `preflight.sh core` — o Job **falha** se o caminho de dados não responde;
-6. publica o Showroom com hosts, chaves de teste e URLs lidos do cluster;
-7. escreve o ConfigMap `userinfo`.
+6. **instância única:** `gitlab-seed.sh`, `gitops` e `identity`, o portal
+   (`rhdh/install.sh`, `setup-gitlab.sh`), os plugins baixados da Release da
+   tag (`plugins-release.sh baixa` + `registry-publish.sh`), `cicd` (e
+   `security` com `workshop.cadeia`), `credenciais`, `samples`,
+   `interconnect` (com `workshop.interconnect`), `gitops` e `identity` de novo,
+   `setup-plugins.sh` e `setup-catalog.sh`, e o **`preflight.sh` completo**
+   como portão;
+7. adota o Showroom que o RHDP publicou: mescla hosts, chaves de teste, URLs e
+   o admin do cluster no `user_data` dele, reinicia o pod, clona a demo no
+   terminal e o abre dentro do repositório; `preflight.sh showroom` fecha;
+8. escreve o ConfigMap `userinfo`.
 
 A camada de demo (`base/`) **não** é um Application do Argo de propósito: quatro
 passos editam objetos ao vivo (canário, fault injection, Limitador a zero,
