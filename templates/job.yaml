@@ -72,6 +72,8 @@ spec:
           value: {{ (.Values.workshop).pesadas | default "0" | quote }}
         - name: WORKSHOP_CADEIA
           value: {{ (.Values.workshop).cadeia | default "0" | quote }}
+        - name: WORKSHOP_INTERCONNECT
+          value: {{ (.Values.workshop).interconnect | default "0" | quote }}
         - name: SHOWROOM_REPO_URL
           value: {{ .Values.showroom.content.repoUrl | quote }}
         - name: SHOWROOM_REPO_REF
@@ -166,6 +168,7 @@ spec:
             -e "workshop_modo=${WORKSHOP_MODO}" \
             -e "workshop_pesadas=${WORKSHOP_PESADAS}" \
             -e "workshop_cadeia=${WORKSHOP_CADEIA}" \
+            -e "workshop_interconnect=${WORKSHOP_INTERCONNECT}" \
             -e "showroom_repo_url=${SHOWROOM_REPO_URL}" \
             -e "showroom_repo_ref=${SHOWROOM_REPO_REF}" \
             -e "showroom_playbook=${SHOWROOM_PLAYBOOK}" \

@@ -83,6 +83,11 @@ workshop:
   # sempre -- a pipeline valida-policies e a esteira do guia. Volta a "1" por
   # padrao quando o Modulo 5 existir na pratica.
   cadeia: "0"
+  # So em 'unica': "1" sobe o Service Interconnect sozinho (operador, os dois
+  # sites, o banco no "outro site" e a console), sem as outras camadas pesadas.
+  # E o Modulo 4 do guia. Barato perto das pesadas; fica "0" ate a primeira
+  # onda com o modulo no ar dizer quanto custa e quanto tempo de Job leva.
+  interconnect: "0"
 
 ansible:
   repository:

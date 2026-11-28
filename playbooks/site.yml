@@ -30,6 +30,8 @@
     _unica: "{{ (workshop_modo | default('turma')) == 'unica' }}"
     # a cadeia de suprimento (SonarQube, Nexus, ACS): values workshop.cadeia
     _cadeia: "{{ (workshop_cadeia | default('0')) == '1' }}"
+    # o Service Interconnect (Modulo 4) sozinho, sem as outras pesadas: values workshop.interconnect
+    _interconnect: "{{ (workshop_interconnect | default('0')) == '1' or (workshop_pesadas | default('0')) == '1' }}"
     # o ambiente que toda etapa do provision.sh recebe
     _amb:
       DOMAIN: "{{ cluster_domain }}"
@@ -218,8 +220,10 @@
       loop: "{{ ['cicd']
                 + (['security'] if (_cadeia | bool) else [])
                 + ['credenciais', 'samples']
-                + (['registry', 'pacotes', 'entrega', 'interconnect']
-                   if (workshop_pesadas | default('0')) == '1' else []) }}"
+                + (['registry', 'pacotes', 'entrega']
+                   if (workshop_pesadas | default('0')) == '1' else [])
+                + (['interconnect']
+                   if ((workshop_pesadas | default('0')) == '1' or (workshop_interconnect | default('0')) == '1') else []) }}"
       when: _unica | bool
       changed_when: true
 
@@ -497,14 +501,18 @@
           # cada participante e reapontado para o projeto dele pelo tenant.sh.
           # Os caminhos 'rhcl/...' acima sao os da demo com golden path, que o
           # workshop nao sobe -- apontar para eles dava link morto.
+          # Na instancia unica o GitLab e semeado pelo gitlab-seed.sh da demo:
+          # o espelho da demo em rhcl/base/rhcl-connectivity-demo e as
+          # policies em rhcl/policies/rhcl-policies. 'workshop/roteiro' era o
+          # projeto da turma (gitlab-turma.sh) e nao existe aqui.
           repo_no_ambiente: >-
-            {{ ('https://' ~ _gitlab_host ~ '/workshop/roteiro')
+            {{ ('https://' ~ _gitlab_host ~ ('/rhcl/base/rhcl-connectivity-demo' if (_unica | bool) else '/workshop/roteiro'))
                if _gitlab_host else '' }}
           repo_policies: >-
-            {{ ('https://' ~ _gitlab_host ~ '/workshop/roteiro')
+            {{ ('https://' ~ _gitlab_host ~ ('/rhcl/policies/rhcl-policies' if (_unica | bool) else '/workshop/roteiro'))
                if _gitlab_host else '' }}
           roteiro_url: >-
-            {{ ('https://' ~ _gitlab_host ~ '/workshop/roteiro')
+            {{ ('https://' ~ _gitlab_host ~ ('/rhcl/base/rhcl-connectivity-demo' if (_unica | bool) else '/workshop/roteiro'))
                if _gitlab_host else '' }}
           # o golden path nao faz parte da TURMA; na instancia unica o
           # ApplicationSet do gitops observa o grupo rhcl/apis
@@ -522,7 +530,7 @@
             {{ ('https://' ~ _telas['portal-red']) if _telas['portal-red'] else '' }}
           # Prefixo pronto para linkar UM arquivo: {config_url}/<caminho>
           config_url: >-
-            {{ ('https://' ~ _gitlab_host ~ '/workshop/roteiro/-/blob/main')
+            {{ ('https://' ~ _gitlab_host ~ ('/rhcl/policies/rhcl-policies' if (_unica | bool) else '/workshop/roteiro') ~ '/-/blob/main')
                if _gitlab_host else '' }}
           # Vazio ate o Dev Spaces abrir o projeto do participante: o link
           # antigo apontava para um repositorio que o workshop nao tem.
