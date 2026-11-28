@@ -1,6 +1,6 @@
 include::partial$numeros.adoc[]
 = 2.4 O salto que o Service Mesh não cobria
-:navtitle: 2.4 O salto que o mesh não cobria
+:navtitle: 2.4 O salto que o Service Mesh não cobria
 
 **Para quem:** Segurança e Engenheiro de Plataforma -- onde o mTLS começa e onde ele termina. · **10 min** · só lê
 

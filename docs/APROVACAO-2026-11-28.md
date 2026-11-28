@@ -1,0 +1,131 @@
+# Aprovação — onda do cluster dedicado (2026-11-28)
+
+Um item por linha: `[ ]` aguarda decisão, `[x]` aprovado, `[-]` omitido. Cada
+item diz **o que** mudou, **onde**, e **por quê** (a justificativa é o que
+você aprova ou recusa; o texto você pode mandar reescrever depois).
+
+Convenção dos repositórios: *demo* = `rhcl-connectivity-demo`, *workshop* =
+`rhcl-connectivity-workshop`. Tudo o que está aqui foi commitado em `main`
+dos dois; o que ainda não foi pushado está marcado.
+
+---
+
+## 1. Plataforma e provisionamento (feito e medido no pedido 8zq2q)
+
+- [ ] **1.1 `frota.sh entra`** (demo, `scripts/frota.sh`). Lê os YAML do
+  ResourceClaim que o RHDP entrega, um por cluster, em `frota/pedidos/` (a
+  estrutura `<pedido>/<guid>/<guid>.yaml` que você criou é a esperada; a busca
+  é recursiva e o YAML do pedido é ignorado com aviso). Faz o login como o
+  `admin` do ocp-field-asset (não é o kubeadmin), grava `frota/kc-<guid>` e a
+  linha no `frota.local` com a URL do Showroom. **Por quê:** três clusters por
+  onda tornam o login manual a parte mais lenta e mais sujeita a kubeconfig
+  trocado.
+- [ ] **1.2 CA do cluster pinada, sem `insecure`** (demo, `frota.sh entra`).
+  A API dos Dedicated é assinada pela CA interna `kube-apiserver-lb-signer`;
+  em vez de desligar a verificação de TLS (como todos os kubeconfigs antigos
+  de `frota/` faziam), a cadeia servida é gravada em `frota/ca-<guid>.crt` no
+  primeiro contato e pinada no login. `INSECURE=1` é opt-in explícito.
+- [ ] **1.3 yq no bootstrap do Job** (workshop, `templates/job.yaml`). Causa
+  da falha dos três clusters da v0.142: `setup-plugins.sh` e
+  `setup-catalog.sh` exigem o yq v4 e a imagem ubi9/python-311 não o tem.
+  Baixado com versão e sha256 pinados, ao lado do oc e do helm.
+- [ ] **1.4 O Job adota o Showroom do RHDP** (workshop, `playbooks/site.yml`).
+  Na v0.143 o Job publicou um segundo Showroom (`showroom-rhcl`) com os
+  atributos certos, enquanto o participante abre o do RHDP
+  (`showroom-<guid>-1`), que ficou com placeholders e terminal vazio. Agora o
+  Job descobre o namespace do RHDP, mescla os atributos na ConfigMap dele,
+  reinicia o pod e faz o clone no terminal dele. **Por quê:** dois Showrooms
+  é desperdício e o visível era o errado.
+- [ ] **1.5 `workshop.cadeia`** (workshop, values/job/site; demo,
+  `provision.sh cicd` com `SEM_CADEIA=1`). SonarQube, Nexus e ACS viram
+  opcionais, desligados por padrão no modo única; o Tekton fica (a pipeline
+  `valida-policies` é a esteira do guia). **Por quê:** nenhuma página do guia
+  os abre, só o ACS reserva 18 Gi e 8 cores, e a cadeia custa ~15 min de Job.
+  Volta a ligado por padrão quando o Módulo 5 prático usar o template 5.
+- [ ] **1.6 `workshop.interconnect`** (workshop). O Service Interconnect sobe
+  sozinho, sem as outras camadas pesadas, para o Módulo 4. **Padrão `1`**:
+  no 27zfm a camada inteira reserva 0,25 Gi e 50 m em quatro pods mais dois
+  do operador, sobe em cerca de oito minutos, e o túnel carregou tráfego real
+  no primeiro `traffic.sh tiers` (`in=27` no `interconnect.sh status`).
+  Ressalva conhecida: o app Argo `travel-travel-packages` tem auto-sync (sem
+  selfHeal); um commit novo nesse repositório devolveria o banco para dentro.
+  O `interconnect.sh status` avisa.
+- [ ] **1.7 Admin do cluster na página de acessos** (workshop, `site.yml`).
+  `usuario_console`/`senha_console` deixam de nascer vazios: o Job os lê do
+  `user_data` que o RHDP publica. **Por quê:** no modo única o participante é
+  o admin; a página de preparação já tinha o bloco de login condicionado a
+  esses atributos.
+- [ ] **1.8 Links do GitLab na instância única** (workshop, `site.yml`).
+  `repo_no_ambiente`, `repo_policies`, `config_url` apontavam para
+  `workshop/roteiro`, projeto da turma que não existe aqui; agora apontam
+  para `rhcl/base/rhcl-connectivity-demo` e `rhcl/policies/rhcl-policies`,
+  que o `gitlab-seed.sh` cria.
+- [ ] **1.9 preflight escolhe o Showroom do RHDP** (demo, `preflight.sh
+  showroom`) quando há mais de um namespace `showroom-*`.
+- [ ] **1.10 Onda `workshop-v0.144`** (tag local nos dois repositórios,
+  **sem push**: aguarda sua autorização). Contém 1.3 a 1.9.
+
+### Pendente de você
+
+- [ ] **Push** de `main` + `workshop-v0.144` nos dois repositórios, e a
+  Release dos plugins da tag (`plugins-release.sh publica`).
+- [ ] **Pedido compact** no RHDP com a tag da onda, para medir se três
+  workers são dispensáveis.
+- [ ] **Destruir 27zfm, 2gc5b e pd5gg** no dia do teste da onda (lifespan até
+  2026-12-29).
+
+## 2. Conteúdo revisado para o cluster dedicado
+
+(preenchido ao fim do dia, por página)
+
+## 3. Conteúdo novo
+
+### 3.1 Módulo 2 — Service Mesh (de "em preparação" para ao vivo)
+
+O cluster dedicado tem o Service Mesh com a aplicação inteira com sidecar, o
+que a turma não tinha. As páginas já existiam e funcionavam na demo; o que
+mudou foi tirar a ressalva e enriquecer o que só um admin do cluster pode
+fazer. Todos os comandos foram conferidos no `scripts/demo.sh` da demo
+(`ato7`, `canario`, `resiliencia`, `mesh_base`, `falha`, `pos`), nos nomes de
+recurso de `base/mesh/` e nos painéis de `platform-reference/monitoring/`.
+
+- [ ] **3.1.1 m2-00-intro** — sem "(em preparação)"; seção nova "O ambiente
+  deste módulo" (admin, `demo.sh`, `oc` direto, Kiali/Grafana/traces); o aviso
+  de reversão diz o certo: só 2.2 e 2.3 mudam estado.
+- [ ] **3.1.2 m2-01 (leste-oeste)** — seção "Antes de começar: o grafo" (Kiali
+  com cadeado de mTLS); os três movimentos descrevem o que o `ato7` faz e a
+  saída esperada (403 do `travels`, 200 dos quatro vendedores); seção "A
+  sonda, à mão" com o `oc run` da demo; contraste opcional em PERMISSIVE com
+  volta ao STRICT por `mesh_base`; explicação do `principals` (SPIFFE) da
+  AuthorizationPolicy.
+- [ ] **3.1.3 m2-02 (canário)** — Kiali *Versioned app graph* como segunda
+  tela; o que o passo faz (dois pesos, 12 chamadas gold por passo, revert por
+  trap); `timeout: 3s` e `retries` do VirtualService como ponte para a 2.3.
+- [ ] **3.1.4 m2-03 (circuit breaker)** — os cinco movimentos de
+  `step_resiliencia` um a um; a linha `200` na tabela esperada; a aresta
+  `cars → discounts` vermelha no Kiali; `oc get destinationrule discounts -o
+  yaml` com a leitura de "revertido ou não".
+- [ ] **3.1.5 m2-04 (canal)** — só o navtitle ("mesh" → "Service Mesh"); o
+  resto conferido e mantido.
+- [ ] **3.1.6 papel-ossm** — dois ramos: nas sessões com foco em Connectivity
+  Link ou Service Interconnect continua "não pratica"; na completa aponta para
+  o Módulo 2 com as quatro partes.
+- [ ] **3.1.7 Decisão tomada pela frente:** não prometer "o trace que
+  atravessou o canário" no Tempo, porque a aplicação não propaga o header e o
+  `discounts` v2 não aparece no trace (a 3.2 já explica); a divisão por versão
+  fica no Kiali e no Grafana.
+- [ ] **3.1.8 nav.adoc** — ".Service Mesh — a fronteira de dentro" sem
+  "(em preparação)"; index, fronteiras e m3-00/01/02 perdem as ressalvas
+  "este ambiente ainda não tem Service Mesh" (feito pela frente de revisão).
+
+### 3.2 Módulo 4 — Service Interconnect (de "em breve" para prático)
+
+(preenchido ao fim do dia)
+
+### 3.3 Módulo 5 — Developer Hub, o caminho pavimentado (de "em breve" para prático)
+
+(preenchido ao fim do dia)
+
+## 4. Recomendações que ficam para a próxima onda
+
+(preenchido ao fim do dia)

@@ -478,8 +478,8 @@ endif::[]
 endif::[]
 
 ifndef::foco_rhcl,foco_rhsi[]
-.Service Mesh — a fronteira de dentro (em preparação)
-* xref:m2-00-intro.adoc[Introdução (em preparação)]
+.Service Mesh — a fronteira de dentro
+* xref:m2-00-intro.adoc[Introdução]
 * xref:m2-01-leste-oeste.adoc[2.1 A borda não é a única fronteira]
 * xref:m2-02-canario.adoc[2.2 A promoção ao vivo]
 * xref:m2-03-resiliencia.adoc[2.3 Circuit breaker]
@@ -555,6 +555,7 @@ endif::[]
 endif::[]
 
 .Ambiente — conferir, consertar, recomeçar
+* xref:ambiente-seu-cluster.adoc[O seu cluster]
 * xref:ambiente-conferir.adoc[Conferir o ambiente]
 * xref:se-algo-nao-responder.adoc[Se algo não responder]
 * xref:ambiente-recomecar.adoc[Recomeçar uma parte]

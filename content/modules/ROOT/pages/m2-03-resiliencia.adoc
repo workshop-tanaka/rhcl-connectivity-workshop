@@ -7,8 +7,8 @@ include::partial$numeros.adoc[]
 [NOTE.antes]
 ====
 **Antes:** a parte {p-leste} -- a carga sai do `cars` porque a
-AuthorizationPolicy dele só aceita os vendedores. Tecnicamente roda sozinho:
-DestinationRule como `base/mesh/` declara e pods v1 e v2 de pé.
+`AuthorizationPolicy` dele só aceita os vendedores. Tecnicamente roda sozinha:
+`DestinationRule` como `base/mesh/` declara e pods v1 e v2 de pé.
 ====
 
 O Service Mesh tem duas respostas para "e quando o serviço do outro lado
@@ -36,8 +36,24 @@ Mesmo código, duas decisões de plataforma opostas. O que as separa é o
 bash scripts/demo.sh resiliencia
 ----
 
-Cinco movimentos: antes, o circuit breaker entra, carga concorrente, a tabela de
-flags, e a parte honesta. Reversão automática.
+Cinco movimentos:
+
+. **Antes** -- vinte chamadas ao `discounts` a partir do pod do `cars`, em
+  sequência: todas `200`.
+. **O circuit breaker entra** -- o script aplica uma `DestinationRule` com
+  `connectionPool` de uma conexão e uma pendente, e `outlierDetection` que
+  ejeta um pod ao primeiro `5xx`.
+. **Carga concorrente** -- as mesmas chamadas, agora quarenta em paralelo.
+  Aparecem os `503`. É a concorrência que abre o circuit breaker, não o
+  volume.
+. **A tabela de flags** -- o script espera cerca de 30 s pela coleta e
+  consulta a métrica `istio_requests_total` do `discounts`, agrupada por código
+  e por `response_flags`.
+. **A parte honesta** -- o `timeout` e o `retries` do `VirtualService`, e por
+  que fault injection não os prova.
+
+A reversão é automática, no fim e com Ctrl-C; a ejeção do pod expira sozinha
+em 30 s.
 
 IMPORTANT: Os limites do manifesto são **absurdos de propósito** -- uma
 conexão, uma pendente. É o que faz o circuit breaker abrir no tempo de um
@@ -45,29 +61,52 @@ exercício; nenhum ambiente real roda assim.
 
 == Evidência
 
-A tabela que o script imprime:
+A tabela que o script imprime, no quarto movimento:
 
 [source,text]
 ----
-CODIGO FLAG   QUANTAS   O QUE E
+CODIGO FLAG    QUANTAS   O QUE E
+200    -          ...   resposta normal
 503    UH         ...   no healthy upstream -> outlierDetection EJETOU o pod
-503    UO         ...   upstream overflow   -> connectionPool recusou por fila
+503    UO         ...   upstream overflow  -> connectionPool recusou por fila
 ----
+
+Quem só olha o código vê "503 e deu ruim". Quem olha o flag sabe se foi fila
+cheia ou instância ejetada -- e são decisões de plataforma opostas.
 
 https://istio.io/latest/docs/tasks/traffic-management/circuit-breaking/[Circuit breaking, na documentação do Istio^]
 · https://istio.io/latest/docs/reference/config/networking/destination-rule/[a referência de `DestinationRule`^]
+
+== Navegador
+
+No Kiali,
+{kiali_url}/console/graph/namespaces?namespaces=travel-agency&duration=300[Traffic Graph: travel-agency^],
+a aresta `cars → discounts` fica vermelha enquanto os `503` entram na janela.
+Clique nela: o painel lateral traz a taxa de erro e os códigos de resposta
+do salto. A fonte é a mesma que o quarto movimento consulta no terminal, a
+métrica `istio_requests_total` -- o grafo é ela desenhada.
+
+include::partial$entrar-kiali.adoc[]
 
 == Configuração
 
 `platform-reference/mesh/destinationrule-discounts-circuitbreaker.yaml` --
 fora do kustomization de propósito, para não entrar sem alguém pedir. Está no
-terminal, em `/home/lab-user/rhcl-connectivity-demo`; a `DestinationRule` que ele
-sobrepõe é a `discounts`, e `oc get destinationrule discounts -n travel-agency -o yaml`
-a mostra.
+terminal, em `/home/lab-user/rhcl-connectivity-demo`; a `DestinationRule` que
+ele sobrepõe é a `discounts`, e ela deve estar de volta ao normal quando o
+script termina -- sem `trafficPolicy`:
+
+[source,bash,role="execute"]
+----
+oc get destinationrule discounts -n travel-agency -o yaml
+----
+
+Se o `trafficPolicy` ainda estiver lá, o script foi interrompido fora do
+caminho que ele cobre; `bash scripts/demo.sh mesh_base` resolve.
 
 == A parte honesta
 
-Timeout e retry estão configurados no VirtualService e são legítimos de
+Timeout e retry estão configurados no `VirtualService` e são legítimos de
 produção. Mas **não se demonstram com fault injection**:
 `delay 5s` com `timeout 3s` devolve `200` em 5,03 s; `abort 503 em 50%`
 falha ~55 % mesmo com retry. O delay acontece antes da chamada upstream; o
@@ -81,10 +120,9 @@ demonstração vira uma promessa que o ambiente não cumpre. Os dois mecanismos
 que você viu -- `UO` e `UH` -- esses sim são visíveis, e são decisões de
 plataforma opostas com o mesmo código de erro.
 
-
 == Falta um salto
 
-Na parte {p-leste} você comprovou o mTLS entre os serviços da aplicação. Mas antes de
-chegar a eles, toda requisição passa por duas chamadas que não aparecem no
-grafo: do Gateway ao Authorino e ao Limitador. A parte
+Na parte {p-leste} você comprovou o mTLS entre os serviços da aplicação. Mas
+antes de chegar a eles, toda requisição passa por duas chamadas que não
+aparecem no grafo: do Gateway ao Authorino e ao Limitador. A parte
 xref:m2-04-canal.adoc[{p-canal}] pergunta se esse salto também é cifrado.

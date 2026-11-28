@@ -7,16 +7,31 @@ include::partial$numeros.adoc[]
 [WARNING.antes]
 ====
 **Antes: o estado base do Service Mesh** -- mTLS `STRICT`, `discounts` em
-90/10, sem fault injection. Nenhuma parte antes; mas as partes {p-canario}, {p-resiliencia} e o passo `falha` mexem
-nesse estado e o devolvem ao sair, e um Ctrl-C no meio deles não. O script
-confere os três ao começar e oferece o passo `mesh_base` (~5 s) se algo
-estiver fora.
+90/10, sem fault injection. Nenhuma parte antes; mas as partes {p-canario} e
+{p-resiliencia} mexem nesse estado e o devolvem ao sair, e um Ctrl-C no meio
+delas não. O script confere os três ao começar e oferece o passo `mesh_base`
+(~5 s) se algo estiver fora.
 ====
 
-Esta parte é do Service Mesh, não do RHCL, e existe porque a pergunta vem
-sozinha depois da parte {p-fechada}: "então a chave de API protege tudo?". Não protege --
-ela abre a porta da rua. E o argumento fecha porque é o **mesmo** Envoy nas
-duas pontas.
+Esta parte é do Service Mesh, não do Connectivity Link, e existe porque a
+pergunta vem sozinha depois da parte {p-fechada}: "então a chave de API
+protege tudo?". Não protege -- ela abre a porta da rua. E o argumento fecha
+porque é o **mesmo** Envoy nas duas pontas: o Gateway `prod-web` é um gateway
+do Istio, e o proxy ao lado de cada serviço também.
+
+== Antes de começar: o grafo
+
+Abra o Kiali antes do terminal, para o grafo já estar na tela quando o
+tráfego chegar:
+
+{kiali_url}/console/graph/namespaces?namespaces=travel-agency&duration=300[Traffic Graph: travel-agency, janela de 5 min^]
+
+Troque o tipo do grafo para **Versioned app graph** e, em *Display*, marque
+**Security**: as arestas ganham um cadeado, que é o mTLS visto de fora. Se o
+grafo abrir vazio, é porque não houve tráfego nos últimos cinco minutos; o
+terceiro movimento gera.
+
+include::partial$entrar-kiali.adoc[]
 
 == Terminal
 
@@ -27,26 +42,92 @@ bash scripts/demo.sh ato7
 
 Três movimentos, sequenciais:
 
-. **Ninguém fala em texto claro** -- uma sonda sem sidecar, de fora do mesh:
-  `HTTP=000 exit=56`. Conexão resetada, **não houve HTTP**. Em `PERMISSIVE`
-  seria `403`.
-. **A chave abriu a porta da rua, não o cofre** -- `travels` recebe `403`, os
-  quatro vendedores `200`. A recusa vem do sidecar; o que compara é o SPIFFE
-  ID que o mTLS provou.
-. **Versão é decisão de plataforma** -- ~90/10. Antes do
-  VirtualService o mesmo comando dava ~50/50.
+. **Ninguém fala em texto claro** -- o script lê o modo da
+  `PeerAuthentication` (`STRICT`) e sobe uma sonda **sem sidecar**, no
+  namespace `default`, que tenta chamar o `discounts` em HTTP puro:
+  `HTTP=000 exit=56`. Conexão resetada, **não houve HTTP**: o servidor
+  derrubou antes, porque o cliente não apresentou certificado.
+. **A chave abriu a porta da rua, não o cofre** -- a mesma chamada ao
+  `discounts`, agora de dentro de cada serviço: `travels` recebe `403`, os
+  quatro vendedores (`cars`, `flights`, `hotels`, `insurances`) recebem `200`.
+  A recusa vem do sidecar, e o processo do `discounts` nunca foi acordado.
+  O que o sidecar compara não é IP nem header: é o SPIFFE ID que o mTLS
+  provou, e os quatro vendedores rodam com o ServiceAccount
+  `discount-access-sa`, que o `travels` não tem.
+. **Versão é decisão de plataforma** -- `bash scripts/traffic.sh mesh-split`
+  manda tráfego pela borda, com a chave gold, e lê no Envoy de cada pod do
+  `discounts` quanto chegou em cada versão: cerca de 90 % na v1, 10 % na v2.
+  Antes do `VirtualService` o mesmo comando daria ~50/50, que é o round-robin
+  do Service.
+
+A saída do segundo movimento fecha assim:
+
+[source,text]
+----
+travels     (sa=default           ) -> 403
+cars        (sa=discount-access-sa) -> 200
+flights     (sa=discount-access-sa) -> 200
+hotels      (sa=discount-access-sa) -> 200
+insurances  (sa=discount-access-sa) -> 200
+----
+
+== A sonda, à mão
+
+O primeiro movimento é um comando só, e vale rodá-lo fora do script para ver
+que não há truque: um pod descartável num namespace que **não** está no
+Service Mesh, chamando o serviço pelo nome.
+
+[source,bash,role="execute"]
+----
+oc run mtls-probe -n default --image=registry.access.redhat.com/ubi9/ubi-minimal \
+  --restart=Never --rm -i -- curl -s -m 6 -o /dev/null \
+  -w 'HTTP=%{http_code} exit=%{exitcode}\n' \
+  http://discounts.travel-agency:8000/discounts/probe
+----
+
+O `exit=56` é o `curl` dizendo que a conexão foi encerrada pelo outro lado
+antes de qualquer resposta. Quem encerrou foi o sidecar do `discounts`, que
+em `STRICT` só aceita conexões com certificado de cliente.
+
+.O contraste, se quiser ver: a mesma sonda em `PERMISSIVE`
+[%collapsible]
+====
+Sozinho, o `STRICT` parece redundante -- afinal a `AuthorizationPolicy` do
+segundo movimento já recusa quem não é vendedor. O contraste mostra por que
+não é. Troque o modo:
+
+[source,bash,role="execute"]
+----
+oc patch peerauthentication travel-agency-mtls -n travel-agency \
+  --type=merge -p '{"spec":{"mtls":{"mode":"PERMISSIVE"}}}'
+----
+
+Repita a sonda acima. Agora ela devolve `HTTP=403 exit=0`: a conexão em texto
+claro **completa**, e quem recusa é a `AuthorizationPolicy` -- só que, sem
+mTLS, não há identidade nenhuma do outro lado para ela autorizar. O `STRICT`
+é o que garante que a pergunta "quem é você?" tem resposta antes de "você
+pode?".
+
+Volte ao estado base antes de seguir; as próximas partes o conferem:
+
+[source,bash,role="execute"]
+----
+bash scripts/demo.sh mesh_base
+----
+====
 
 == Navegador
 
-{kiali_url}/console/graph/namespaces?namespaces=travel-agency&duration=300[Traffic Graph: travel-agency, janela de 5 min^]
-em *Versioned app graph*: depois do terceiro movimento, a divisão entre v1 e
-v2 no `discounts`. A versão não aparece na resposta -- só na métrica e no grafo.
-
-include::partial$entrar-kiali.adoc[]
+De volta ao Kiali, depois do terceiro movimento: em **Versioned app graph**,
+duas arestas chegam ao `discounts`, uma para `v1` e outra para `v2`, com o
+percentual em cada uma. A versão não aparece na resposta -- v1 e v2 são a
+mesma imagem e devolvem o mesmo corpo. A divisão só existe na métrica e no
+grafo.
 
 == Evidência
 
-Painel **Canário · Divisão entre v1 e v2 no discounts** em {grafana_url}/d/rhcl-evidencia[Evidência das partes^].
+Painel **Canário · Divisão entre v1 e v2 no discounts** em
+{grafana_url}/d/rhcl-evidencia[Evidência das partes^].
 
 include::partial$entrar-grafana.adoc[]
 
@@ -54,7 +135,7 @@ include::partial$entrar-grafana.adoc[]
 
 Quatro objetos, um por movimento:
 
-* a `PeerAuthentication` `travel-agency-mtls` -- exige mTLS
+* a `PeerAuthentication` `travel-agency-mtls` -- exige mTLS no namespace
 * a `AuthorizationPolicy` `discounts-only-sellers` -- compara a identidade provada
 * o `VirtualService` `discounts` -- a divisão 90/10
 * a `DestinationRule` `discounts` -- os subsets v1 e v2
@@ -66,17 +147,25 @@ Os quatro, como estão no cluster:
 oc get peerauthentication,authorizationpolicy,virtualservice,destinationrule -n travel-agency
 ----
 
-E um deles por inteiro -- troque o tipo e o nome para ler os outros:
+E dois deles por inteiro. A `PeerAuthentication` é o objeto mais curto do
+módulo: um modo, para o namespace inteiro.
+
+[source,bash,role="execute"]
+----
+oc get peerauthentication travel-agency-mtls -n travel-agency -o yaml
+----
+
+A `AuthorizationPolicy` é onde está o nome que o segundo movimento comparou --
+procure `principals`: é o SPIFFE ID do ServiceAccount dos vendedores,
+`cluster.local/ns/travel-agency/sa/discount-access-sa`.
 
 [source,bash,role="execute"]
 ----
 oc get authorizationpolicy discounts-only-sellers -n travel-agency -o yaml
 ----
 
-[source,bash,role="execute"]
-----
-oc get peerauthentication,authorizationpolicy,virtualservice,destinationrule -n travel-agency
-----
+Os quatro arquivos estão em `base/mesh/`, no terminal, em
+`/home/lab-user/rhcl-connectivity-demo`.
 
 **Nenhum destes objetos é do Connectivity Link.** São todos do Service Mesh --
 e é justamente esse o ponto do exercício: a fronteira leste-oeste tem outro
@@ -88,4 +177,3 @@ O Connectivity Link respondeu quem entra, quanto pode e quanto custa. O
 Service Mesh respondeu quem fala com quem, em qual versão, e o que acontece
 quando quebra. São duas fronteiras diferentes, com produtos diferentes -- e
 nenhuma linha de aplicação mudou em nenhuma das duas.
-

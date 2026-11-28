@@ -1,47 +1,61 @@
 include::partial$numeros.adoc[]
-= Módulo 2 — Service Mesh: a fronteira de dentro (em preparação)
-:navtitle: Módulo 2 — Em preparação
+= Módulo 2 — Service Mesh: a fronteira de dentro
+:navtitle: Módulo 2 — Introdução
 
-**Em preparação · quatro partes · cerca de 26 minutos no ambiente de referência**
-
-[NOTE]
-====
-Este módulo ainda não roda neste ambiente: aqui não há Service Mesh, e os
-serviços da aplicação não têm proxy ao lado. As partes estão escritas e funcionam
-no ambiente de referência, e ficam no guia para leitura e revisão. Os
-comandos delas não vão responder aqui.
-====
+**Quatro partes · cerca de 26 minutos**
 
 **Produto protagonista:** Red Hat OpenShift Service Mesh
 
 == O que você vai conseguir fazer
 
-* explicar por que proteger a entrada não protege o que acontece lá dentro;
-* colocar uma versão nova no ar recebendo uma fração do tráfego;
-* distinguir as duas respostas que uma plataforma dá quando o serviço do outro
-  lado começa a falhar -- e por que as duas devolvem o mesmo código;
+* explicar por que proteger a entrada não protege o que acontece lá dentro, e
+  provar isso com um pod sem sidecar;
+* colocar uma versão nova no ar recebendo uma fração do tráfego, e ver a
+  fração se mover no Kiali e no Grafana;
 * distinguir os dois `503` que o Service Mesh produz quando o serviço do outro
-  lado começa a falhar;
+  lado começa a falhar -- e por que as duas respostas devolvem o mesmo código;
 * dizer onde o mTLS começa e onde termina -- inclusive no salto do Gateway até
   o Authorino e o Limitador.
 
 == A ideia que atravessa as quatro partes
 
-Os módulos anteriores trataram a **borda**: quem entra, quanto passa, quanto
-custa. Mas uma aplicação real é feita de serviços que se chamam entre si -- e
-uma chave de API que abre a porta da rua não diz nada sobre quem pode abrir as
-portas internas.
+O Módulo 1 tratou da **borda**: quem entra, quanto passa, quanto custa. Mas
+uma aplicação real é feita de serviços que se chamam entre si -- e uma chave
+de API que abre a porta da rua não diz nada sobre quem pode abrir as portas
+internas.
 
-Este módulo é sobre essa segunda fronteira, a **leste-oeste**.
+Este módulo é sobre essa segunda fronteira, a **leste-oeste**. O ambiente já
+está pronto para ela: a aplicação `travel-agency` roda com um proxy ao lado
+de cada serviço, e os quatro objetos do Service Mesh que as partes leem estão
+aplicados no namespace.
+
+== O ambiente deste módulo
+
+Você é administrador do cluster inteiro, e tudo que o módulo pede roda do
+terminal do guia, em `/home/lab-user/rhcl-connectivity-demo`:
+
+* `bash scripts/demo.sh <passo>` executa cada parte, movimento a movimento,
+  com uma pausa antes de cada comando (Enter segue, `p` pula, Ctrl-C sai);
+* `oc` direto, para ler qualquer objeto de `travel-agency`, de
+  `kuadrant-system` ou de `ingress-gateway`;
+* o Kiali, o Grafana e a tela de traces, que abrem sem senha.
 
 == O que você precisa antes
 
-O Módulo 1. As partes {p-canario}, {p-resiliencia} e {p-canal} partem do estado que a {p-leste} estabelece, então
-vale fazê-las na ordem.
+O Módulo 1. As partes {p-canario}, {p-resiliencia} e {p-canal} partem do
+estado que a parte {p-leste} estabelece, então vale fazê-las na ordem.
 
 == Aviso
 
-As partes {p-leste} a {p-resiliencia} alteram configuração de tráfego e a revertem no fim. Se você
-interromper uma delas no meio, o comando `bash scripts/demo.sh mesh_base`
-devolve tudo ao estado inicial.
+As partes {p-canario} e {p-resiliencia} alteram configuração de tráfego e a
+revertem no fim, inclusive com Ctrl-C. Se mesmo assim algo ficar para trás,
+este comando devolve o `VirtualService`, a `DestinationRule` e o mTLS ao que
+`base/mesh/` declara (~5 s):
 
+[source,bash,role="execute"]
+----
+bash scripts/demo.sh mesh_base
+----
+
+Cada passo confere esse estado ao começar e, se algo estiver fora, oferece
+rodar o `mesh_base` antes de seguir.

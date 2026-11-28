@@ -2,35 +2,47 @@ include::partial$numeros.adoc[]
 = 2.2 A promoção acontecendo, ao vivo
 :navtitle: 2.2 A promoção ao vivo
 
-**Para quem:** Desenvolvedor e Engenheiro de Plataforma -- quem promove, e quem decide o peso. · **3 min** · **muda estado** · depois do 7
+**Para quem:** Desenvolvedor e Engenheiro de Plataforma -- quem promove, e quem decide o peso. · **3 min** · **muda estado** · depois da parte {p-leste}
 
 [NOTE.antes]
 ====
-**Antes:** a parte {p-leste} na narrativa (ele mostra o 90/10 parado; este o põe em
-movimento). Tecnicamente roda sozinho, desde que o `discounts` esteja em
-90/10 -- ponto de partida e de retorno, e o script confere.
+**Antes:** a parte {p-leste} na narrativa (ela mostra o 90/10 parado; esta o
+põe em movimento). Tecnicamente roda sozinha, desde que o `discounts` esteja
+em 90/10 -- ponto de partida e de retorno, e o script confere.
 ====
 
-== Terminal
+== As telas, antes do terminal
 
 Abra **antes** o painel *Canário · Peso efetivo da v2* em
-{grafana_url}/d/rhcl-evidencia[Evidência das partes^]. Deixe-o visível ao lado do
-terminal: é a única tela do workshop que se move sozinha, acompanhando os
+{grafana_url}/d/rhcl-evidencia[Evidência das partes^]. Deixe-o visível ao lado
+do terminal: é a única tela do workshop que se move sozinha, acompanhando os
 cinco passos.
 
 include::partial$entrar-grafana.adoc[]
+
+Se tiver uma segunda aba, deixe nela o Kiali da parte anterior,
+{kiali_url}/console/graph/namespaces?namespaces=travel-agency&duration=300[Traffic Graph: travel-agency^],
+em **Versioned app graph**: o percentual escrito nas duas arestas que chegam
+ao `discounts` muda a cada passo, com o atraso da coleta.
+
+== Terminal
 
 [source,bash,role="execute"]
 ----
 bash scripts/demo.sh canario
 ----
 
-Cinco passos, 10 → 25 → 50 → 75 → 100, com tráfego em cada um e reversão
-automática para 90/10 no fim, inclusive com Ctrl-C.
+Cinco passos, 10 → 25 → 50 → 75 → 100. Em cada um, o script altera os dois
+pesos do `VirtualService` com um `oc patch`, manda doze chamadas pela borda
+com a chave gold para o painel ter o que mostrar, e segue. No fim reverte
+para 90/10 -- e também reverte se você sair com Ctrl-C.
 
-[source,bash]
+Para ver as requisições caindo em cada pod, rode com os logs ligados: verde
+é a v1, amarelo é a v2.
+
+[source,bash,role="execute"]
 ----
-LOGS=1 bash scripts/demo.sh canario     # segunda tela: o log das duas versões, verde v1 / amarelo v2
+LOGS=1 bash scripts/demo.sh canario
 ----
 
 == Evidência
@@ -48,6 +60,9 @@ parte faz cinco vezes:
 oc get virtualservice discounts -n travel-agency -o yaml
 ----
 
+Repare no que mais mora nesse objeto: `timeout: 3s` e `retries` com duas
+tentativas. É o mesmo arquivo, `base/mesh/virtualservice-discounts.yaml`, e a
+parte {p-resiliencia} volta a ele.
 
 == O que isso prova
 
@@ -55,4 +70,3 @@ Promover uma versão não foi um deploy: foi uma linha de peso num YAML. O
 binário da v2 já estava no ar desde o primeiro passo -- o que mudou foi quanto
 do tráfego chega nele. E quem decide esse número não é quem escreveu o código:
 é quem opera a plataforma, no mesmo arquivo onde moram o timeout e o retry.
-

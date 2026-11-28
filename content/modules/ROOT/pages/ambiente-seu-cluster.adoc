@@ -1,0 +1,104 @@
+include::partial$numeros.adoc[]
+= O seu cluster: o que roda nele, e o que é opcional
+:navtitle: O seu cluster
+:page-trilhas: Degustação · Básico · Intermediário · Avançado · Infra · Desenvolvedor · Operações
+
+**Leitura · ~5 min · não muda estado**
+
+include::partial$trilha.adoc[]
+
+Este cluster é seu. Não há outro participante nele, e o seu login no console
+é o de administrador. Tudo o que o guia manda fazer, você pode fazer; tudo o
+que você quebrar, só você sente. Esta página é o mapa do que está no ar, para
+você saber onde cada coisa mora antes de precisar dela.
+
+== O que está no ar
+
+Cada linha é uma camada que o provisionamento subiu antes de você entrar. A
+coluna do meio diz onde olhar quando algo não responder.
+
+[cols="2,2,3",options="header"]
+|===
+| camada | onde mora | como conferir
+
+| a aplicação de viagens
+| projeto `travel-agency` (seis serviços, cada um com o proxy do Service Mesh
+  ao lado)
+| `oc get pods -n travel-agency`
+
+| a borda: o Gateway e as policies do Connectivity Link
+| projetos `ingress-gateway` (o Gateway `prod-web`) e `kuadrant-system` (o
+  operador, o Authorino, o Limitador e as chaves de API)
+| `oc get gateway -n ingress-gateway` e `oc get authpolicy,ratelimitpolicy,planpolicy -A`
+
+| o Service Mesh
+| projeto `istio-system` (o plano de controle e o Kiali)
+| {kiali_url}[Kiali^]
+
+| métricas e traces
+| `openshift-monitoring` (Prometheus e Thanos), `monitoring` (Grafana) e
+  `tracing-system` (Tempo)
+| {grafana_url}[Grafana^] e {traces_url}[Traces^]
+
+| o portal e o repositório
+| `rhdh-rhcl` (Developer Hub), `gitlab-system` (GitLab), `openshift-gitops`
+  (Argo CD) e `openshift-pipelines` (Tekton)
+| {rhdh_url}[Developer Hub^], {gitlab_url}[GitLab^] e {argocd_url}[Argo CD^]
+
+| identidade
+| `keycloak` (as personas do golden path e o login do GitLab)
+| {keycloak_url}[Keycloak^]
+|===
+
+Os endereços e as credenciais de cada uma estão em xref:acessos.adoc[Seus
+acessos]. O que está na tabela acima é o que o xref:ambiente-conferir.adoc[preflight]
+verifica quando você pede.
+
+== O que é opcional, e como ligar
+
+Duas camadas não sobem por padrão. Elas existem no repositório e sobem com um
+comando, porque você é administrador; o que elas custam em tempo e em
+recursos é o motivo de não virem ligadas.
+
+[cols="1,2,2",options="header"]
+|===
+| camada | o que traz | como ligar
+
+| a cadeia de suprimento
+| SonarQube, Nexus e Advanced Cluster Security, usados pelos templates 4 e 5
+  do Developer Hub (aplicação e API com imagem própria, varrida e assinada)
+| `bash scripts/provision.sh cicd security` e, em seguida,
+  `WITH_ACS=true WITH_NEXUS=true WITH_SONARQUBE=true bash rhdh/setup-plugins.sh`
+  para as abas aparecerem no portal; conta uns quinze minutos
+
+| o Service Interconnect
+| o banco da aplicação servido de **outro site**, pelo túnel do Red Hat
+  Service Interconnect, com a console que mostra o tráfego atravessando; é o
+  que o xref:m4-00-intro.adoc[Módulo 4] pratica
+| `bash scripts/provision.sh interconnect`, e depois
+  `bash scripts/interconnect.sh status` para ver os dois sites ligados
+|===
+
+Quem pediu o ambiente pode ter ligado uma delas no pedido; nesse caso o
+comando acima só confirma que já está no ar.
+
+== O que ele custa, e o que fazer com isso
+
+Um cluster inteiro para uma pessoa é o preço de ninguém atrapalhar ninguém.
+Duas consequências práticas:
+
+* **Ele dorme à noite.** O ambiente é desligado fora do horário e religado de
+  manhã. Nada se perde, mas os primeiros minutos depois de religar são lentos
+  enquanto os pods voltam. Se um comando falhar logo cedo, espere um minuto e
+  repita.
+* **Ele tem data para acabar.** A página do pedido mostra o prazo. O que você
+  quiser levar, o repositório da API que criou, uma policy que escreveu, vive
+  no GitLab deste cluster e vai embora com ele: exporte antes.
+
+[TIP]
+====
+Quebrou alguma coisa e não sabe o quê? xref:ambiente-recomecar.adoc[Recomeçar
+uma parte] desfaz por módulo, e xref:se-algo-nao-responder.adoc[Se algo não
+responder] tem o diagnóstico por sintoma. Como o cluster é seu, o pior caso é
+pedir outro.
+====

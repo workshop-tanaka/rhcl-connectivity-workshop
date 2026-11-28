@@ -7,9 +7,18 @@ include::partial$numeros.adoc[]
 
 include::partial$trilha.adoc[]
 
+ifdef::foco_rhcl,foco_rhsi[]
 Esta sessão não pratica o Red Hat OpenShift Service Mesh. Esta página diz o
 que ele faz, para você saber onde ele entraria -- e o que **não** pedir ao
 produto que você está vendo.
+endif::[]
+ifndef::foco_rhcl,foco_rhsi[]
+O Red Hat OpenShift Service Mesh é o produto do xref:m2-00-intro.adoc[{m2}]:
+é lá que você o pratica, da identidade entre serviços ao salto do Gateway até
+quem decide. Esta página é o resumo de uma folha: o que ele faz, onde ele
+termina, e o que **não** pedir a ele -- para ler antes do módulo, ou para
+voltar depois e conferir a divisão de papéis.
+endif::[]
 
 == A pergunta que ele responde
 
@@ -45,11 +54,24 @@ gratuito do parceiro do plano completo, e não conta consumo por contrato.
 
 Plano, cota e chave de API são perguntas do Connectivity Link.
 
+ifdef::foco_rhcl,foco_rhsi[]
 == Onde ele entraria nesta aplicação
 
 Atrás do `travels`. A API de viagens responde chamando `flights`, `hotels`,
 `cars` e `insurances`; o Service Mesh decide se cada um desses saltos é
 permitido, e os instrumenta.
+endif::[]
+ifndef::foco_rhcl,foco_rhsi[]
+== Onde ele entra nesta aplicação
+
+Atrás do `travels`. A API de viagens responde chamando `flights`, `hotels`,
+`cars` e `insurances`, e os quatro chamam o `discounts`; o Service Mesh
+decide se cada um desses saltos é permitido, e os instrumenta. No seu
+cluster isso já está no ar: cada serviço de `travel-agency` roda com um
+sidecar, a `PeerAuthentication` do namespace está em `STRICT`, e uma
+`AuthorizationPolicy` diz quem pode chamar o `discounts` -- a parte
+xref:m2-01-leste-oeste.adoc[{p-leste}] prova as três coisas.
+endif::[]
 
 == Onde um termina e o outro começa
 
@@ -157,7 +179,23 @@ endif::[]
 
 == Onde praticar
 
+ifdef::foco_rhcl,foco_rhsi[]
 Na sessão de Service Mesh, ou na completa. A
-xref:fronteiras.adoc[página das sessões] diz o que cada uma cobre, e a
-xref:fronteiras.adoc[página das três fronteiras] mostra os três produtos numa
-requisição só.
+xref:fronteiras.adoc[página das três fronteiras] diz o que cada sessão cobre
+e mostra os três produtos numa requisição só.
+endif::[]
+ifndef::foco_rhcl,foco_rhsi[]
+No xref:m2-00-intro.adoc[{m2}], em quatro partes:
+
+* xref:m2-01-leste-oeste.adoc[{p-leste}] -- mTLS provado por um pod sem
+  sidecar, a autorização por identidade de serviço e a divisão 90/10;
+* xref:m2-02-canario.adoc[{p-canario}] -- a promoção da v2, de 10 a 100 %,
+  com o medidor do Grafana se movendo;
+* xref:m2-03-resiliencia.adoc[{p-resiliencia}] -- o circuit breaker e os
+  dois `503`;
+* xref:m2-04-canal.adoc[{p-canal}] -- o salto do Gateway ao Authorino e ao
+  Limitador, e o mapa de onde o mTLS termina.
+
+O xref:m3-00-intro.adoc[{m3}] volta a ele para diagnosticar: as partes
+{p-rastreavel} e {p-trace} seguem uma requisição salto a salto pelos proxies.
+endif::[]
