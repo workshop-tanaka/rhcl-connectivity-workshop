@@ -204,9 +204,23 @@
                 limits: {cpu: "2", memory: 4Gi}
                 requests: {cpu: 250m, memory: 1Gi}
             resourceExclusions: >-
-              {{ (r_argocd.resources[0].spec.resourceExclusions | default(''))
-                 ~ ('' if 'ClusterServiceVersion' in (r_argocd.resources[0].spec.resourceExclusions | default(''))
-                    else '\n- apiGroups:\n  - operators.coreos.com\n  clusters:\n  - "*"\n  kinds:\n  - ClusterServiceVersion\n') }}
+              {{ _excl_atual if 'ClusterServiceVersion' in _excl_atual
+                 else ([_excl_atual | trim, _csv_excl | trim] | select | join(_nl)) ~ _nl }}
+      vars:
+        # O '\n' dentro de uma string Jinja NAO vira quebra de linha aqui: a
+        # primeira versao gravou '\n- apiGroups' literal, o controller morreu em
+        # 'error unmarshalling excluded resources' (2gc5b e pd5gg, 2026-11-29).
+        # A quebra vem de uma string YAML entre aspas duplas, e o bloco, de um
+        # escalar literal.
+        _nl: "\n"
+        _excl_atual: "{{ r_argocd.resources[0].spec.resourceExclusions | default('') }}"
+        _csv_excl: |
+          - apiGroups:
+            - operators.coreos.com
+            clusters:
+            - "*"
+            kinds:
+            - ClusterServiceVersion
       register: r_argocd_patch
       when:
         - _unica | bool
