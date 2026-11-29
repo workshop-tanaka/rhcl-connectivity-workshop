@@ -754,7 +754,14 @@
       when: _showroom_rhdp | default(false)
       no_log: true
 
-    - name: "instancia unica -- reiniciar o Showroom para reconstruir o conteudo"
+    # O Showroom do RHDP clona o conteudo da ref que o PEDIDO tinha
+    # (env GIT_REPO_REF do container 'content', gravada na criacao). Promover a
+    # onda num cluster ja pedido trocava o chart e o Job, mas o participante
+    # continuava lendo a pagina da onda antiga: no 27zfm, 2gc5b e pd5gg
+    # (2026-11-29) o Showroom servia a workshop-v0.142, com dez 'em preparacao',
+    # enquanto o Job rodava a v0.145. O conteudo segue a ref desta onda.
+    # O patch estrategico casa os containers e as variaveis pelo nome.
+    - name: "instancia unica -- reiniciar o Showroom na ref desta onda"
       kubernetes.core.k8s:
         state: patched
         api_version: apps/v1
@@ -767,6 +774,23 @@
               metadata:
                 annotations:
                   rhcl.demo/atributos-em: "{{ now(utc=true, fmt='%Y-%m-%dT%H:%M:%SZ') }}"
+              spec:
+                # quem CLONA e o init 'git-cloner'; o 'content' so le o que ele
+                # deixou no emptyDir -- os dois levam a ref
+                initContainers:
+                  - name: git-cloner
+                    env:
+                      - name: GIT_REPO_URL
+                        value: "{{ showroom_repo_url }}"
+                      - name: GIT_REPO_REF
+                        value: "{{ showroom_repo_ref }}"
+                containers:
+                  - name: content
+                    env:
+                      - name: GIT_REPO_URL
+                        value: "{{ showroom_repo_url }}"
+                      - name: GIT_REPO_REF
+                        value: "{{ showroom_repo_ref }}"
       when: _showroom_rhdp | default(false)
 
     - name: "instancia unica -- a URL do Showroom do RHDP"
