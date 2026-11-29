@@ -253,11 +253,19 @@
       when: _unica | bool
       changed_when: true
 
+    # Uma segunda tentativa por item: o operator do Developer Hub reconcilia
+    # a instancia em rajadas, e o install.sh e o setup-gitlab.sh sao
+    # idempotentes (27zfm, 2026-11-29: a primeira passada morreu esperando o
+    # rollout; o pod ficou Ready minutos depois).
     - name: "instancia unica -- o portal e a camada GitLab"
       ansible.builtin.command:
         cmd: "bash {{ item }}"
         chdir: "{{ _demo_dir }}"
       loop: [rhdh/install.sh, rhdh/setup-gitlab.sh]
+      register: r_portal
+      retries: 1
+      delay: 30
+      until: r_portal.rc == 0
       when: _unica | bool
       changed_when: true
 
