@@ -511,11 +511,16 @@
     # deixa o participante no errado. Aqui o Job ADOTA o do RHDP: descobre o
     # namespace pela ConfigMap que so o RHDP escreve, mescla os nossos
     # atributos nela e reinicia o pod, que reconstroi o conteudo na subida.
+    # SEM 'name' e sem namespace: com 'name' o k8s_info procura so no
+    # namespace padrao e devolve vazio (pd5gg, 2026-11-29: a adocao foi pulada,
+    # o role publicou um segundo Showroom e o portao do Showroom reprovou o do
+    # RHDP). O field selector lista todos os namespaces.
     - name: "instancia unica -- o Showroom que o RHDP publicou"
       kubernetes.core.k8s_info:
         api_version: v1
         kind: ConfigMap
-        name: showroom-userdata
+        field_selectors:
+          - metadata.name=showroom-userdata
       register: r_ud_todos
       when: _unica | bool
       no_log: true
