@@ -106,8 +106,10 @@ dos dois; o que ainda não foi pushado está marcado.
 
 ### Pendente de você
 
-- [ ] **Push** de `main` + `workshop-v0.144` nos dois repositórios, e a
-  Release dos plugins da tag (`plugins-release.sh publica`).
+- [x] **Push** de `main` + `workshop-v0.144` nos dois repositórios, e a
+  Release dos plugins da tag (`plugins-release.sh publica`): feito em
+  2026-11-29 09:35, com o seu ok; 11 pacotes na Release (0.16.0 e 0.16.1 do
+  plugin). O 27zfm foi apontado para a tag às 09:36 e o Job recomeçou.
 - [ ] **Pedido compact** no RHDP com a tag da onda, para medir se três
   workers são dispensáveis.
 - [ ] **Destruir 27zfm, 2gc5b e pd5gg** no dia do teste da onda (lifespan até
