@@ -120,7 +120,7 @@ Mas só a **aplicação** pode levar o cabeçalho de correlação de uma chamada
 que ela **recebeu** para a próxima que ela **faz**. Onde o código não repassa
 o header, a árvore se parte em pedaços órfãos, cada um correto e sozinho.
 
-== Desafio: a chamada que a aplicação nunca viu
+== Passo 4 -- a chamada que a aplicação nunca viu
 
 Uma chamada **sem chave** leva `401` na borda. Ela deixa trace?
 

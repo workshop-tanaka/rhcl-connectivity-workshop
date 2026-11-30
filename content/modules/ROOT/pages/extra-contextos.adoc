@@ -353,28 +353,6 @@ aponta para ele com `sectionName`. Regra sem nome não recebe policy própria.
 Cinco policies do Connectivity Link aceitam o campo: `AuthPolicy`,
 `RateLimitPolicy`, `PlanPolicy`, `TokenRateLimitPolicy` e `TelemetryPolicy`.
 
-== Desafio: a busca só para o gold
-
-A regra `busca` é a única sem policy própria -- ela herda a da rota. Feche-a
-para o plano gold reaproveitando o arquivo do passo 4, trocando só o nome da
-policy e o `sectionName`:
-
-**Antes de rodar, preveja:** que linha da matriz muda, e para que três
-códigos?
-
-[source,bash,role="execute"]
-----
-sed -e 's/api1-admin/api1-busca/' -e 's/sectionName: admin/sectionName: busca/' passos/contextos/04-admin-so-para-gold.yaml | oc apply -f -
-oc wait --for=condition=Enforced authpolicy/api1-busca -n ctx-lab --timeout=120s
-sleep 5
-bash scripts/contextos.sh matriz
-bash scripts/contextos.sh status
-----
-
-Só a linha de `/catalogo/search` deve mudar, para `401 403 200` -- a mesma
-forma da linha do `admin`. E no status, a rota inteira continua `partially
-enforced`: cedeu mais um trecho.
-
 == Limpando
 
 [source,bash,role="execute"]

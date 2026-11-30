@@ -135,7 +135,7 @@ for i in $(seq 24); do curl -s -o /dev/null -w '%{http_code} ' -H 'Authorization
 embora as **duas** coisas: a mudança do merge request e a edição à mão. Quando
 a esteira aplica, vale o que está no Git.
 
-== Desafio -- leia o histórico de trás para a frente
+== Passo 4 -- leia o histórico de trás para a frente
 
 Sem olhar o terminal, preveja quantas linhas `bash scripts/esteira.sh
 historico` tem agora, e qual delas é o revert. Depois confira:

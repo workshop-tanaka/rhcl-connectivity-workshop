@@ -142,7 +142,7 @@ CAUTION: Não acrescente `travel-db` à lista de namespaces. Ele foi aposentado
 em 2026-08-31 -- o `mysqldb` mora em `travel-agency` -- e o Kiali responde
 `403 namespace is not accessible` para o grafo **inteiro**, não só para ele.
 
-== Desafio: o grafo é uma métrica desenhada
+== Passo 5 -- o grafo é uma métrica desenhada
 
 O Kiali não tem fonte própria: ele desenha `istio_requests_total`, a mesma
 métrica que você leu no proxy. Faça a pergunta "quem chamou o `discounts` nos

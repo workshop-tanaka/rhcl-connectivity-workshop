@@ -125,7 +125,7 @@ limite não sai mais barato que aceitar** -- a borda paga a autenticação e a
 contagem inteiras para dizer não. É um argumento de capacidade: uma rajada
 recusada custa à plataforma quase o mesmo que uma servida.
 
-== Desafio: a chamada que atravessa a aplicação inteira
+== Passo 4 -- a chamada que atravessa a aplicação inteira
 
 Os três traces acima são de `/travels`, que a aplicação responde sozinha. Faça
 uma chamada que provoca o fan-out -- `/travels/Rome` com o header `user`, como

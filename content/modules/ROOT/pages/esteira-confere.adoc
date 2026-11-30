@@ -252,7 +252,7 @@ bash scripts/esteira.sh estado | tail -2
 A esteira apaga o que deixou de estar na pasta -- e só o que ela mesma
 aplicou.
 
-== Desafio -- mude o que não é seu
+== Passo 6 -- mude o que não é seu
 
 Antes de fazer, preveja: o `README.md` está fora de `esteira/`. Um merge
 request que o edita tem um YAML válido na pasta, então o `esteira.sh confere`

@@ -224,7 +224,7 @@ image::capturas/m4-2-interconnect-appconn.png[O servico appconn no Network Obser
 eles e o que cada um publica. São duas perguntas diferentes, e cada tela
 responde à sua.
 
-== Desafio -- desfaça o par, e veja o que para e o que não para
+== Passo 5 -- desfaça o par, e veja o que para e o que não para
 
 Só lê o que acontece; a mudança é revertida no fim. O `Connector` do site
 remoto e o `Listener` do site do cluster só se encontram pela `routingKey`.

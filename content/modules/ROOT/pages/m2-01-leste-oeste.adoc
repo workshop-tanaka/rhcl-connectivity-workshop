@@ -24,7 +24,8 @@ do Istio, e o proxy ao lado de cada serviço também.
 Três fronteiras que a chave de API não cruza, uma por passo: quem **pode
 falar** (mTLS), quem pode falar **com quem** (identidade de serviço) e **qual
 versão** atende. Em cada uma você aplica um arquivo, prevê o efeito e o lê no
-terminal; nenhum dos arquivos é do Connectivity Link.
+terminal; nenhum dos arquivos é do Connectivity Link. No fim, uma linha a
+mais na policy do passo 2 deixa o `travels` entrar, sem reiniciar pod.
 
 include::partial$diagrama.adoc[]
 
@@ -286,7 +287,7 @@ Painel **Canário · Divisão entre v1 e v2 no discounts** em
 
 include::partial$entrar-grafana.adoc[]
 
-== Desafio: deixe o `travels` entrar
+== Passo 4 -- deixe o `travels` entrar
 
 Se a recusa do passo 2 é por identidade, autorizar o `travels` é acrescentar
 **uma linha** à policy: o SPIFFE ID do ServiceAccount dele, `default`. O
@@ -297,7 +298,7 @@ virar `200`?
 
 [source,bash,role="execute"]
 ----
-oc apply -f passos/leste-oeste/04-desafio-travels-tambem.yaml
+oc apply -f passos/leste-oeste/04-travels-tambem.yaml
 sleep 10
 P=$(oc get pod -n travel-agency -l app=travels -o name | head -1)
 oc exec -n travel-agency $P -c travels -- curl -s -m 4 -o /dev/null \

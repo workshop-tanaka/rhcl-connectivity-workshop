@@ -398,7 +398,9 @@ decisão que recomendo e já comecei a aplicar:
   linhas, "antes" de uma a três linhas, abertura de até 8 linhas, "O que
   você vai ver" com a aposta, 3 a 6 passos cada um com saída e uma linha "O
   que isso diz", "O que isso prova" com uma frase-tese, "Se algo não bater",
-  e opcionalmente "Desafio". Tamanho-alvo 150 a 300 linhas: `extra-contextos`
+  e opcionalmente "Desafio" (**retirado em 2026-11-30**: o que o desafio
+  ensinava e os passos não cobriam virou passo; o que repetia um passo saiu.
+  Quem pulava o desafio perdia o fecho da parte). Tamanho-alvo 150 a 300 linhas: `extra-contextos`
   (1153), `versoes` (857), `leitura-instalacao` (833), `m1-08` (563) e
   `m1-06` (544) são candidatas a dividir.
 - [ ] **5.6 Já aplicado** (`94c3d5d`): as cinco introduções no mesmo

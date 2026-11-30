@@ -191,7 +191,7 @@ Sem esse aviso, o Argo CD só consulta o repositório de tempos em tempos, a
 cada três minutos ou mais. O comando espera em vez de prometer um tempo.
 ====
 
-== Desafio -- tente aprovar como `app-dev`
+== Passo 7 -- tente aprovar como `app-dev`
 
 Antes de fazer, preveja: o `app-dev` abriu o merge request e tem conta no
 GitLab. Se ele mesmo tentar aceitá-lo, o que o GitLab mostra?

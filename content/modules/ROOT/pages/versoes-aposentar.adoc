@@ -220,20 +220,6 @@ duas barras crescem juntas; depois do 100, só a da v2. Os painéis contam
 cinco minutos; dê um minuto ao Prometheus.
 endif::[]
 
-== Desafio: religar a v1 só para um parceiro
-
-A acme não migrou a tempo. Reaplique o arquivo 06 (a v1 desligada para
-todos) e troque a policy por uma que deixe passar **só o plano free**: copie
-o arquivo 03, que já tem autenticação e predicado, e mude três coisas --
-`sectionName: v1`, o nome da policy, e o predicado para `== "free"`. Apague a
-`v1-desligada` e aplique a sua.
-
-**Antes de rodar, preveja:** com a policy nova, a chave gold recebe `410` ou
-`403`? (A resposta de recusa é da policy, e a copiada responde `403`.)
-
-Confira com o bloco do passo 3: free `200`, gold `403`. Limpe a sua policy
-com `oc delete authpolicy <nome> -n travel-agency`.
-
 == Se algo não bater
 
 * os cabeçalhos `deprecation`/`sunset` não aparecem no passo 1 → a rota

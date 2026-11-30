@@ -299,7 +299,7 @@ Nenhuma responde sozinha. É por isso que a parte {p-exposta} termina onde termi
 a configuração versionada, e não apenas aplicada.
 ====
 
-== Desafio: a chave vazou
+== As quatro fontes juntas: a chave vazou
 
 As quatro fontes acima respondem sobre o que **você** fez. A pergunta que
 chega num incidente é outra:

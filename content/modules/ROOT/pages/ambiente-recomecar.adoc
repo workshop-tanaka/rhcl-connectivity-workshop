@@ -133,7 +133,7 @@ cd ~/ambiente && bash scripts/esteira.sh estado | tail -4
 
 mostra o que divergiu; a parte xref:esteira-desvio.adoc[{p-desvio}Desvio e
 reversão] explica por que a volta é um commit, e não um comando. Os
-merge requests que sobraram abertos (os dos desafios) não mudam nada: feche-os
+merge requests que sobraram abertos (os que só mostram a recusa) não mudam nada: feche-os
 no GitLab quando quiser, como `plat-eng`. E o `main` local volta ao do
 GitLab com `cd ~/ambiente && git checkout -q main && git reset -q --hard
 origin/main`.

@@ -145,16 +145,16 @@ do salto. A fonte é a mesma que você acabou de ler no terminal, a métrica
 
 include::partial$entrar-kiali.adoc[]
 
-== Desafio: só a segunda metade
+== Passo 2 -- só a segunda metade
 
 Tire o `connectionPool` e deixe só o `outlierDetection`. O arquivo
-`02-desafio-so-ejecao.yaml` é isso.
+`02-so-ejecao.yaml` é isso.
 
 **Antes de rodar, preveja:** a mesma rajada de quarenta -- quantos `503`?
 
 [source,bash,role="execute"]
 ----
-oc apply -f passos/resiliencia/02-desafio-so-ejecao.yaml
+oc apply -f passos/resiliencia/02-so-ejecao.yaml
 sleep 12
 P=$(oc get pod -n travel-agency -l app=cars -o name | head -1)
 oc exec -n travel-agency $P -c istio-proxy -- pilot-agent request POST reset_counters >/dev/null 2>&1

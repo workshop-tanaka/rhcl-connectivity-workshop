@@ -349,35 +349,6 @@ nenhuma. É o argumento mais concreto a favor do caminho pavimentado da parte
 xref:m5-01-colheita.adoc[{p-colheita}]: lá, a rota e a policy dela nascem no
 mesmo commit -- e não há janela.
 
-== Desafio: a equipe B assume a rota esquecida
-
-Dê à `/api3` uma policy própria, aberta como a `/api2`, e veja quem passa a
-governar o prefixo. A rota já existe; o que falta é só a policy, escrita à
-mão no namespace da equipe:
-
-**Antes de rodar, preveja:** na saída do `quem-governa`, a linha do `/api3`
-vai apontar para qual policy, em qual projeto?
-
-[source,bash,role="execute"]
-----
-cat <<'EOF' | oc apply -f -
-apiVersion: kuadrant.io/v1
-kind: AuthPolicy
-metadata: {name: api3-anonima, namespace: pfx-equipe-b}
-spec:
-  targetRef: {group: gateway.networking.k8s.io, kind: HTTPRoute, name: api3}
-  rules:
-    authentication:
-      anonimo: {anonymous: {}}
-EOF
-oc wait --for=condition=Enforced authpolicy/api3-anonima -n pfx-equipe-b --timeout=120s
-bash scripts/prefixos.sh quem-governa
-----
-
-A linha do `/api3` deve trocar `pfx-gw/borda-deny-all` por
-`pfx-equipe-b/api3-anonima`: o teto cedeu o prefixo para a equipe, no namespace
-dela, sem ninguém tocar no Gateway.
-
 == Limpando
 
 [source,bash,role="execute"]

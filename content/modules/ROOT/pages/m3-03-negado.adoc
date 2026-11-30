@@ -322,13 +322,13 @@ comportamento contradiz a configuração.
 
 https://gateway-api.sigs.k8s.io/concepts/security-model/[Como a delegação de regras funciona no Gateway API^]
 
-== Desafio: diagnostique sem saber a resposta
+== Uma estação sorteada: diagnostique sem saber a resposta
 
 Aqui é onde você descobre se aprendeu, em vez de achar que aprendeu.
 
 [source,bash,role="execute"]
 ----
-bash scripts/negado.sh desafio
+bash scripts/negado.sh sorteia
 ----
 
 O comando provoca **uma das seis estações, sorteada**, e mostra só o sintoma.

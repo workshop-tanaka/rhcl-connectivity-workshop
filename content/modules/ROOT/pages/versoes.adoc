@@ -307,25 +307,6 @@ pode: a liberação é de **uma chave**. Para liberar a própria `/v2` a um
 parceiro só, o caminho é o mesmo -- trocar, na policy do passo 3, o predicado
 de plano pelo nome da chave.
 
-== Desafio: o silver entra no acesso antecipado, o free não
-
-Produto decidiu: o acesso antecipado da `/v2` passa a ser **só gold**. Edite
-uma cópia do arquivo 03 trocando `["gold", "silver"]` por `["gold"]`, aplique
-e repita o bloco do passo 3.
-
-**Antes de rodar, preveja:** o silver vai receber `403` na `/v2`. E com
-`x-api-version: 2` na `/atual`, muda algo?
-
-[source,bash,role="execute"]
-----
-sed 's/\["gold", "silver"\]/["gold"]/' passos/versoes/03-v2-acesso-antecipado.yaml > /tmp/03-so-gold.yaml
-oc apply -f /tmp/03-so-gold.yaml
-sleep 11
-----
-
-A `/atual` com cabeçalho não muda: é outra regra, com outra policy. Volte com
-`oc apply -f passos/versoes/03-v2-acesso-antecipado.yaml`.
-
 == Se algo não bater
 
 * `/v1` e `/v2` continuam `403` depois do passo 2 → a policy ainda não está

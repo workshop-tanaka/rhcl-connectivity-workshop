@@ -29,7 +29,7 @@ grep -H 'weight' passos/canario/01-v2-25.yaml passos/canario/04-v2-100.yaml
 
 [source,text]
 ----
-01-v2-25.yaml  02-v2-50.yaml  03-v2-75.yaml  04-v2-100.yaml  05-desafio-rollback.yaml  README.md
+01-v2-25.yaml  02-v2-50.yaml  03-v2-75.yaml  04-v2-100.yaml  05-rollback.yaml  README.md
 passos/canario/01-v2-25.yaml:          weight: 75
 passos/canario/01-v2-25.yaml:          weight: 25
 passos/canario/04-v2-100.yaml:          weight: 0
@@ -167,7 +167,7 @@ I1128 15:22:57  1 discounts.go:86] [discounts/v2] GetDiscounts for user theonlyu
 Depois do passo 4, o log da `v1` para de andar, e o da `v2` recebe tudo.
 ====
 
-== Desafio: o rollback
+== Passo 5 -- o rollback
 
 Algo deu errado na `v2`. Volte **tudo** para a `v1` com um arquivo só -- e
 confira que a `v2`, agora com peso zero, continua de pé.
@@ -177,8 +177,8 @@ confira que a `v2`, agora com peso zero, continua de pé.
 
 [source,bash,role="execute"]
 ----
-cat passos/canario/05-desafio-rollback.yaml
-oc apply -f passos/canario/05-desafio-rollback.yaml
+cat passos/canario/05-rollback.yaml
+oc apply -f passos/canario/05-rollback.yaml
 sleep 4
 bash scripts/traffic.sh mesh-split
 ----
