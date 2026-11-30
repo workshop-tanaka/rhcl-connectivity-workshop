@@ -895,7 +895,12 @@
           else
             git clone --quiet --branch {{ demo_ref }} {{ demo_repo_url }} $D;
           fi;
-          git -C $D describe --tags"
+          git -C $D describe --tags;
+          K=/home/lab-user/.kube/config; S=/var/run/secrets/kubernetes.io/serviceaccount; mkdir -p /home/lab-user/.kube;
+          oc config set-cluster in --server=https://kubernetes.default.svc --certificate-authority=$S/ca.crt --kubeconfig=$K >/dev/null;
+          oc config set users.sa.tokenFile $S/token --kubeconfig=$K >/dev/null;
+          oc config set-context c --cluster=in --user=sa --namespace=$(cat $S/namespace) --kubeconfig=$K >/dev/null;
+          oc config use-context c --kubeconfig=$K >/dev/null; chmod 600 $K"
       register: r_clone
       retries: 5
       delay: 10
@@ -974,6 +979,16 @@
                   # o traefik, que aceita workingDir e nao reclama.
                   - name: terminal
                     workingDir: /home/lab-user/rhcl-connectivity-demo
+                    # KUBECONFIG explicito, e nao a configuracao in-cluster: com
+                    # ela o oc IGNORA o --as (nenhum header Impersonate-User sai),
+                    # e o 'oc auth can-i ... --as=app-dev' da parte 1.4 respondia
+                    # 'yes' para tudo -- a pergunta voltava como a do cluster-admin
+                    # do terminal (g8r9q, 2026-11-30). O arquivo (gravado na tarefa
+                    # do clone, acima) le o token do proprio pod por tokenFile, que
+                    # o kubelet renova: nao expira como um token copiado.
+                    env:
+                      - name: KUBECONFIG
+                        value: /home/lab-user/.kube/config
       failed_when: false
 
     # O patch acima dispara um ROLLOUT, e a tarefa seguinte entrava no pod
