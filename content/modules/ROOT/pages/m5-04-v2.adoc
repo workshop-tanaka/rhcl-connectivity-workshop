@@ -70,6 +70,10 @@ que o Service Mesh conhece; e `reservas-v1`, o da versão, que seleciona
 
 Em **Create**, escolha **3. Publicar uma v2 — canary por pull request**.
 
+Os campos já vêm preenchidos com os valores desta tabela, inclusive o
+domínio e o repositório, que saem deste cluster. Confira cada um contra a
+tabela, e só mude se quiser outro nome.
+
 [cols="1,2,3",options="header"]
 |===
 | seção | campo | o que colocar

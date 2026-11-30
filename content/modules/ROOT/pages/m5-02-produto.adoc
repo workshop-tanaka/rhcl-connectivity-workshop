@@ -77,13 +77,17 @@ image::capturas/m5-2-rhdh-create.png[A pagina Self-service do Developer Hub com 
 O formulário tem cinco seções. A leitura {p-colheita} já disse o que cada
 campo vira; aqui, o que preencher:
 
+Os campos já vêm preenchidos com os valores desta tabela, inclusive o
+domínio e o repositório, que saem deste cluster. Confira cada um contra a
+tabela, e só mude se quiser outro nome.
+
 [cols="1,2,3",options="header"]
 |===
 | seção | campo | o que colocar
 
 .3+| **Identidade do servico**
 | *Nome*
-| `reservas`
+| `reservas` (o padrão)
 
 | *Descricao*
 | o que vier -- aparece no catálogo e no produto. Pode ter dois-pontos: o
@@ -98,8 +102,9 @@ campo vira; aqui, o que preencher:
 | **vazio**: vira o nome do serviço
 
 | *Dominio de apps do cluster*
-| `{cluster_domain}` -- o campo **não tem default** de propósito; um domínio
-  de outro cluster geraria uma rota que o Gateway aceita e nunca serve
+| `{cluster_domain}` -- já vem preenchido com o domínio **deste** cluster;
+  um domínio de outro cluster geraria uma rota que o Gateway aceita e nunca
+  serve
 
 | *Imagem do container* e *Porta*
 | deixe o padrão: um serviço de eco que devolve em JSON a requisição que

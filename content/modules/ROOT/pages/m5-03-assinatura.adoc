@@ -54,6 +54,10 @@ plano que não exista deixaria o pedido preso sem explicação óbvia.
 Em **Create**, escolha **2. Assinar uma API — pedido de chave por pull
 request**.
 
+Os campos já vêm preenchidos com os valores desta tabela, inclusive o
+domínio e o repositório, que saem deste cluster. Confira cada um contra a
+tabela, e só mude se quiser outro nome.
+
 [cols="1,2,3",options="header"]
 |===
 | seção | campo | o que colocar
