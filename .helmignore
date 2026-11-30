@@ -1,0 +1,16 @@
+# O Argo renderiza o chart a partir da RAIZ do repositorio (Path "."), e o
+# helm le todo arquivo da pasta -- inclusive o .git/. Num clone novo o pack do
+# git passou de 5 MiB (as capturas do guia) e o helm recusa: "chart file
+# pack-*.pack is larger than the maximum file size 5242880". Nada abaixo e
+# lido pelos templates (nenhum .Files.Get); o Job clona o repositorio sozinho.
+.git/
+.github/
+.remember/
+catalog/
+content/
+docs/
+edicoes/
+em-breve/
+entregas/
+playbooks/
+scripts/
