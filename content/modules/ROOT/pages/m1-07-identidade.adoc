@@ -222,15 +222,37 @@ Não é uma escolha de plataforma tomada uma vez para todo mundo: é **por
 produto de API**, e os dois convivem na mesma borda, com o mesmo operator e as
 mesmas policies -- que é o que você acabou de ver.
 
-== Desafio
+== Desafio: o mesmo 302, com alguém do outro lado
 
 Abra a `echo-api` **no navegador**, sem token:
 https://echo-travels.{cluster_domain}/[https://echo-travels.{cluster_domain}/^].
 
 **Antes de abrir, preveja:** o que aparece -- a tela em branco da parte
-{p-fechada}, ou outra coisa? Depois do login (o usuário `sistema-teste`, em
-xref:acessos.adoc[Seus acessos]), para qual endereço o navegador volta? Compare com o `302` do passo 2: é o mesmo redirecionamento, agora com
-alguém do outro lado para segui-lo.
+{p-fechada}, ou outra coisa?
+
+O que aparece é a **tela de login do Keycloak**: o mesmo `302` do passo 2,
+agora com um navegador para segui-lo. Não precisa entrar. Neste ambiente a
+`OIDCPolicy` lê o token do header `Authorization: Bearer` -- é o que o passo 2
+e qualquer programa mandam --, e o navegador não repete um header de um
+pedido para o outro: depois do login ele voltaria ao callback, receberia o
+token num header que não guarda, e seria mandado de novo ao login, em laço.
+
+[source,bash,role="execute"]
+----
+oc get oidcpolicy echo-api-oidc -n echo-api -o jsonpath='{.spec.auth.tokenSource}{"\n"}'
+----
+
+[source,text]
+----
+{"authorizationHeader":{"prefix":"Bearer"}}
+----
+
+**O que isso diz:** a fonte do token é uma decisão da policy, e as fontes são
+**exclusivas**. Com `tokenSource: {cookie: {name: jwt}}`, o callback derivado
+passa a gravar `Set-Cookie` e o login no navegador termina na aplicação; em
+troca, quem chama com `Bearer` deixa de ser aceito. Este ambiente escolheu o
+header porque os consumidores da `echo-api` aqui são programas. Para um
+produto de pessoas, a escolha seria a outra -- e seria uma linha.
 
 == Se algo não bater
 
