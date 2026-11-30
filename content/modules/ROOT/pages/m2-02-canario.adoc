@@ -24,24 +24,20 @@ a **única** diferença são as linhas `weight`.
 [source,bash,role="execute"]
 ----
 ls passos/canario/
-diff passos/canario/01-v2-25.yaml passos/canario/04-v2-100.yaml
+grep -H 'weight' passos/canario/01-v2-25.yaml passos/canario/04-v2-100.yaml
 ----
 
 [source,text]
 ----
 01-v2-25.yaml  02-v2-50.yaml  03-v2-75.yaml  04-v2-100.yaml  05-desafio-rollback.yaml  README.md
-...
-<           weight: 75
----
->           weight: 0
-...
-<           weight: 25
----
->           weight: 100
+passos/canario/01-v2-25.yaml:          weight: 75
+passos/canario/01-v2-25.yaml:          weight: 25
+passos/canario/04-v2-100.yaml:          weight: 0
+passos/canario/04-v2-100.yaml:          weight: 100
 ----
 
-(O `diff` mostra também os comentários de cabeçalho, que mudam de um arquivo
-para o outro; o YAML em si só difere nesses dois números.)
+(Os arquivos só diferem nesses dois números: o peso da `v1` e o da `v2`. O
+resto, inclusive os comentários de cabeçalho, explica cada passo.)
 
 == As telas, antes do terminal
 

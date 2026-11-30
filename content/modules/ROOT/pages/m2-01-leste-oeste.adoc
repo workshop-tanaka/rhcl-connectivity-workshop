@@ -298,7 +298,7 @@ virar `200`?
 [source,bash,role="execute"]
 ----
 oc apply -f passos/leste-oeste/04-desafio-travels-tambem.yaml
-sleep 5
+sleep 10
 P=$(oc get pod -n travel-agency -l app=travels -o name | head -1)
 oc exec -n travel-agency $P -c travels -- curl -s -m 4 -o /dev/null \
   -w 'travels -> %{http_code}\n' http://discounts.travel-agency:8000/discounts/travels
@@ -317,7 +317,8 @@ conta com o `403` do `travels` na estação 5:
 [source,bash,role="execute"]
 ----
 oc apply -f base/mesh/authorizationpolicy-discounts.yaml
-sleep 5
+sleep 10
+P=$(oc get pod -n travel-agency -l app=travels -o name | head -1)
 oc exec -n travel-agency $P -c travels -- curl -s -m 4 -o /dev/null \
   -w 'travels -> %{http_code}\n' http://discounts.travel-agency:8000/discounts/travels
 ----

@@ -75,9 +75,11 @@ sequência passam? E quarenta **ao mesmo tempo**?
 
 [source,bash,role="execute"]
 ----
+P=$(oc get pod -n travel-agency -l app=cars -o name | head -1)
 cat passos/resiliencia/01-circuit-breaker.yaml
 oc apply -f passos/resiliencia/01-circuit-breaker.yaml
 sleep 12
+oc exec -n travel-agency $P -c istio-proxy -- pilot-agent request POST reset_counters >/dev/null 2>&1
 oc exec -n travel-agency $P -c cars -- sh -c 'for i in $(seq 40); do (curl -s -o /dev/null -w "%{http_code} " http://discounts.travel-agency:8000/discounts/cars &); done; sleep 6; echo'
 ----
 
@@ -100,6 +102,7 @@ contador do proxy do `cars`, sem esperar coleta:
 
 [source,bash,role="execute"]
 ----
+P=$(oc get pod -n travel-agency -l app=cars -o name | head -1)
 oc exec -n travel-agency $P -c istio-proxy -- pilot-agent request GET stats/prometheus 2>/dev/null \
   | grep '^istio_requests_total' | grep 'destination_service_name="discounts"' \
   | sed -E 's/.*response_code="([0-9]+)".*response_flags="([^"]*)".*} ([0-9]+).*/\1 \2 \3/' \
@@ -108,11 +111,13 @@ oc exec -n travel-agency $P -c istio-proxy -- pilot-agent request GET stats/prom
 
 [source,text]
 ----
-200 - 30
+200 - 10
 503 UO 30
 ----
 
-Três colunas: código, flag, quantas. Os `503` são todos `UO` -- *upstream
+Três colunas: código, flag, quantas. As quarenta chamadas da rajada, e só
+elas: o passo anterior zerou o contador antes de disparar. A divisão entre
+`200` e `503` varia de uma rodada para outra; o que não varia é a flag. Os `503` são todos `UO` -- *upstream
 overflow*: o `connectionPool` recusou por fila. E repare no que **não**
 apareceu: nenhum `UH`.
 
@@ -151,6 +156,7 @@ Tire o `connectionPool` e deixe só o `outlierDetection`. O arquivo
 ----
 oc apply -f passos/resiliencia/02-desafio-so-ejecao.yaml
 sleep 12
+P=$(oc get pod -n travel-agency -l app=cars -o name | head -1)
 oc exec -n travel-agency $P -c istio-proxy -- pilot-agent request POST reset_counters >/dev/null 2>&1
 oc exec -n travel-agency $P -c cars -- sh -c 'for i in $(seq 40); do (curl -s -o /dev/null -w "%{http_code} " http://discounts.travel-agency:8000/discounts/cars &); done; sleep 6; echo'
 oc exec -n travel-agency $P -c istio-proxy -- pilot-agent request GET stats/prometheus 2>/dev/null \
