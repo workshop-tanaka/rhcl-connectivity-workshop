@@ -35,7 +35,8 @@ Três rajadas de 14 chamadas, uma por plano, e três desenhos diferentes de
 `200` e `429`. Depois, o que separa os três: um rótulo no Secret de cada
 chave. E um parceiro mudando de plano sem que ninguém toque na policy, na rota
 ou na aplicação -- com uma armadilha no caminho, que vale conhecer antes de
-encontrá-la em produção.
+encontrá-la em produção. Por fim, o gold estourando a própria janela, com
+chamadas em paralelo.
 
 **Antes de rodar, preveja:** com os limites `free 3/10 s`, `silver 10/10 s` e
 `gold 30/10 s`, quantas das 14 chamadas de cada plano passam?
@@ -168,6 +169,32 @@ for i in $(seq 14); do curl -s -o /dev/null -w '%{http_code} ' -H "Authorization
 encontrou. Promover e rebaixar são o mesmo movimento: um rótulo, e a chave
 relida.
 
+== Passo 4 -- 42 chamadas de uma vez
+
+O limite do gold é 30 por 10 s. Mande **42 chamadas em paralelo** com a chave
+gold -- um laço sequencial não estoura a janela, porque leva mais de 10 s para
+dar a volta.
+
+**Antes de rodar, preveja:** quantas passam, e quantas levam `429`?
+
+[source,bash,role="execute",subs="attributes+"]
+----
+seq 42 | xargs -P 14 -I{} curl -s -o /dev/null -w '%{http_code}\n' -H 'Authorization: APIKEY {api_key_gold}' "https://{api_host}/travels" | sort | uniq -c
+----
+
+[source,text]
+----
+  30 200
+  12 429
+----
+
+**O que isso diz:** exatamente 30, e as outras 12 recusadas -- mesmo com 14
+chamadas chegando ao mesmo tempo, o contador é um só, e fecha na trigésima. É
+a janela de 10 s vista pelo lado de quem a estoura: a **proteção da
+infraestrutura**, não o contrato comercial, que é a cota do dia (a
+`Configuração e evidência`, abaixo, separa as duas). Espere 11 s antes de
+seguir, para não emprestar o `429` à próxima parte.
+
 == Console: o plano que virou limite
 
 {openshift_console_url}/kuadrant/policies/ns/travel-agency[Connectivity Link → Policies, no projeto da aplicação^]
@@ -229,32 +256,6 @@ Se todos continuarem respondendo, espere alguns segundos e insista no Azul: a
 janela do limite é curta, e quem vai devagar não a estoura.
 ====
 
-== Desafio: 42 chamadas de uma vez
-
-O limite do gold é 30 por 10 s. Mande **42 chamadas em paralelo** com a chave
-gold -- um laço sequencial não estoura a janela, porque leva mais de 10 s para
-dar a volta.
-
-**Antes de rodar, preveja:** quantas passam, e quantas levam `429`?
-
-[source,bash,role="execute",subs="attributes+"]
-----
-seq 42 | xargs -P 14 -I{} curl -s -o /dev/null -w '%{http_code}\n' -H 'Authorization: APIKEY {api_key_gold}' "https://{api_host}/travels" | sort | uniq -c
-----
-
-[source,text]
-----
-  30 200
-  12 429
-----
-
-**O que isso diz:** exatamente 30, e as outras 12 recusadas -- mesmo com 14
-chamadas chegando ao mesmo tempo, o contador é um só, e fecha na trigésima. É
-a janela de 10 s vista pelo lado de quem a estoura: a **proteção da
-infraestrutura**, não o contrato comercial, que é a cota do dia (a
-`Configuração e evidência`, abaixo, separa as duas). Espere 11 s antes de
-seguir, para não emprestar o `429` à próxima parte.
-
 == Se algo não bater
 
 * **As três linhas do passo 1 saem iguais (tudo `200`)** → o `PlanPolicy` não
@@ -273,6 +274,9 @@ seguir, para não emprestar o `429` à próxima parte.
   curto para o Authorino reler a chave → repita só a rajada; se persistir,
   `oc get secret apikey-free-acme -n kuadrant-system -L kuadrant.io/plan-id`
   confirma o rótulo.
+* **O passo 4 dá menos de 30 `200`** → a janela do gold já estava em uso (o
+  passo rodou duas vezes em menos de 10 s, ou o Postman chamou com a mesma
+  chave) → espere 11 s e repita.
 * **O painel da parte {p-negocio} sai vazio depois disto** → mais de 15 min
   entre as duas partes → repita o passo 1.
 

@@ -16,8 +16,9 @@ Esta é a API de viagens que já rodava. Vamos chamá-la sem credencial nenhuma.
 == O que você vai ver
 
 Quatro chamadas ao mesmo endereço, e quatro respostas diferentes: sem
-credencial, com uma chave inventada, com a chave de teste do plano gold e,
-por fim, a mesma chave boa numa **outra** API do mesmo Gateway. Em nenhuma
+credencial, com uma chave inventada, com a chave de teste do plano gold e a
+mesma chave boa numa **outra** API do mesmo Gateway. Por fim, a chave boa
+mandada no lugar errado da requisição. Em nenhuma
 delas a aplicação `travels` é acordada para decidir: quem responde é a borda,
 e ela explica a decisão nos cabeçalhos.
 
@@ -114,6 +115,33 @@ tipo de Gateway, credenciais diferentes -- a fronteira é por **API**, não "tem
 chave ou não tem". A parte xref:m1-07-identidade.adoc[{p-identidade} Chave ou identidade]
 volta a ela.
 
+== Passo 5 -- a chave boa, no lugar errado
+
+A policy diz **onde** a credencial viaja: no header `Authorization`, com o
+prefixo `APIKEY`. Mande a mesma chave gold de duas outras formas -- com o
+prefixo `Bearer`, e na URL.
+
+**Antes de rodar, preveja:** a borda vai dizer `credential not found` ou
+`the API Key provided is invalid`?
+
+[source,bash,role="execute",subs="attributes+"]
+----
+curl -s -o /dev/null -D - -H 'Authorization: Bearer {api_key_gold}' "https://{api_host}/travels" | grep -iE '^HTTP|x-ext-auth-reason'
+curl -s -o /dev/null -w '%{http_code}\n' "https://{api_host}/travels?api_key={api_key_gold}"
+----
+
+[source,text]
+----
+HTTP/2 401
+x-ext-auth-reason: {"api-key-authn":"credential not found","api-key-catalogo":"credential not found"}
+401
+----
+
+**O que isso diz:** a chave é válida, e mesmo assim `credential not found`:
+a borda só procura a credencial onde a policy mandou. Prefixo e lugar fazem
+parte do contrato, e são duas linhas da `AuthPolicy` (a `Configuração e
+evidência`, abaixo, as mostra).
+
 == Navegador: os dois lados da mesma porta
 
 ifeval::["{portal_free_url}" == ""]
@@ -145,33 +173,6 @@ recusa vem com `401` e **zero bytes de corpo**: o motivo está no cabeçalho
 de mostrar um erro.
 ====
 
-== Desafio: a chave boa, no lugar errado
-
-A policy diz **onde** a credencial viaja: no header `Authorization`, com o
-prefixo `APIKEY`. Mande a mesma chave gold de duas outras formas -- com o
-prefixo `Bearer`, e na URL.
-
-**Antes de rodar, preveja:** a borda vai dizer `credential not found` ou
-`the API Key provided is invalid`?
-
-[source,bash,role="execute",subs="attributes+"]
-----
-curl -s -o /dev/null -D - -H 'Authorization: Bearer {api_key_gold}' "https://{api_host}/travels" | grep -iE '^HTTP|x-ext-auth-reason'
-curl -s -o /dev/null -w '%{http_code}\n' "https://{api_host}/travels?api_key={api_key_gold}"
-----
-
-[source,text]
-----
-HTTP/2 401
-x-ext-auth-reason: {"api-key-authn":"credential not found","api-key-catalogo":"credential not found"}
-401
-----
-
-**O que isso diz:** a chave é válida, e mesmo assim `credential not found`:
-a borda só procura a credencial onde a policy mandou. Prefixo e lugar fazem
-parte do contrato, e são duas linhas da `AuthPolicy` (a `Configuração e
-evidência`, abaixo, as mostra).
-
 == Se algo não bater
 
 * **O passo 1 devolve `200`** → a policy da rota não está valendo →
@@ -187,6 +188,10 @@ evidência`, abaixo, as mostra).
   `oc get secret apikey-teste-gold -n kuadrant-system -o jsonpath='{.data.api_key}' | base64 -d`.
 * **O passo 3 devolve `429`** → alguém (você, no Postman, ou a parte
   {p-planos}) gastou a janela de 10 s do gold → espere 11 s e repita.
+* **O passo 5 devolve `200`** → a policy da rota foi alterada para procurar a
+  credencial também em outro lugar →
+  `oc get authpolicy travel-agency-authpolicy -n travel-agency -o jsonpath='{.spec.rules.authentication.api-key-authn.credentials}'`
+  tem de mostrar só `authorizationHeader` com prefixo `APIKEY`.
 * **O passo 4 devolve `401`** → a `echo-api` não está no ar ou a `OIDCPolicy`
   dela não está valendo → `oc get oidcpolicy -n echo-api` e a parte
   xref:m1-07-identidade.adoc[{p-identidade} Chave ou identidade].
@@ -250,7 +255,7 @@ spec:
     (`devportal.kuadrant.io/apiproduct: travels-api`) -- é o segundo `realm`
     do passo 1.
 <4> **Onde a credencial viaja.** `authorizationHeader` com prefixo `APIKEY` é
-    o que o desafio testou: `Bearer` e `?api_key=` não são procurados. O mesmo
+    o que o passo 5 testou: `Bearer` e `?api_key=` não são procurados. O mesmo
     bloco aceita `customHeader` (um header próprio, como `X-API-Key`) e
     `queryString` (a chave na URL, que entra em log de acesso e em trace).
     Trocar o lugar da credencial é trocar este bloco; a parte

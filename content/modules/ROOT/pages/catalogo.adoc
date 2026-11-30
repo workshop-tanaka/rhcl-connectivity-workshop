@@ -25,11 +25,12 @@ namespace de quem o escreveu.
 
 == O que você vai ver
 
-Quatro passos e três namespaces: o parceiro pede em `kuadrant-system`, o dono
+Cinco passos e três namespaces: o parceiro pede em `kuadrant-system`, o dono
 aprova em `travel-agency`, e a plataforma cunha em `kuadrant-system` o `Secret`
 que o Gateway lê. Você vai ver o pedido nascer *Pending*, a aprovação virar um
 objeto ao lado dele, a chave funcionar no plano pedido sem você ter escrito
-rótulo nenhum, e a revogação levar segundos.
+rótulo nenhum, a revogação levar segundos -- e um pedido negado, que não vira
+chave nenhuma.
 
 [cols="1,1,2",options="header"]
 |===
@@ -246,6 +247,31 @@ segundos. O `Secret` que o Gateway lia some junto, e a sombra e a aprovação no
 namespace do dono também. O dono pode fazer o mesmo pelo lado dele, em *API
 Key Approvals*.
 
+== Passo 5 -- e quando o dono diz não
+
+Nem todo pedido é aprovado. Peça uma segunda chave como no passo 1, agora
+`chave-nova-free`, no plano **free**. Depois, como dono, em *API Key
+Approvals*, na linha dela, **⋮ → Deny**.
+
+**Antes de rodar, preveja:** a chave negada vira `Secret` de enforcement, como
+a aprovada no passo 2?
+
+[source,bash,role="execute"]
+----
+oc get apikey chave-nova-free -n kuadrant-system
+oc get secret -n kuadrant-system -l devportal.kuadrant.io/apiproduct=travels-api --show-labels
+----
+
+**O que isso diz:** o pedido continua existindo, e em *My API Keys* deixa de
+ser *Pending*; mas a lista de `Secret` de enforcement não tem nenhum para ele.
+Negar é o dono escrever `approved: false` no namespace dele -- e, sem `Secret`,
+o Gateway não tem o que aceitar. Apague o pedido no fim:
+
+[source,bash,role="execute"]
+----
+oc delete apikey chave-nova-free -n kuadrant-system
+----
+
 == O que acontece por baixo
 
 [source,text]
@@ -268,19 +294,6 @@ https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/html-sing
 com um papel predefinido para cada lado: `api-consumer` no projeto do parceiro,
 `api-owner` no projeto da API, e `api-catalog-browser` para enxergar o catálogo
 do cluster inteiro -- que, por desenho, não se restringe a namespaces.
-
-== Desafio
-
-Peça uma segunda chave, `chave-nova-free`, no tier **free**, aprove-a e repita
-o laço de catorze chamadas do passo 3 com ela.
-
-**Antes de rodar, preveja:** quantos `200` e quantos `429`? E o que muda no
-`--show-labels` do `Secret` cunhado?
-
-Depois, **negue** um pedido em vez de aprovar: em *API Key Approvals*, menu
-**⋮ → Deny**. A linha em *My API Keys* deixa de ser *Pending*, e nenhum `Secret`
-de enforcement é cunhado -- confira com o mesmo `oc get secret ... --show-labels`.
-Apague a chave no fim (`oc delete apikey chave-nova-free -n kuadrant-system`).
 
 == Se algo não bater
 

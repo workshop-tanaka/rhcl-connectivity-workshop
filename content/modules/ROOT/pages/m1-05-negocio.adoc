@@ -19,7 +19,8 @@ Até aqui foi código de status. Agora é a pergunta que a área comercial faz.
 As mesmas rajadas da parte {p-planos}, agora como **séries de métrica com o
 plano como rótulo**: servidas e limitadas por plano, e a cota diária que cada
 plano ainda tem. Primeiro no terminal, lidas do Limitador e do Thanos; depois
-no Grafana, no dashboard que a área comercial abriria.
+no Grafana, no dashboard que a área comercial abriria. Por fim, a mesma métrica
+cortada por parceiro e por produto, em vez de por plano.
 
 **Antes de rodar, preveja:** o label `plan` nasce no Limitador, que conta por
 plano, ou em outro lugar? E a métrica mostra só a sua API, ou tudo o que
@@ -159,20 +160,25 @@ com zero, porque a tabela lista toda chave que a plataforma conhece.
 .Figura: a tabela *Consumo na janela* desse dashboard, com ① o tráfego de teste numa linha só dele -- captura da edição 1.1; clique para ampliar
 image::capturas/4-2-grafana-parceiros.png[A tabela de consumo por parceiro com a linha do trafego de teste marcada,360,link=self,window=_blank]
 
-== Desafio: a outra dimensão
+== Passo 5 -- a outra dimensão: qual produto consome
 
 A `TelemetryPolicy` acrescentou três rótulos, não um. Troque o `plan` da
 consulta do passo 2 por `vhost`.
 
-**Antes de rodar, preveja:** quantas linhas voltam, e qual é a maior?
+**Antes de rodar, preveja:** quantas linhas voltam?
 
 [source,bash,role="execute"]
 ----
 curl -sk -H "Authorization: Bearer $TOKEN" "https://${THANOS}/api/v1/query" --data-urlencode 'query=sum by (vhost) (authorized_calls)' | python3 -c 'import json,sys; [print(r["metric"]["vhost"], r["value"][1]) for r in json.load(sys.stdin)["data"]["result"]]'
 ----
 
-Uma linha por API publicada no Gateway, com o total de cada uma: hoje uma só,
-a `api-travels`; volte a esta consulta depois da parte {p-exposta} ou do
+[source,text]
+----
+api-travels.apps...   <total de chamadas servidas>
+----
+
+**O que isso diz:** uma linha por API publicada no Gateway, com o total de
+cada uma: hoje uma só, a `api-travels`; volte a esta consulta depois da parte {p-exposta} ou do
 {m5} e a sua API nova aparece ao lado. É a pergunta "qual produto mais consome
 a plataforma?", respondida pela mesma métrica, sem instrumentar aplicação
 nenhuma -- e, cruzando `vhost` com `plan`, "qual produto mais vende gold?".

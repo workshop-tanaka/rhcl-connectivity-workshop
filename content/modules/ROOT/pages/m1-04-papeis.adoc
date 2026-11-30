@@ -76,7 +76,7 @@ yes
 
 **O que isso diz:** a mesma pergunta, dois papéis, duas respostas -- e quem
 respondeu foi o apiserver, não um documento. Os dois comandos são a primeira
-linha da tabela abaixo; as outras seis são a mesma pergunta, com outro verbo
+linha da tabela abaixo; as outras sete são a mesma pergunta, com outro verbo
 ou outro recurso:
 
 [cols="3,1,1",options="header"]
@@ -89,13 +89,32 @@ ou outro recurso:
 | **ver** o `Gateway` a que se anexa | **yes** | yes
 | criar a própria `HTTPRoute` | yes | yes
 | criar a policy da **própria rota** | yes | yes
-| ler segredos da plataforma | no | yes
+| criar policy no projeto do **Gateway** | no | yes
+| ler as chaves dos parceiros (`kuadrant-system`) | no | yes
 |===
 
 Repare na linha do meio, que é a que costuma passar despercebida: o
 desenvolvedor **pode ver** o Gateway. Sem essa leitura ele não descobre o nome
 para o `parentRefs`, e o modelo viraria "abra um ticket para a plataforma" --
 exatamente o que o Gateway API existe para eliminar.
+
+E repare na última: as chaves dos parceiros moram no namespace da plataforma, e
+só a plataforma as lê. O desenvolvedor faz a rota dele aceitar uma chave pela
+policy, sem nunca ver o valor. Confira as duas últimas linhas:
+
+[source,bash,role="execute"]
+----
+oc auth can-i create authpolicy -n ingress-gateway --as=app-dev
+oc auth can-i get secrets -n kuadrant-system --as=app-dev
+oc auth can-i get secrets -n kuadrant-system --as=plat-eng
+----
+
+[source,text]
+----
+no
+no
+yes
+----
 
 .E se fosse uma `Route` do OpenShift?
 [%collapsible]
@@ -204,33 +223,6 @@ um botão escondido: a regra do terminal, aplicada à tela.
 
 .Figura: as policies do projeto na console, com ① a `AuthPolicy` da rota; as três *Enforced* -- captura da edição 1.0; clique para ampliar
 image::capturas/2-3-console-policies.png[A lista de policies do projeto na console com a AuthPolicy marcada,360,link=self,window=_blank]
-
-== Desafio: o outro lado da matriz
-
-A tabela diz o que o `plat-eng` pode; confira duas células que não foram
-executadas -- e uma que não está nela.
-
-**Antes de rodar, preveja:** o `plat-eng` lê os segredos das chaves dos
-parceiros? E o `app-dev`?
-
-[source,bash,role="execute"]
-----
-oc auth can-i get secrets -n kuadrant-system --as=plat-eng
-oc auth can-i get secrets -n kuadrant-system --as=app-dev
-oc auth can-i create authpolicy -n ingress-gateway --as=app-dev
-----
-
-[source,text]
-----
-yes
-no
-no
-----
-
-**O que isso diz:** as chaves dos parceiros moram no namespace da plataforma,
-e só a plataforma as lê -- o desenvolvedor aceita a chave pela policy da rota
-dele sem nunca ver o valor. E não basta não poder *editar* o teto: ele também
-não pode *criar* um no projeto do Gateway.
 
 == Se algo não bater
 

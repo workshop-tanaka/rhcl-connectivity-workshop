@@ -28,7 +28,9 @@ Duas APIs, dois Gateways da mesma classe, uma credencial para cada: a API de
 viagens no `prod-web`, por chave; e a `echo-api`, no `echo-web`, por
 **identidade** (OIDC, com o Keycloak do ambiente). Você vai ler o que um token
 diz sobre a pessoa, comparar como cada borda recusa quem chega sem credencial,
-e contar quantas policies existem por causa da **única** que alguém escreveu.
+contar quantas policies existem por causa da **única** que alguém escreveu --
+e ver, no navegador, por que a mesma policy serve a um programa e não a uma
+pessoa.
 
 include::partial$diagrama.adoc[]
 
@@ -50,7 +52,7 @@ flowchart TB
 
 Os dois primeiros passos usam um script pequeno, por um motivo só: a senha do
 usuário de teste e o token **não podem aparecer na tela**, e um `curl` escrito
-na página os mostraria. O terceiro é leitura direta.
+na página os mostraria. O terceiro e o quarto são leitura direta.
 
 **Antes de rodar, preveja:** a `echo-api` sem credencial responde com qual
 código? E a API de viagens? Se os dois forem diferentes, qual deles é o mais
@@ -199,30 +201,7 @@ https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.4[a
 documentação do Connectivity Link^] para a referência da `OIDCPolicy`.
 ====
 
-== Como escolher, na prática
-
-[cols="1,1",options="header"]
-|===
-| use chave de API quando | use OIDC quando
-
-| o consumidor é um sistema, e o contrato é com a empresa
-| o consumidor é uma pessoa, e há um navegador no caminho
-
-| a cota é do plano comercial
-| a cota é por usuário, ou depende do papel dele
-
-| quem chama não sabe fazer login (jobs, integrações, CI)
-| você precisa de SSO, MFA ou revogação central de acesso
-
-| você precisa de credencial de vida longa
-| você prefere credencial curta, renovada
-|===
-
-Não é uma escolha de plataforma tomada uma vez para todo mundo: é **por
-produto de API**, e os dois convivem na mesma borda, com o mesmo operator e as
-mesmas policies -- que é o que você acabou de ver.
-
-== Desafio: o mesmo 302, com alguém do outro lado
+== Passo 4 -- o mesmo 302, com alguém do outro lado
 
 Abra a `echo-api` **no navegador**, sem token:
 https://echo-travels.{cluster_domain}/[https://echo-travels.{cluster_domain}/^].
@@ -254,6 +233,29 @@ troca, quem chama com `Bearer` deixa de ser aceito. Este ambiente escolheu o
 header porque os consumidores da `echo-api` aqui são programas. Para um
 produto de pessoas, a escolha seria a outra -- e seria uma linha.
 
+== Como escolher, na prática
+
+[cols="1,1",options="header"]
+|===
+| use chave de API quando | use OIDC quando
+
+| o consumidor é um sistema, e o contrato é com a empresa
+| o consumidor é uma pessoa, e há um navegador no caminho
+
+| a cota é do plano comercial
+| a cota é por usuário, ou depende do papel dele
+
+| quem chama não sabe fazer login (jobs, integrações, CI)
+| você precisa de SSO, MFA ou revogação central de acesso
+
+| você precisa de credencial de vida longa
+| você prefere credencial curta, renovada
+|===
+
+Não é uma escolha de plataforma tomada uma vez para todo mundo: é **por
+produto de API**, e os dois convivem na mesma borda, com o mesmo operator e as
+mesmas policies -- que é o que você acabou de ver.
+
 == Se algo não bater
 
 * **`identidade.sh token` falha ao obter o token** → o Keycloak do ambiente
@@ -264,6 +266,9 @@ produto de pessoas, a escolha seria a outra -- e seria uma linha.
   está em vigor e o teto do Gateway é quem responde →
   `oc get oidcpolicy echo-api-oidc -n echo-api -o jsonpath='{.status.conditions}'`
   e `oc get authpolicy -n echo-api`.
+* **O passo 4 abre a API, sem tela de login** → o navegador já tinha uma
+  sessão, ou a `OIDCPolicy` foi trocada para cookie → abra numa janela anônima;
+  o comando do passo 4 diz qual fonte de token está valendo.
 * **O echo-api com token devolve `302` também** → o token expirou (vale
   minutos) → rode `bash scripts/identidade.sh compara` de novo; ele pede um
   token novo a cada execução.

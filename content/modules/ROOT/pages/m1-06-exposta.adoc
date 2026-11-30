@@ -375,28 +375,9 @@ publicação -- e ainda faltam telemetria por plano, pipeline, o registro no
 catálogo e, atrás da borda, identidade de serviço e canário, que são do Service
 Mesh. Nada disso falhou: simplesmente não existe.
 
-== Desafio
-
-O plano `experimental` ficou apertado. Mude o limite da rajada de 3 para 5 e
-aplique de novo:
-
-[source,bash,role="execute",subs="attributes+"]
-----
-sed 's/limit: 3/limit: 5/' passos/exposta/06-plano.yaml | oc apply -f -
-sleep 5
-CHAVE=$(oc get secret apikey-echo-exposta -n echo-exposta -o jsonpath='{.data.api_key}' | base64 -d)
-for i in 1 2 3 4 5 6; do curl -s -o /dev/null -w '%{http_code} ' -H "Authorization: APIKEY $CHAVE" "https://echo-exposta.{cluster_domain}/"; done; echo
-----
-
-**Antes de rodar, preveja:** quantos `200` nas seis, e quanto tempo depois do
-`apply` o limite novo vale? (Se a primeira rodada ainda vier `200 200 200 429
-429 429`, a janela anterior não fechou: espere dez segundos e repita.)
-Nenhum pod reiniciou, nenhuma chave mudou: o limite é uma linha num objeto da
-rota.
-
 == Limpando
 
-Um comando desfaz os seis arquivos (e o desafio, que só mudou um deles):
+Um comando desfaz os seis arquivos:
 
 [source,bash,role="execute"]
 ----

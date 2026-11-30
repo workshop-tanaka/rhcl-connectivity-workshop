@@ -2,7 +2,7 @@ include::partial$numeros.adoc[]
 = {p-certificado} O certificado tem dono?
 :navtitle: {p-certificado} O certificado tem dono?
 
-**Prática · 10 min · cria e remove um namespace próprio**
+**Prática · 15 min · cria e remove um namespace próprio**
 
 **Para quem:** Engenheiro de Plataforma, e quem fica de plantão no dia do vencimento.
 
@@ -24,7 +24,8 @@ Duas metades. Na primeira você só **lê**: de onde veio o certificado que a AP
 de viagens entrega, e se existe algum objeto no cluster responsável por
 renová-lo. Na segunda você prova o contrário num projeto só seu, `tls-lab`:
 um Gateway que nasce sem certificado, uma `TLSPolicy` que o cria, o Secret
-apagado e recriado sozinho -- e o que sobra quando a policy sai.
+apagado e recriado sozinho, o que sobra quando a policy sai -- e, com ela de
+volta, a renovação acontecendo sem ninguém mexer.
 
 include::partial$diagrama.adoc[]
 
@@ -250,11 +251,14 @@ embora com a policy, mas o Secret ficou. O Gateway continua servindo, e
 ninguém vai renovar. É exatamente o estado do Secret da API que a leitura
 mostrou: certificado válido, sem dono.
 
-== Desafio: a renovação acontecendo
+=== Passo 6 -- a renovação acontecendo
 
 A `TLSPolicy` do exercício pede `duration: 1h` e `renewBefore: 55m`: o
 cert-manager renova **cinco minutos** depois de emitir. Reaplique a policy e
-deixe o laço rodar enquanto lê o resto da página:
+deixe o laço rodar (seis minutos) enquanto lê a seção seguinte.
+
+**Antes de rodar, preveja:** a `revision` sobe quando, e o `notAfter` anda
+quanto?
 
 [source,bash,role="execute"]
 ----
@@ -262,10 +266,18 @@ oc apply -f passos/certificado/02-tlspolicy.yaml
 for i in $(seq 12); do oc get certificate lab-https -n tls-lab -o jsonpath='{.status.revision} {.status.notAfter}{"\n"}'; sleep 30; done
 ----
 
-**Antes de rodar, preveja:** a `revision` sobe quando, e o `notAfter` anda
-quanto? Sem ninguém apagar nada, o certificado troca -- e o Gateway nem
-percebe. Quando terminar, `oc delete -f passos/certificado/02-tlspolicy.yaml`
-devolve o estado do passo 5.
+[source,text]
+----
+1 ...T14:05:10Z
+1 ...T14:05:10Z
+...
+2 ...T14:10:12Z
+----
+
+**O que isso diz:** a `revision` sobe de 1 para 2 por volta do quinto minuto,
+e o `notAfter` anda os mesmos cinco minutos. Ninguém apagou nada: o
+`Certificate` tem dono, e o dono renova. O Gateway lê o Secret novo sem
+reiniciar. É o que faltava ao Secret da API que a leitura mostrou.
 
 == Limpando
 
@@ -416,7 +428,7 @@ spec:
     inteiro. Trocar de autoridade é trocar esta referência.
 <3> **A validade pedida**: uma hora, o mínimo aceito; sem o campo, 90 dias.
 <4> **Quanto antes de vencer renovar**: 55 min antes de 1 h, o cert-manager
-    renova cinco minutos depois de emitir (o desafio). Sem o campo, a dois
+    renova cinco minutos depois de emitir (o passo 6). Sem o campo, a dois
     terços da validade.
 
 O esquema tem ainda `commonName`, `usages`, `privateKey` e

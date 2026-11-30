@@ -17,11 +17,12 @@ para toda rota anexada, e **cedem** onde a rota declara a sua.
 
 == O que você vai ver
 
-Três leituras, nenhuma mudança. A primeira pergunta ao teto do Gateway se ele
-está valendo, e ele responde que não -- e **nomeia** quem o sobrepôs. A
+Quatro leituras, nenhuma mudança. A primeira pergunta ao teto do Gateway se
+ele está valendo, e ele responde que não -- e **nomeia** quem o sobrepôs. A
 segunda faz a mesma pergunta ao limite do Gateway, que responde "em parte". A
-terceira abre o que o Gateway executa de verdade, para ver no que trinta
-linhas de policy viraram dentro do proxy.
+terceira pergunta ao limite da rota quem o escreveu, e a resposta não é uma
+pessoa. A quarta abre o que o Gateway executa de verdade, para ver no que
+trinta linhas de policy viraram dentro do proxy.
 
 **Antes de rodar, preveja:** a `prod-web-deny-all` nega tudo e está presa ao
 Gateway. A API de viagens responde `200` com chave. Então a policy do Gateway
@@ -88,7 +89,34 @@ da parte {p-planos}); na `pega-tudo` ele vale, porque aquela rota não declara
 limite próprio. A regra é a mesma para acesso e para limite: o mais específico
 prevalece, e o status diz onde.
 
-== Passo 3 -- veja no que a policy virou, dentro do Gateway
+== Passo 3 -- o limite da rota, e quem o escreveu
+
+O passo 2 citou a `travels-plans`, o limite que venceu na rota da API. É uma
+`RateLimitPolicy` -- e ninguém a escreveu à mão. Pergunte ao cluster o status
+dela e **quem é o dono**.
+
+**Antes de rodar, preveja:** ela aparece `Enforced=True` cheia, ou `partially`,
+como a do Gateway?
+
+[source,bash,role="execute"]
+----
+oc get ratelimitpolicy travels-plans -n travel-agency -o jsonpath='{range .status.conditions[*]}{.type}={.status} ({.message}){"\n"}{end}'
+oc get ratelimitpolicy travels-plans -n travel-agency -o jsonpath='{.metadata.ownerReferences[0].kind}/{.metadata.ownerReferences[0].name}{"\n"}'
+----
+
+[source,text]
+----
+Accepted=True (RateLimitPolicy has been accepted)
+Enforced=True (RateLimitPolicy has been successfully enforced)
+PlanPolicy/travels-plans
+----
+
+**O que isso diz:** `successfully`, sem `partially`: a policy da rota vale na
+rota inteira. E o dono é o `PlanPolicy` de mesmo nome -- apague o
+`PlanPolicy`, e a `RateLimitPolicy` vai junto. O que você edita é a
+declaração; o que o Gateway executa é derivado.
+
+== Passo 4 -- veja no que a policy virou, dentro do Gateway
 
 Ninguém escreveu à mão o que o Gateway executa. O comando abre a configuração
 que o Connectivity Link gerou para ele e filtra as linhas que falam de plano.
@@ -164,32 +192,6 @@ e por baixo o que ninguém criou à mão -- os `AuthConfig` e os `EnvoyFilter`
 que o operator gerou. O script lê o **mesmo** objeto que a console desenha: o
 `ConfigMap topology` de `kuadrant-system`, mantido por um operator por cluster.
 
-== Desafio: quem escreveu a `travels-plans`?
-
-A console mostrou uma `RateLimitPolicy` chamada `travels-plans` que ninguém
-escreveu. Pergunte ao cluster o status dela e **quem é o dono**.
-
-**Antes de rodar, preveja:** ela aparece `Enforced=True` cheia, ou `partially`,
-como a do Gateway?
-
-[source,bash,role="execute"]
-----
-oc get ratelimitpolicy travels-plans -n travel-agency -o jsonpath='{range .status.conditions[*]}{.type}={.status} ({.message}){"\n"}{end}'
-oc get ratelimitpolicy travels-plans -n travel-agency -o jsonpath='{.metadata.ownerReferences[0].kind}/{.metadata.ownerReferences[0].name}{"\n"}'
-----
-
-[source,text]
-----
-Accepted=True (RateLimitPolicy has been accepted)
-Enforced=True (RateLimitPolicy has been successfully enforced)
-PlanPolicy/travels-plans
-----
-
-**O que isso diz:** `successfully`, sem `partially`: a policy da rota vale na
-rota inteira. E o dono é o `PlanPolicy` de mesmo nome -- apague o
-`PlanPolicy`, e a `RateLimitPolicy` vai junto. O que você edita é a
-declaração; o que o Gateway executa é derivado.
-
 == Se algo não bater
 
 * **O passo 1 diz `Enforced=True`** → o teto está valendo na rota da API, ou
@@ -199,7 +201,11 @@ declaração; o que o Gateway executa é derivado.
   está valendo e o limite baixo do Gateway tomou a rota: as três rajadas da
   parte {p-planos} sairiam iguais →
   `oc get planpolicy travels-plans -n travel-agency -o jsonpath='{.status.conditions}'`.
-* **O passo 3 não imprime nada** → o nome do `EnvoyFilter` é gerado por
+* **O passo 3 imprime `/` em vez de `PlanPolicy/travels-plans`** → a
+  `RateLimitPolicy` não foi derivada: alguém a aplicou à mão (a
+  `RateLimitPolicy` plana de outra release), e ela sobrepõe os planos →
+  `bash scripts/preflight.sh core` acusa o overlay errado.
+* **O passo 4 não imprime nada** → o nome do `EnvoyFilter` é gerado por
   Gateway → `oc get envoyfilter -n ingress-gateway` lista os quatro
   `kuadrant-*-prod-web`; o que não tem sufixo é o das ações.
 * **`python3: command not found`** → o terminal não tem Python → troque
