@@ -23,9 +23,10 @@ resultados.
 segundo o capítulo dela na
 https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.4/html-single/deploy_red_hat_connectivity_link/index[documentação de instalação da 1.4^]:
 funciona como esta página mostra, mas não é coberta pelo suporte de produção
-e pode mudar. Na 1.5 ela continua nessa categoria, como extensão do SDK. A
-leitura xref:leitura-previas.adoc[Prévias e o que vem na 1.5] reúne tudo o
-que está nela.
+e pode mudar. Antes de levar a categoria para uma decisão em outra versão,
+confira a documentação dela: a categoria de suporte é da versão, não da
+funcionalidade. A leitura xref:leitura-previas.adoc[Prévias e o que vem na
+1.5] reúne o que muda.
 ====
 
 == O que você vai ver
@@ -59,11 +60,11 @@ bash scripts/traffic.sh tiers
 [source,text]
 ----
 free           (3/10s)      200 200 200 429 429 429 429 429 429 429 429 429 429 429   -> 3 ok, 11 limitadas
-gold           (30/10s)     200 200 200 200 200 200 200 200 200 200 200 200 200 200   -> 14 ok, 0 limitadas
 silver         (10/10s)     200 200 200 200 200 200 200 200 200 200 429 429 429 429   -> 10 ok, 4 limitadas
+gold           (30/10s)     200 200 200 200 200 200 200 200 200 200 200 200 200 200   -> 14 ok, 0 limitadas
 ----
 
-**O que isso diz:** 3, 14 e 10 -- exatamente a janela de 10 s de cada plano.
+**O que isso diz:** 3, 10 e 14 -- exatamente a janela de 10 s de cada plano.
 Mesma rota, mesma aplicação, mesmo caminho; o que mudou entre as três linhas
 foi só a chave. O `429` é do Limitador, não da aplicação, que nunca viu as
 chamadas recusadas.

@@ -52,8 +52,8 @@ bash scripts/traffic.sh tiers
 ----
 401 401 401 401
 free           (3/10s)      200 200 200 429 429 429 429 429 429 429 429 429 429 429   -> 3 ok, 11 limitadas
-gold           (30/10s)     200 200 200 200 200 200 200 200 200 200 200 200 200 200   -> 14 ok, 0 limitadas
 silver         (10/10s)     200 200 200 200 200 200 200 200 200 200 429 429 429 429   -> 10 ok, 4 limitadas
+gold           (30/10s)     200 200 200 200 200 200 200 200 200 200 200 200 200 200   -> 14 ok, 0 limitadas
 ----
 
 **O que isso diz:** quatro `401`, quinze `429` e vinte e sete `200` acabaram de
