@@ -2,7 +2,7 @@ include::partial$numeros.adoc[]
 = {p-negocio} Isso vira número de negócio
 :navtitle: {p-negocio} Isso vira número
 
-**Prática · 4 min · não muda estado**
+**Prática · 8 min · não muda estado**
 
 **Para quem:** Negócio (a pergunta é dele) e Operação (quem mantém a cadeia que responde).
 
@@ -35,27 +35,30 @@ bash scripts/traffic.sh metrics
 [source,text]
 ----
 servidas por plano
-  authorized_calls{plan="silver",method="GET",vhost="api-travels.apps...",limitador_namespace="travel-agency/travel-agency"} 50
-  authorized_calls{plan="free",method="GET",vhost="api-travels.apps...",limitador_namespace="travel-agency/travel-agency"} 51
-  authorized_calls{plan="gold",method="GET",vhost="api-travels.apps...",limitador_namespace="travel-agency/travel-agency"} 293
-  authorized_calls{plan="gold",method="GET",vhost="pacotes.apps...",limitador_namespace="pacotes/pacotes"} 643
-  ...
+  authorized_calls{vhost="api-travels.apps...",method="GET",plan="gold",limitador_namespace="travel-agency/travel-agency"} 20
+  authorized_calls{plan="free",method="GET",vhost="api-travels.apps...",limitador_namespace="travel-agency/travel-agency"} 15
+  authorized_calls{method="GET",plan="silver",vhost="api-travels.apps...",limitador_namespace="travel-agency/travel-agency"} 10
 
 limitadas (429) por plano
-  limited_calls{plan="free",method="GET",vhost="api-travels.apps...",limitador_namespace="travel-agency/travel-agency"} 111
-  limited_calls{plan="silver",method="GET",vhost="api-travels.apps...",limitador_namespace="travel-agency/travel-agency"} 20
+  limited_calls{method="GET",vhost="api-travels.apps...",plan="silver",limitador_namespace="travel-agency/travel-agency"} 4
+  limited_calls{vhost="api-travels.apps...",method="GET",plan="free",limitador_namespace="travel-agency/travel-agency"} 31
 
 cota diaria restante
-  gold     99707/100000
-  silver   9950/10000
-  free     949/1000
+  gold     99980/100000
+  silver   9990/10000
+  free     985/1000
 ----
+
+Os números são o acumulado do dia: crescem a cada rajada que você roda, e os
+seus não vão bater com estes.
 
 **O que isso diz:** cada série traz `plan`, `method` e `vhost` -- os três
 rótulos que a `TelemetryPolicy` acrescentou -- e o `limitador_namespace` diz
-de qual rota é o contador. As outras APIs do Gateway (`pacotes`, `reservas`)
-aparecem na mesma lista: a métrica é da plataforma, e o filtro é seu. A cota
-do dia é o contrato; a janela de 10 s da parte {p-planos} nem aparece aqui.
+de qual rota é o contador. Hoje só a `api-travels` aparece, porque é a única
+API do Gateway; quando você publicar outra (parte {p-exposta}, ou o golden
+path do {m5}), ela entra na mesma lista sem declarar nada: a métrica é da
+plataforma, e o filtro é seu. A cota do dia é o contrato; a janela de 10 s da
+parte {p-planos} nem aparece aqui.
 
 [NOTE]
 ====
@@ -84,26 +87,27 @@ curl -sk -H "Authorization: Bearer $TOKEN" "https://${THANOS}/api/v1/query" --da
     "data": {
         "resultType": "vector",
         "result": [
-            { "metric": { "plan": "gold" },   "value": [ 1795889189.901, "1178" ] },
-            { "metric": { "plan": "free" },   "value": [ 1795889189.901, "54" ] },
-            { "metric": { "plan": "silver" }, "value": [ 1795889189.901, "40" ] },
-            { "metric": { "plan": "experimental" }, "value": [ 1795889189.901, "3" ] }
-        ]
+            { "metric": { "plan": "free" },   "value": [ 1796052442.435, "15" ] },
+            { "metric": { "plan": "gold" },   "value": [ 1796052442.435, "20" ] },
+            { "metric": { "plan": "silver" }, "value": [ 1796052442.435, "10" ] }
+        ],
+        "analysis": {}
     }
 }
 ----
 
-**O que isso diz:** o `sum by (plan)` somou todas as APIs do Gateway numa
-linha por plano -- por isso o gold vem maior que no passo 1. A cadeia inteira
-está de pé: PlanPolicy → TelemetryPolicy → Limitador → Prometheus (user
-workload) → Thanos. Um plano que você não declarou (`experimental`) é de outra
-API deste Gateway: o rótulo é de quem a publicou.
+**O que isso diz:** os mesmos números do passo 1, agora vindos do Thanos e
+não do Limitador. O `sum by (plan)` soma todas as APIs do Gateway numa linha
+por plano: com uma API só, uma linha por plano; com várias, o gold de todas
+vira um número só. A cadeia inteira está de pé: PlanPolicy → TelemetryPolicy
+→ Limitador → Prometheus (user workload) → Thanos.
 
-== Navegador
+== Passo 3 -- a mesma pergunta, no painel
 
-{grafana_url}/d/rhcl-negocio-planos[Planos comerciais^] -- o dashboard desta parte. Os
-quatro primeiros painéis são a rajada; o quinto é a cota diária consumida por
-plano. Confira o seletor de datasource no topo: **Thanos**.
+Abra {grafana_url}/d/rhcl-negocio-planos[Planos comerciais^], o dashboard que a
+área comercial abriria. Os quatro primeiros painéis são a rajada; o quinto é a
+cota diária consumida por plano, em %. Confira o seletor de datasource no
+topo: **Thanos**, o mesmo que você consultou no passo 2.
 
 include::partial$entrar-grafana.adoc[]
 
@@ -111,12 +115,46 @@ Os dashboards de fábrica do Connectivity Link agregam **sem** quebrar por
 plano: são anteriores ao TelemetryPolicy. Se você abrir um deles procurando os
 tiers, não vai achar -- e o motivo é esse, não um defeito de coleta.
 
-Para o consumo por parceiro, onde o tráfego de teste aparece isolado:
-{grafana_url}/d/rhcl-negocio-parceiros[Consumo por parceiro^]. Cada linha é um
-parceiro, e o nome vem da chave que ele usou: o que sai do terminal entra como
-`sistema-teste`, e cada parceiro entra com a chave dele. Um parceiro que ainda
-não chamou aparece com zero: a tabela é da plataforma, e lista toda chave que
-ela conhece.
+== Passo 4 -- quem consumiu: o parceiro, não só o plano
+
+O plano diz quanto cada contrato pode; a área comercial também quer saber
+**quem** consumiu. A rajada da parte {p-planos} usou as chaves dos três
+parceiros da história (`apikey-blue`, `apikey-silver-initech`,
+`apikey-gold-globex`). Agora rode a mesma rajada com as chaves **de teste**,
+que carregam a identidade `sistema-teste`:
+
+**Antes de rodar, preveja:** o seu tráfego de teste vai somar no parceiro do
+plano gold, ou aparecer numa linha à parte?
+
+[source,bash,role="execute"]
+----
+sleep 11; TESTE=1 bash scripts/traffic.sh tiers
+sleep 60
+curl -sk -H "Authorization: Bearer $TOKEN" "https://${THANOS}/api/v1/query" --data-urlencode 'query=sum by (partner,response_code) (increase(istio_requests_total{partner!=""}[5m]))' | python3 -c 'import json,sys; [print(r["metric"]["partner"], r["metric"]["response_code"], round(float(r["value"][1]))) for r in json.load(sys.stdin)["data"]["result"]]'
+----
+
+[source,text]
+----
+apikey-blue 200 0
+apikey-gold-globex 200 0
+apikey-silver-initech 200 0
+sistema-teste 200 35
+apikey-blue 429 0
+apikey-silver-initech 429 0
+sistema-teste 429 12
+unknown 401 0
+----
+
+**O que isso diz:** a rajada inteira caiu numa linha só, `sistema-teste`, com
+200 e 429 separados; os parceiros ficaram parados nesses 5 minutos. O nome
+vem da chave: o `AuthPolicy` copia a identidade dela para o header
+`x-partner`, e o Istio o grava como rótulo `partner` na métrica dele. Os
+valores são aproximados (o `increase` extrapola a janela), e a chamada sem
+chave aparece como `unknown`.
+
+O mesmo, em painel: {grafana_url}/d/rhcl-negocio-parceiros[Consumo por
+parceiro^]. Cada linha é um parceiro; um parceiro que ainda não chamou aparece
+com zero, porque a tabela lista toda chave que a plataforma conhece.
 
 .Figura: a tabela *Consumo na janela* desse dashboard, com ① o tráfego de teste numa linha só dele -- captura da edição 1.1; clique para ampliar
 image::capturas/4-2-grafana-parceiros.png[A tabela de consumo por parceiro com a linha do trafego de teste marcada,360,link=self,window=_blank]
@@ -133,13 +171,17 @@ consulta do passo 2 por `vhost`.
 curl -sk -H "Authorization: Bearer $TOKEN" "https://${THANOS}/api/v1/query" --data-urlencode 'query=sum by (vhost) (authorized_calls)' | python3 -c 'import json,sys; [print(r["metric"]["vhost"], r["value"][1]) for r in json.load(sys.stdin)["data"]["result"]]'
 ----
 
-Uma linha por API publicada no Gateway, com o total de cada uma. É a pergunta
-"qual produto mais consome a plataforma?", respondida pela mesma métrica, sem
-instrumentar aplicação nenhuma -- e, cruzando `vhost` com `plan`, "qual
-produto mais vende gold?".
+Uma linha por API publicada no Gateway, com o total de cada uma: hoje uma só,
+a `api-travels`; volte a esta consulta depois da parte {p-exposta} ou do
+{m5} e a sua API nova aparece ao lado. É a pergunta "qual produto mais consome
+a plataforma?", respondida pela mesma métrica, sem instrumentar aplicação
+nenhuma -- e, cruzando `vhost` com `plan`, "qual produto mais vende gold?".
 
 == Se algo não bater
 
+* **O passo 4 não mostra `sistema-teste`** → a consulta rodou antes de o
+  Prometheus coletar (ele lê a cada 30 s) → espere mais um minuto e repita
+  só o `curl`.
 * **O passo 1 sai vazio, ou o `demo.sh ato4` pergunta se roda a {p-planos}**
   → mais de 15 min desde a última rajada → `bash scripts/traffic.sh tiers` e
   repita.
