@@ -62,6 +62,7 @@ mostra a policy que a lê de lá.
 Cada um consome a API com a chave de um plano diferente. Vale deixar os três
 abertos em abas separadas -- a parte {p-planos} pede isso.
 
+ifeval::["{portal_free_url}" != ""]
 [cols="1,1,2",options="header"]
 |===
 | portal | plano | endereço
@@ -70,6 +71,16 @@ abertos em abas separadas -- a parte {p-planos} pede isso.
 | Verde | intermediário | {portal_silver_url}[abrir^]
 | Vermelho | completo | {portal_gold_url}[abrir^]
 |===
+endif::[]
+ifeval::["{portal_free_url}" == ""]
+Os portais ainda não estão no ar neste ambiente. Suba os três pelo terminal;
+o comando imprime os três endereços no fim:
+
+[source,bash,role="execute"]
+----
+bash scripts/portais.sh
+----
+endif::[]
 
 == As telas, e com o que se entra nelas
 

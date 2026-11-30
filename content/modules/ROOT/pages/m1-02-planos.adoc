@@ -205,6 +205,15 @@ comportamento. Abra os três portais **em abas separadas**:
 | Vermelho | completo | {portal_gold_url}[abrir^]
 |===
 
+ifeval::["{portal_free_url}" == ""]
+[NOTE]
+====
+Se os links dos portais estiverem vazios, eles ainda não foram criados neste
+ambiente: rode `bash scripts/portais.sh` no terminal e use os endereços que
+ele imprime.
+====
+endif::[]
+
 Em cada um, clique em **Buscar destinos** várias vezes seguidas, alternando
 entre as abas.
 
