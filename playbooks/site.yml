@@ -645,10 +645,10 @@
           gitlab_url: "{{ ('https://' ~ _gitlab_host) if _gitlab_host else '' }}"
           # O console do OpenShift NAO usa a persona: ela nao tem papel de RBAC
           # no cluster, e escreve-la aqui daria um login que acontece numa tela
-          # vazia. Nos dois ambientes que existem hoje essa credencial vem de
-          # FORA do cluster (a pagina do pedido no RHDP), entao fica vazia de
-          # proposito e a pagina aponta para lá. Preencher so faz sentido no dia
-          # em que o provisionamento criar um usuario de console proprio.
+          # vazia. Na instancia unica o admin do cluster vem do user_data do
+          # RHDP (_admin_console) e vai a vista em "Seus acessos": o cluster e
+          # do participante. Sem user_data, fica vazia e a pagina aponta para
+          # a pagina do pedido.
           usuario_console: "{{ (_admin_console | default({})).openshift_cluster_admin_username | default('') }}"
           senha_console: "{{ (_admin_console | default({})).openshift_cluster_admin_password | default('') }}"
           usuario_persona: "{{ 'plat-eng' if _cred['rhcl-identity-secrets'] else '' }}"
