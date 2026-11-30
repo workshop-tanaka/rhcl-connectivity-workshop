@@ -877,6 +877,13 @@
     # O modulo 0 nao manda mais clonar nada: o participante encontra a demo
     # pronta no volume do terminal. Alem de um passo a menos, tira do material
     # a referencia a um repositorio de fora do ambiente.
+    # E OS ARQUIVOS DE passos/ PRONTOS: o participante os aplica com 'oc apply
+    # -f', e no repositorio eles carregam __DOMINIO__ (e __SEGREDO__, a chave
+    # sorteada por copia). Na turma quem trocava era o tenant.sh render; na
+    # instancia unica ninguem trocava, e o passo 3 da 1.6 morria com
+    # "spec.hostnames[0]: Invalid value: echo-exposta.__DOMINIO__" (878wj,
+    # 2026-11-30). A troca deixa a arvore modificada; o checkout --force da
+    # proxima onda a desfaz e esta tarefa a refaz.
     - name: Deixar a demo pronta no volume do terminal
       kubernetes.core.k8s_exec:
         namespace: "{{ _showroom_ns }}"
@@ -896,6 +903,8 @@
             git clone --quiet --branch {{ demo_ref }} {{ demo_repo_url }} $D;
           fi;
           git -C $D describe --tags;
+          SEG=$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \\n');
+          find $D/passos -type f -name '*.yaml' -exec sed -i -e 's|__DOMINIO__|{{ cluster_domain }}|g' -e s/__SEGREDO__/$SEG/g {} +;
           K=/home/lab-user/.kube/config; S=/var/run/secrets/kubernetes.io/serviceaccount; mkdir -p /home/lab-user/.kube;
           oc config set-cluster in --server=https://kubernetes.default.svc --certificate-authority=$S/ca.crt --kubeconfig=$K >/dev/null;
           oc config set users.sa.tokenFile $S/token --kubeconfig=$K >/dev/null;
