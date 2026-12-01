@@ -260,12 +260,27 @@ a aprovada no passo 2?
 
 [source,bash,role="execute"]
 ----
-oc get apikey chave-nova-free -n kuadrant-system
-oc get secret -n kuadrant-system -l devportal.kuadrant.io/apiproduct=travels-api --show-labels
+oc get apikey chave-nova-free -n kuadrant-system -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.message}{"\n"}{end}'
+oc get secret -n kuadrant-system -l devportal.kuadrant.io/apiproduct=travels-api -o name
 ----
 
-**O que isso diz:** o pedido continua existindo, e em *My API Keys* deixa de
-ser *Pending*; mas a lista de `Secret` de enforcement não tem nenhum para ele.
+[source,text]
+----
+Denied=True API key request denied by plat-eng: ...
+secret/apikey-blue
+secret/apikey-free-acme
+secret/apikey-gold-globex
+secret/apikey-silver-initech
+secret/apikey-teste-free
+secret/apikey-teste-gold
+secret/apikey-teste-silver
+----
+
+**O que isso diz:** o pedido continua existindo, com a condição `Denied` e o
+nome de quem negou, e em *My API Keys* deixa de ser *Pending*. Na lista de
+`Secret` de enforcement estão as chaves dos parceiros, e nenhuma
+`chave-nova-free-...` -- compare com a `chave-nova-gold-...` que o passo 3
+mostrou depois da aprovação.
 Negar é o dono escrever `approved: false` no namespace dele -- e, sem `Secret`,
 o Gateway não tem o que aceitar. Apague o pedido no fim:
 
