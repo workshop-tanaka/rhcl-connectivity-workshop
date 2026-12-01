@@ -171,21 +171,28 @@ consulta do passo 2 por `vhost`.
 
 [source,bash,role="execute"]
 ----
+TOKEN=$(oc whoami -t); THANOS=$(oc get route thanos-querier -n openshift-monitoring -o jsonpath='{.spec.host}')
 curl -sk -H "Authorization: Bearer $TOKEN" "https://${THANOS}/api/v1/query" --data-urlencode 'query=sum by (vhost) (authorized_calls)' | python3 -c 'import json,sys; [print(r["metric"]["vhost"], r["value"][1]) for r in json.load(sys.stdin)["data"]["result"]]'
 ----
 
 [source,text]
 ----
-api-travels.apps...   <total de chamadas servidas>
+api-travels.apps.cluster-xxxxx.dyn.redhatworkshops.io 528
 ----
 
-**O que isso diz:** uma linha por API publicada no Gateway, com o total de
-cada uma: hoje uma só, a `api-travels`; volte a esta consulta depois da parte {p-exposta} ou do
+**O que isso diz:** uma linha por API do Gateway que já recebeu chamada, com
+o total de cada uma: hoje uma só, a `api-travels` (o número é o das suas
+rajadas, e será outro); volte a esta consulta depois da parte {p-exposta} ou do
 {m5} e a sua API nova aparece ao lado. É a pergunta "qual produto mais consome
 a plataforma?", respondida pela mesma métrica, sem instrumentar aplicação
 nenhuma -- e, cruzando `vhost` com `plan`, "qual produto mais vende gold?".
 
 == Se algo não bater
+
+* **O passo 2 ou o 5 termina em `JSONDecodeError: Expecting value`** → a
+  resposta veio vazia: `TOKEN` ou `THANOS` não estão definidos neste terminal
+  (uma aba nova não herda as variáveis da anterior) → rode de novo a primeira
+  linha do bloco, a que define os dois, e repita o `curl`.
 
 * **O passo 4 não mostra `sistema-teste`** → a consulta rodou antes de o
   Prometheus coletar (ele lê a cada 30 s) → espere mais um minuto e repita
