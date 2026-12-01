@@ -2,6 +2,8 @@ include::partial$numeros.adoc[]
 = 2.1 A borda não é a única fronteira
 :navtitle: 2.1 A borda não é a única fronteira
 
+**Produto:** Service Mesh
+
 **Para quem:** Segurança e Engenheiro de Plataforma -- identidade de serviço, não de cliente. · **12 min** · **muda estado** (e devolve) · mesh no estado base
 
 [WARNING.antes]
@@ -312,8 +314,8 @@ travels -> 200
 ----
 
 Nenhum pod reiniciou: a regra chegou ao sidecar do `discounts`, e ele passou
-a aceitar a identidade nova. Desfaça antes de seguir -- a parte {p-negado}
-conta com o `403` do `travels` na estação 5:
+a aceitar a identidade nova. Desfaça antes de seguir -- a parte {p-fronteiras}
+conta com o `403` do `travels`:
 
 [source,bash,role="execute"]
 ----

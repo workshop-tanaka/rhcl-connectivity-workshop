@@ -2,6 +2,8 @@ include::partial$numeros.adoc[]
 = {p-produto} A API nasce pronta
 :navtitle: {p-produto} A API nasce pronta
 
+**Produto:** Connectivity Link
+
 **Prática · ~20 min, parte deles esperando · muda estado**
 
 [WARNING.antes]
@@ -132,7 +134,8 @@ tabela, e só mude se quiser outro nome.
 
 .3+| **Service Mesh**
 | *Exigir mTLS no namespace*
-| marcado
+| marcado. Os três campos desta seção são do Service Mesh: deixe os
+  defaults; o que eles geram é a parte {p-dentro}, que pede o {m2}
 
 | *Quem pode chamar este servico*
 | deixe `ingress-gateway/prod-web-istio`: só o Gateway
@@ -388,7 +391,9 @@ bash /tmp/reservas/verify.sh
 
 **O que isso diz:** o único aviso é o que falta de propósito -- a chave. O
 `APIProduct` já publicou os planos que descobriu na `PlanPolicy`: é o que o
-consumidor vai escolher no próximo formulário.
+consumidor vai escolher no próximo formulário. As duas primeiras linhas, do
+namespace e do sidecar, são o lado do Service Mesh que o template também
+montou; a parte {p-dentro} as põe à prova.
 
 == O que isso prova
 

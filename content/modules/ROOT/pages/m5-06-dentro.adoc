@@ -1,0 +1,173 @@
+include::partial$numeros.adoc[]
+= {p-dentro} O que o template declarou por dentro
+:navtitle: {p-dentro} O que o template declarou por dentro
+
+**Produto:** Connectivity Link + Service Mesh
+
+**Para quem:** Engenheiro de Plataforma -- quem decide o que um serviço novo traz de fábrica. · **Prática · ~12 min · não muda estado**
+
+[WARNING.antes]
+====
+**Antes: o {m1} e o {m2}**, e as partes {p-produto} e {p-v2} deste módulo,
+sem a limpeza da parte {p-portal}. Esta parte **compara** o que o template
+montou na borda com o que ele montou do lado de dentro: cada passo põe um
+objeto do Connectivity Link ao lado de um do Service Mesh. Sem o {m2} --
+`sidecar`, mTLS, `AuthorizationPolicy`, `VirtualService` --, metade de cada
+comparação fica sem referência. Se você fez só o {m1}, as partes {p-fonte}a
+{p-portal} são as que se aplicam ao que você praticou.
+====
+
+O template 1 gerou quatro arquivos que nenhuma parte deste módulo leu: o `50`,
+o `51`, o `52` e o `53`, todos do Service Mesh. Eles nasceram com o serviço,
+sem ninguém pedir, e são a fronteira de dentro que o {m2} montou à mão para o
+`travel-agency`. Aqui você confere o que eles decidem -- e o que, por enquanto,
+não decidem.
+
+== O que você vai ver
+
+Três comparações: quem pode chamar o serviço pela borda e por dentro; onde o
+peso entre versões vale; e a divisão da parte {p-v2} vista pelo Service Mesh.
+
+== Passo 1 -- pela borda entra quem tem chave; por dentro, só o Gateway
+
+O campo `allowedCallers` do formulário veio com `ingress-gateway/prod-web-istio`,
+e virou o `51-authorizationpolicy.yaml`. O `mtlsStrict` virou o `50`:
+
+[source,bash,role="execute"]
+----
+oc get peerauthentication reservas-mtls -n reservas -o jsonpath='{.spec.mtls.mode}{"\n"}'
+oc get authorizationpolicy reservas-callers -n reservas -o jsonpath='{.spec.action} {.spec.rules[0].from[0].source.principals}{"\n"}'
+----
+
+[source,text]
+----
+STRICT
+ALLOW ["cluster.local/ns/ingress-gateway/sa/prod-web-istio"]
+----
+
+.Mais detalhes: o que cada campo da AuthorizationPolicy faz
+[%collapsible]
+====
+[source,yaml]
+----
+spec:
+  selector:
+    matchLabels:
+      app: reservas                                           # <1>
+  action: ALLOW                                               # <2>
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/ingress-gateway/sa/prod-web-istio   # <3>
+----
+<1> **Em quais pods a regra vale**: os do serviço, pelo rótulo.
+<2> **O sentido da regra.** `ALLOW` com uma lista é "só estes entram";
+    `DENY`, `AUDIT` e `CUSTOM` são as outras ações do mesmo objeto.
+<3> **Quem pode chamar**, pela identidade de serviço: a conta de serviço do
+    Gateway (`ns/<projeto>/sa/<conta>`), e nenhuma outra.
+====
+
+**Antes de rodar, preveja:** o `travels` chama o `reservas` por dentro, sem
+passar pelo Gateway. Ele precisa de chave de API? Ele entra?
+
+[source,bash,role="execute"]
+----
+P=$(oc get pod -n travel-agency -l app=travels -o name | head -1)
+oc exec -n travel-agency $P -c travels -- curl -s -m 6 -w '\nHTTP=%{http_code}\n' http://reservas.reservas:8000/
+----
+
+[source,text]
+----
+RBAC: access denied
+HTTP=403
+----
+
+**O que isso diz:** a `AuthPolicy` e a `PlanPolicy` do `reservas` vivem no
+Gateway e só valem para quem chega **por ele**. Quem chama por dentro nem passa
+por elas -- e é aí que o `51` responde: o sidecar do `reservas` recusa toda
+identidade que não seja a do Gateway, com a mesma assinatura da parte
+{p-leste}. As duas fronteiras se completam: a borda decide **qual cliente**
+entra, o Service Mesh decide **qual serviço** pode encaminhar.
+
+== Passo 2 -- o peso de dentro, que hoje ninguém usa
+
+A parte {p-v2} dividiu o tráfego pela `HTTPRoute`. O template declarou o mesmo
+peso no `53-virtualservice.yaml`, que vale para quem chama o serviço de dentro
+do Service Mesh:
+
+**Antes de rodar, preveja:** com o passo 1 em mente, quem segue o peso do
+`VirtualService`?
+
+[source,bash,role="execute"]
+----
+oc get httproute reservas -n reservas -o jsonpath='HTTPRoute       {range .spec.rules[0].backendRefs[*]}{.name}={.weight} {end}{"\n"}'
+oc get virtualservice reservas -n reservas -o jsonpath='VirtualService  {range .spec.http[0].route[*]}{.destination.subset}={.weight} {end}{"\n"}'
+----
+
+[source,text]
+----
+HTTPRoute       reservas-v1=100
+VirtualService  v1=100
+----
+
+(Se você não reverteu o merge na parte {p-v2}, os dois mostram 75/25.)
+
+**O que isso diz:** os dois arquivos dizem a mesma coisa, para públicos
+diferentes. O Gateway lê a `HTTPRoute` e não lê `VirtualService`. O
+`VirtualService` vale para chamadas de sidecar para sidecar -- e o passo 1
+mostrou que, por dentro, ninguém além do Gateway entra. **Hoje o `53` não
+decide nada.** Ele está declarado para o dia em que outro serviço for
+autorizado no `51`: nesse dia o canário de dentro já está escrito, revisado e
+igual ao da borda. É o que o {m2} fez à mão no `discounts`, e o que o template
+entrega pronto.
+
+== Passo 3 -- a divisão da parte {p-v2}, pelo Service Mesh
+
+A parte {p-v2} contou a divisão no Gateway. O Kiali desenha a mesma divisão
+pelo lado do Service Mesh, a partir dos sidecars de cada versão.
+
+ifeval::["{kiali_url}" != ""]
+Abra
+{kiali_url}/console/graph/namespaces?namespaces=reservas&duration=3600[Traffic Graph: reservas^]
+(abre em aba nova), em **Versioned app graph**: do Gateway `prod-web-istio`
+saem duas arestas, uma para `reservas-v1` e outra para `reservas-v2`, com o
+percentual escrito em cada uma. A janela é de uma hora, para alcançar as
+chamadas da parte {p-v2}.
+endif::[]
+
+.Figura: o *Versioned app graph* de `reservas`, com ① o Gateway `prod-web-istio` como único cliente e ② as duas arestas para `v1` e `v2` com o percentual -- captura da edição 1.3, quando o peso ainda estava só no `VirtualService` e a borda media perto de meio a meio; com o peso na `HTTPRoute` as arestas marcam ~75/25; clique para ampliar
+image::capturas/m5-4-kiali-v1-v2.png[O grafo do Kiali para reservas com as arestas para v1 e v2 e o percentual de cada uma,360,link=self,window=_blank]
+
+**O que isso diz:** o único cliente no grafo é o Gateway -- o mesmo que o passo
+1 deixou entrar. Duas ferramentas, uma de cada produto, contam a mesma
+divisão: o Gateway pelo destino que escolheu, o Service Mesh pelo que cada
+versão recebeu.
+
+== Desfazer
+
+Nada a desfazer: a parte só lê, e a chamada do passo 1 foi recusada. Para
+devolver o cluster ao estado anterior ao módulo, a seção *Limpando* da parte
+xref:m5-05-portal.adoc[{p-portal}] vale agora.
+
+== Se algo não bater
+
+* **O passo 1 dá `200` em vez de `403`.** O `51` não foi aplicado (o campo
+  *Quem pode chamar este servico* veio vazio no formulário) ou o pod do
+  `reservas` está sem sidecar: `oc get authorizationpolicy -n reservas` e
+  `oc get pod -n reservas -o jsonpath='{.items[0].spec.containers[*].name}'`
+  (tem de listar `istio-proxy`).
+* **`NotFound` nos comandos do passo 1 ou 2.** O serviço tem outro nome, ou a
+  limpeza da parte {p-portal} já rodou: troque `reservas` pelo nome que você
+  deu, ou refaça a parte {p-produto}.
+* **O `VirtualService` não existe.** O campo *Ja declarar subsets e
+  VirtualService* veio desmarcado no formulário: sem ele o template não gera o
+  `52` nem o `53`.
+
+== O que isso prova
+
+**Um serviço que nasce pelo template nasce com as duas fronteiras, e cada uma
+responde a um público.** A borda decide qual cliente entra e quanto ele
+consome; o Service Mesh decide qual serviço pode chamar e com que identidade.
+Nenhuma das duas substitui a outra -- e o formulário não oferece o caminho de
+nascer com uma só.

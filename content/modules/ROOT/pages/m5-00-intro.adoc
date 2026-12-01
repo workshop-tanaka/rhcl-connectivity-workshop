@@ -2,7 +2,7 @@ include::partial$numeros.adoc[]
 = Módulo 5 — Da mão para a esteira, e o caminho pavimentado
 :navtitle: Módulo 5 — Introdução
 
-**Introdução · ~5 min de leitura · o módulo leva ~1 h 50, em nove partes: a esteira ({p-fonte}a {p-desvio}, ~45 min) e o caminho pavimentado ({p-colheita} a {p-portal}, ~65 min)**
+**Introdução · ~5 min de leitura · o módulo leva ~1 h 50, em nove partes de Connectivity Link: a esteira ({p-fonte}a {p-desvio}, ~45 min) e o caminho pavimentado ({p-colheita} a {p-portal}, ~65 min) -- e uma décima, mista, para quem fez o {m2} ({p-dentro}, ~12 min)**
 
 **Para quem:** Engenheiro de Plataforma e Desenvolvedor -- e quem responde por mudança em produção.
 
@@ -50,11 +50,23 @@ formulário não oferece a alternativa.
 
 As partes são sequenciais: cada uma usa o que a anterior criou. As quatro da
 esteira fecham sozinhas; a leitura {p-colheita} é a ponte para as cinco do
-caminho pavimentado.
+caminho pavimentado. As nove são **Connectivity Link**: mudam e leem as
+policies da borda, e pedem só o {m1}. A décima **junta o Connectivity Link e
+o Service Mesh** e pede também o {m2}.
+
+[TIP]
+====
+**Fez só o {m1}?** Faça de {p-fonte}a {p-portal}. O template também gera os
+arquivos do Service Mesh, e as partes dizem onde eles aparecem -- mas nenhuma
+pede que você os entenda para seguir. A {p-dentro} fica para quando fizer o
+{m2}.
+====
 
 [cols="3,4,1,2",options="header"]
 |===
 | parte | o que acontece | tempo | muda estado
+
+4+| **Connectivity Link** -- pede o {m1}
 
 | xref:esteira-fonte.adoc[{p-fonte}O repositório é a fonte]
 | entra no clone da esteira e lê o que ela aplica, de onde, e se o cluster
@@ -112,6 +124,14 @@ caminho pavimentado.
   entidade veio
 | ~8 min
 | não; a seção final, opcional, limpa o que o módulo criou
+
+4+| **Connectivity Link + Service Mesh** -- pede o {m1} e o {m2}
+
+| xref:m5-06-dentro.adoc[{p-dentro} O que o template declarou por dentro]
+| os quatro arquivos do Service Mesh que o template gerou: quem pode chamar o
+  serviço por dentro, e onde o peso entre versões vale
+| ~12 min
+| não; faça antes da limpeza da {p-portal}
 |===
 
 == Duas pessoas, num cluster só seu
@@ -215,7 +235,8 @@ caminho, não o fim.
 
 * **A parte {p-exposta}.** É o contraste inteiro: sem ter aplicado os
   {n-exposta} arquivos à mão, nem a esteira nem o formulário parecem mais que
-  conveniência.
+  conveniência. Se você parou o {m1} antes dela, volte e faça-a.
+* **O {m2}, só para a parte {p-dentro}.** As outras nove não dependem dele.
 * **Acesso ao GitLab e ao Developer Hub** deste ambiente: os endereços e os
   logins estão em xref:acessos.adoc[Seus acessos].
 

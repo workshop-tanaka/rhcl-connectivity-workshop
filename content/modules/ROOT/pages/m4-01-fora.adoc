@@ -2,6 +2,8 @@ include::partial$numeros.adoc[]
 = {p-fora} O banco não vai para o Kubernetes
 :navtitle: {p-fora} O banco não vai para o Kubernetes
 
+**Produto:** Service Interconnect
+
 **Prática · ~7 min · não muda estado**
 
 **Para quem:** Arquitetura e Operação -- e quem já ouviu "esse banco não vai para o Kubernetes".

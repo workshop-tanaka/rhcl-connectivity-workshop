@@ -2,6 +2,8 @@ include::partial$numeros.adoc[]
 = {p-alerta} A plataforma avisando sobre si mesma
 :navtitle: {p-alerta} O alerta
 
+**Produto:** Connectivity Link
+
 **Prática · 10 min · muda estado e desfaz no fim**
 
 **Para quem:** Operação/SRE, e quem está de plantão.
@@ -213,8 +215,8 @@ recursos extras.
 
 * A xref:m3-07-observar.adoc[{p-observar} Observar: simular e ver no painel]
   junta o que o módulo mostrou numa tela só, com tráfego gerado por você.
-* A xref:m3-06-auditoria.adoc[{p-auditoria}], opcional, fecha o módulo por
-  outro lado: em vez de diagnosticar uma falha, **auditar** o que foi feito --
+* A xref:m3-06-auditoria.adoc[{p-auditoria}], opcional, fecha as partes de
+  Connectivity Link por outro lado: em vez de diagnosticar uma falha, **auditar** o que foi feito --
   quatro perguntas, e a fonte que responde cada uma.
 * Falta a terceira fronteira: o que a aplicação precisa e que **não roda
   aqui**. É o assunto do xref:m4-00-intro.adoc[{m4}].

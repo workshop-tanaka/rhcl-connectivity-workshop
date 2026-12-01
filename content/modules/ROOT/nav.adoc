@@ -39,14 +39,15 @@
 
 .Módulo 3 — Observar e diagnosticar as duas fronteiras
 * xref:m3-00-intro.adoc[Introdução]
-* xref:m3-01-rastreavel.adoc[3.1 O caminho é rastreável]
-* xref:m3-02-trace.adoc[3.2 O que um contador não responde]
-* xref:m3-03-negado.adoc[3.3 Onde a requisição morreu]
-* xref:m3-08-tempo.adoc[3.4 Onde a requisição gastou o tempo]
-* xref:m3-04-degrada.adoc[3.5 Quando a policy cai]
-* xref:m3-05-alerta.adoc[3.6 O alerta]
-* xref:m3-07-observar.adoc[3.7 Observar: simular e ver no painel]
-* xref:m3-06-auditoria.adoc[3.8 Quatro perguntas, quatro fontes (opcional)]
+* xref:m3-03-negado.adoc[3.1 Onde a requisição morreu]
+* xref:m3-08-tempo.adoc[3.2 Onde a requisição gastou o tempo]
+* xref:m3-04-degrada.adoc[3.3 Quando a policy cai]
+* xref:m3-05-alerta.adoc[3.4 O alerta]
+* xref:m3-07-observar.adoc[3.5 Observar: simular e ver no painel]
+* xref:m3-06-auditoria.adoc[3.6 Quatro perguntas, quatro fontes (opcional)]
+* xref:m3-01-rastreavel.adoc[3.7 O caminho é rastreável]
+* xref:m3-02-trace.adoc[3.8 O que um contador não responde]
+* xref:m3-09-fronteiras.adoc[3.9 Duas fronteiras, uma recusa]
 
 .Módulo 4 — Service Interconnect: o que não mora aqui
 * xref:m4-00-intro.adoc[Introdução]
@@ -66,6 +67,7 @@
 * xref:m5-03-assinatura.adoc[5.7 Assinar é um merge request]
 * xref:m5-04-v2.adoc[5.8 A v2 ao lado da v1]
 * xref:m5-05-portal.adoc[5.9 O catálogo sabe o que existe]
+* xref:m5-06-dentro.adoc[5.10 O que o template declarou por dentro]
 
 .Extras — opcionais, em qualquer ordem
 * xref:extras.adoc[Extras: qual escolher]

@@ -22,14 +22,17 @@
 :p-resiliencia: 2.3
 :p-canal: 2.4
 // Modulo 3 -- Observar e diagnosticar
-:p-rastreavel: 3.1
-:p-trace: 3.2
-:p-negado: 3.3
-:p-tempo-borda: 3.4
-:p-degrada: 3.5
-:p-alerta: 3.6
-:p-observar: 3.7
-:p-auditoria: 3.8
+// (desde 2026-12-01: primeiro o que e so Connectivity Link, depois o que e so
+// Service Mesh, e por ultimo a parte mista, que pede os modulos 1 e 2)
+:p-negado: 3.1
+:p-tempo-borda: 3.2
+:p-degrada: 3.3
+:p-alerta: 3.4
+:p-observar: 3.5
+:p-auditoria: 3.6
+:p-rastreavel: 3.7
+:p-trace: 3.8
+:p-fronteiras: 3.9
 // Modulo 4 -- Service Interconnect
 :p-fora: 4.1
 :p-link: 4.2
@@ -45,6 +48,7 @@
 :p-assinatura: 5.7
 :p-v2: 5.8
 :p-portal: 5.9
+:p-dentro: 5.10
 // Sem numero: aprofundamentos do Modulo 1, Extras, Leituras de apoio, Planejamento
 :p-versoes:
 :p-versoes-aposentar:

@@ -2,6 +2,8 @@ include::partial$numeros.adoc[]
 = {p-assinatura} Assinar é um merge request
 :navtitle: {p-assinatura} Assinar é um merge request
 
+**Produto:** Connectivity Link
+
 **Prática · ~15 min · muda estado**
 
 [WARNING.antes]

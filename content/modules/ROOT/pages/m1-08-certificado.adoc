@@ -2,6 +2,8 @@ include::partial$numeros.adoc[]
 = {p-certificado} O certificado tem dono?
 :navtitle: {p-certificado} O certificado tem dono?
 
+**Produto:** Connectivity Link
+
 **Prática · 15 min · cria e remove um namespace próprio**
 
 **Para quem:** Engenheiro de Plataforma, e quem fica de plantão no dia do vencimento.

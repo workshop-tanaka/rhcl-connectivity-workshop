@@ -2,6 +2,8 @@ include::partial$numeros.adoc[]
 = 2.4 O salto que o Service Mesh não cobria
 :navtitle: 2.4 O salto que o Service Mesh não cobria
 
+**Produto:** Service Mesh
+
 **Prática · 10 min · não muda estado**
 
 **Para quem:** Segurança e Engenheiro de Plataforma -- onde o mTLS começa e onde ele termina.

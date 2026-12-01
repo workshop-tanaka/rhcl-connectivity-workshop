@@ -2,6 +2,8 @@ include::partial$numeros.adoc[]
 = {p-precedencia} Precedência de policies é explícita
 :navtitle: {p-precedencia} Precedência de policies
 
+**Produto:** Connectivity Link
+
 **Prática · 4 min · não muda estado**
 
 **Para quem:** Engenheiro de Plataforma -- quem responde "qual policy venceu?" sem arqueologia.

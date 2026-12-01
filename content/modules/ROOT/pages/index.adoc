@@ -27,7 +27,7 @@ numeradas. Dá para fazer na ordem, ou escolher pelo que interessa ao seu dia.
 | xref:m1-00-intro.adoc[**1** — Connectivity Link: a API como produto]
 | fechar uma API sem tocar na aplicação, servir planos comerciais no mesmo
   endereço, publicar uma API do zero à mão, e cuidar da identidade e do
-  certificado. Em três trechos, e dá para parar ao fim de cada um
+  certificado. Em três trechos; a parte {p-exposta} é a base do {m5}
 | ~1 h 10
 
 | xref:m2-00-intro.adoc[**2** — Service Mesh: a fronteira de dentro]
@@ -36,10 +36,11 @@ numeradas. Dá para fazer na ordem, ou escolher pelo que interessa ao seu dia.
 | ~26 min
 
 | xref:m3-00-intro.adoc[**3** — Observar e diagnosticar as duas fronteiras]
-| seguir uma requisição salto a salto, dizer em qual de seis lugares uma recusa
-  morreu, prever o que o tráfego faz quando a plataforma falha, e auditar o
-  próprio rastro
-| ~48 min
+| dizer em qual lugar da borda uma recusa morreu e quanto cada salto custou,
+  prever o que o tráfego faz quando a plataforma falha, e auditar o próprio
+  rastro (Connectivity Link); seguir uma requisição entre os serviços (Service
+  Mesh); e dizer de que lado uma recusa nasceu (os dois)
+| ~1 h 25; ~1 h só de Connectivity Link
 
 | xref:m4-00-intro.adoc[**4** — Service Interconnect: o que não mora aqui]
 | alcançar uma dependência que não roda no cluster, sem VPN e sem expor nada,
@@ -49,8 +50,9 @@ numeradas. Dá para fazer na ordem, ou escolher pelo que interessa ao seu dia.
 | xref:m5-00-intro.adoc[**5** — Da mão para a esteira, e o caminho pavimentado]
 | tratar a configuração da borda como código -- merge request, conferência,
   Argo CD, revert -- e depois publicar, assinar e evoluir uma API por
-  formulário, com o Developer Hub e o GitOps
-| ~1 h 50
+  formulário, com o Developer Hub e o GitOps. Uma última parte, com o Service
+  Mesh, lê o que o template declarou do lado de dentro
+| ~1 h 50, mais ~12 min com o {m2}
 
 | xref:extras.adoc[**Extras**]
 | gRPC, Postman, a bateria da borda, parceiro com certificado, CORS, limite por
@@ -64,6 +66,14 @@ numeradas. Dá para fazer na ordem, ou escolher pelo que interessa ao seu dia.
   que o workshop mostrou e o que só o seu ambiente responde
 | ~40 min, só leitura
 |===
+
+[TIP]
+====
+**Só Connectivity Link?** O {m1} até a parte {p-exposta}, o primeiro bloco do
+{m3} ({p-negado} a {p-auditoria}) e o {m5} até a {p-portal}. Cada página diz,
+na primeira linha, qual produto exercita; as marcadas **Service Mesh** ou
+**Connectivity Link + Service Mesh** pedem o {m2}.
+====
 
 == Quanto tempo você tem
 

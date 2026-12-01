@@ -2,6 +2,8 @@ include::partial$numeros.adoc[]
 = {p-decisao} Quando é a resposta certa, e quando não é
 :navtitle: {p-decisao} Quando é a resposta certa
 
+**Produto:** Service Interconnect
+
 **Prática · ~8 min · muda estado e desfaz no fim**
 
 **Para quem:** Arquitetura e quem decide -- a conversa de antes do desenho.

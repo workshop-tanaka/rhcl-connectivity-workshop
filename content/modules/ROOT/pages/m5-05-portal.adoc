@@ -2,6 +2,8 @@ include::partial$numeros.adoc[]
 = {p-portal} O catálogo sabe o que existe
 :navtitle: {p-portal} O catálogo sabe o que existe
 
+**Produto:** Developer Hub + Connectivity Link
+
 **Prática, na console · ~8 min · não muda estado; a seção final, opcional, limpa o que o trecho criou**
 
 [WARNING.antes]
@@ -176,7 +178,10 @@ https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.4[Red Hat C
 
 == Limpando (opcional)
 
-Se quiser devolver o cluster ao estado anterior ao módulo. A ordem importa:
+Se quiser devolver o cluster ao estado anterior ao módulo. **Se for fazer a
+parte xref:m5-06-dentro.adoc[{p-dentro}]**, que pede o {m2}, deixe esta
+limpeza para depois dela: aquela parte lê o `reservas` que estes comandos
+removem. A ordem importa:
 o projeto no GitLab sai **primeiro**, senão o `ApplicationSet` recria a
 `Application` na próxima passada.
 
@@ -204,5 +209,7 @@ rm -rf /tmp/reservas
 A `Application` do golden path não apaga recursos ao ser removida (`prune`
 desligado), por isso o namespace e a `Route` saem à mão.
 
-Fim do Módulo 5. O xref:99-encerramento.adoc[encerramento] junta o que os
-cinco módulos provaram.
+Fim das partes de Connectivity Link do Módulo 5. Se você fez o {m2}, a parte
+xref:m5-06-dentro.adoc[{p-dentro}] lê o que o template declarou do lado de
+dentro. O xref:99-encerramento.adoc[encerramento] junta o que os cinco
+módulos provaram.

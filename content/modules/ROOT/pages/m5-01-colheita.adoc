@@ -2,6 +2,8 @@ include::partial$numeros.adoc[]
 = {p-colheita} Leitura: a mesma API, pelo caminho pavimentado
 :navtitle: {p-colheita} Leitura: o caminho pavimentado
 
+**Produto:** Connectivity Link
+
 **Leitura · ~8 min · não muda estado**
 
 [WARNING.antes]
@@ -107,8 +109,10 @@ negrito). O resto já vem preenchido com a escolha da plataforma.
 | o repositório novo, num subgrupo que o GitOps observa
 |===
 
-A seção *Service Mesh* é a fronteira leste-oeste do {m2}, decidida no
-formulário; na parte {p-produto} você deixa os defaults dela.
+A seção *Service Mesh* é a fronteira de dentro, a do {m2}, decidida no
+formulário. Na parte {p-produto} você deixa os defaults dela; o que eles geram
+é o assunto da parte {p-dentro}, que pede o {m2}. Se você fez só o {m1}, basta
+saber que o serviço nasce com ela.
 
 == O que acontece ao clicar em Create
 
@@ -171,7 +175,7 @@ escolha.
 Na parte {p-exposta} foram **{n-exposta} arquivos**. O template gera **vinte e
 três**. Este é o repositório inteiro, como ele nasce:
 
-[source,text]
+[source,text,subs="attributes+"]
 ----
 echo-pavimentado/
 ├── manifests/
@@ -185,10 +189,10 @@ echo-pavimentado/
 │   ├── 30-authpolicy.yaml            quem entra                 ← {p-fechada}
 │   ├── 31-planpolicy.yaml            quanto passa, por plano    ← {p-planos}
 │   ├── 40-apiproduct.yaml            a API como produto         ← {p-catalogo}
-│   ├── 50-peerauthentication.yaml    mTLS obrigatório           ← {p-leste}
-│   ├── 51-authorizationpolicy.yaml   quem pode chamar           ← {p-leste}
-│   ├── 52-destinationrule.yaml       canário já declarado       ← {p-canario}
-│   ├── 53-virtualservice.yaml        canário já declarado       ← {p-canario}
+│   ├── 50-peerauthentication.yaml    mTLS obrigatório           ← Service Mesh, {p-dentro}
+│   ├── 51-authorizationpolicy.yaml   quem pode chamar           ← Service Mesh, {p-dentro}
+│   ├── 52-destinationrule.yaml       canário já declarado       ← Service Mesh, {p-dentro}
+│   ├── 53-virtualservice.yaml        canário já declarado       ← Service Mesh, {p-dentro}
 │   └── kustomization.yaml            o que o Argo CD aplica     ← {p-fonte}
 ├── catalog-info.yaml                 a entidade no catálogo
 ├── openapi.yaml                      o contrato, publicado no portal
@@ -200,7 +204,7 @@ echo-pavimentado/
 ----
 
 As setas são as partes em que você escreveu, ou mudou, cada um desses
-arquivos à mão.
+arquivos à mão. Os quatro do Service Mesh apontam para a parte que os lê.
 
 Compare com o checklist que fechou a parte {p-exposta}. Cada item que lá aparecia
 como "falta" é uma linha aqui: a telemetria é o `01`, a identidade de serviço
@@ -209,65 +213,10 @@ como "falta" é uma linha aqui: a telemetria é o `01`, a identidade de serviço
 
 == Um campo do formulário, lido no arquivo
 
-Vale seguir uma decisão do formulário até o arquivo que ela produz. O campo
-`allowedCallers` veio preenchido com `ingress-gateway/prod-web-istio`. Este é
-o `51-authorizationpolicy.yaml` que sai dele:
+Vale seguir uma decisão do formulário até o arquivo que ela produz -- aqui, a
+do plano. (As da seção *Service Mesh*, `allowedCallers` e `mtlsStrict`, viram
+o `51` e o `50`; a parte {p-dentro} as segue do mesmo jeito.)
 
-[source,yaml]
-----
-apiVersion: security.istio.io/v1
-kind: AuthorizationPolicy
-metadata:
-  name: echo-pavimentado-callers
-  namespace: echo-pavimentado
-spec:
-  selector:
-    matchLabels:
-      app: echo-pavimentado
-  action: ALLOW
-  rules:
-    - from:
-        - source:
-            principals:
-              - cluster.local/ns/ingress-gateway/sa/prod-web-istio
-----
-
-.Mais detalhes: o que cada campo da AuthorizationPolicy faz
-[%collapsible]
-====
-[source,yaml]
-----
-spec:
-  selector:
-    matchLabels:
-      app: echo-pavimentado                                   # <1>
-  action: ALLOW                                               # <2>
-  rules:
-    - from:
-        - source:
-            principals:
-              - cluster.local/ns/ingress-gateway/sa/prod-web-istio   # <3>
-----
-<1> **Em quais pods a regra vale**: os da aplicação nova, pelo rótulo.
-<2> **O sentido da regra.** `ALLOW` com uma lista é "só estes entram";
-    `DENY`, `AUDIT` e `CUSTOM` são as outras ações do mesmo objeto.
-<3> **Quem pode chamar**, pela identidade de serviço: a conta de serviço do
-    Gateway (`ns/<projeto>/sa/<conta>`), e nenhuma outra.
-
-É um objeto do Service Mesh, e quem o aplica é o proxy ao lado de cada pod.
-O template o gera junto com o resto: a decisão fica escrita no repositório
-desde o primeiro commit, e vale no seu cluster assim que o Argo CD a aplica
--- é o que a parte {p-produto} faz.
-====
-
-Uma linha no formulário, e o serviço nasce aceitando chamada de **uma**
-identidade: a do Gateway. É a mesma fronteira leste-oeste que o {m2}
-exercita -- só que aqui ninguém precisou lembrar de escrevê-la.
-
-O `mtlsStrict` faz o mesmo com o `50-peerauthentication.yaml`: `true` no
-formulário vira `mode: STRICT` no arquivo.
-
-=== E o plano, do formulário à PlanPolicy
 
 O campo `planPreset` veio preenchido com *três planos*. Este é o
 `31-planpolicy.yaml` que sai dele -- o mesmo objeto que a {p-planos} leu no

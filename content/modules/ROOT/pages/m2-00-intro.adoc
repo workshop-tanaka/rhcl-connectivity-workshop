@@ -109,7 +109,7 @@ Nos três pontos marcados, a regra prática é simples: **decida em um lugar
 só**. Uma `AuthorizationPolicy` do Istio e uma `AuthPolicy` do Connectivity
 Link sobre a mesma rota funcionam ao mesmo tempo, e uma recusa passa a ter
 duas origens possíveis -- exatamente o que a parte
-xref:m3-03-negado.adoc[{p-negado}] ensina a separar. A divisão que este
+xref:m3-09-fronteiras.adoc[{p-fronteiras}] ensina a separar. A divisão que este
 workshop usa: **a borda é do Connectivity Link, o leste-oeste é do Service
 Mesh.**
 

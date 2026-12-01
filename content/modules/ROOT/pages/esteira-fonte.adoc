@@ -2,6 +2,8 @@ include::partial$numeros.adoc[]
 = {p-fonte}O repositório é a fonte
 :navtitle: {p-fonte}O repositório é a fonte
 
+**Produto:** Connectivity Link
+
 **Para quem:** Engenheiro de Plataforma e Desenvolvedor. · **Prática · ~7 min · não muda estado**
 
 [NOTE.antes]

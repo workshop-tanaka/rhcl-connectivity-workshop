@@ -515,3 +515,35 @@ Em ordem do que eu faria primeiro.
   27 Gi e 10 cores por cluster que a demo não usa.
 - [ ] **4.9 Edição**: `vX.Y-unica` ou a própria `vX.Y`, quando a instância
   única virar o padrão de entrega.
+
+## 6. Reorganização por produto (2026-12-01)
+
+Pedido: quem fizer só o Módulo 1 tem de saber, sem ler a página, o que dos
+Módulos 3 e 5 se aplica ao que praticou. Cada parte ou é de um produto só, ou
+é mista, isolada no fim e dizendo que pede os dois módulos.
+
+- **Toda parte numerada diz o produto** na linha logo abaixo do título
+  (`**Produto:** ...`). O `valida-conteudo.sh` reprova parte sem ela.
+- **Módulo 3 em três blocos:** Connectivity Link (3.1 a 3.6: onde morreu com
+  cinco estações, onde gastou o tempo, queda, alerta, painéis, auditoria),
+  Service Mesh (3.7 rastreável, 3.8 trace sem o passo 4) e a mista nova 3.9
+  *Duas fronteiras, uma recusa* (a estação do sidecar, o mesmo `403` com dois
+  donos, o trace de dentro diante do `401` da borda, sorteio entre as seis).
+  O `negado.sh` passou a numerar a borda de 1 a 5 e o sidecar como 6.
+- **Módulo 5:** as nove partes são Connectivity Link; a 5.8 conta a divisão
+  da v2 no próprio Gateway (`destination_service_name` do `istio_requests_total`
+  do `prod-web`), sem sidecar nem Kiali. A mista nova 5.10 *O que o template
+  declarou por dentro* lê o `50` a `53`: o `403` de quem chama por dentro, o
+  `VirtualService` que hoje não decide nada, e o Kiali.
+- **Módulo 1:** a 1.7 é a base do Módulo 5 -- a introdução e o fim da 1.5 não
+  oferecem mais parar antes dela. A trilha "só Connectivity Link" está na
+  página inicial e na introdução do Módulo 1.
+
+**Conferido no 2bzrz:** os comandos da 3.9 (sidecar `403`/`404`, o corpo do
+`prod-web-deny-all`, um span só no trace do `401`), o `negado.sh` novo e a
+contagem por destino no Gateway (com o `travels`).
+
+**A conferir quando houver um `reservas`:** a saída do passo 5 da 5.8
+(~30/10) e os três passos da 5.10 (nomes `reservas-mtls` e
+`reservas-callers`, o `403` do `travels` para `reservas.reservas:8000`, os
+pesos do `VirtualService`).

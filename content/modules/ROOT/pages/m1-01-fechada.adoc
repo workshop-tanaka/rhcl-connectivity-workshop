@@ -2,6 +2,8 @@ include::partial$numeros.adoc[]
 = {p-fechada} A API está fechada por padrão
 :navtitle: {p-fechada} Fechada por padrão
 
+**Produto:** Connectivity Link
+
 **Prática · 5 min · não muda estado**
 
 **Para quem:** Segurança e Engenheiro de Plataforma -- e o Desenvolvedor, que não escreveu uma linha disto.

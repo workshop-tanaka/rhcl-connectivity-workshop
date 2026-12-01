@@ -1,13 +1,17 @@
 include::partial$numeros.adoc[]
-= 3.1 O caminho todo é rastreável
-:navtitle: 3.1 O caminho é rastreável
+= {p-rastreavel} O caminho todo é rastreável
+:navtitle: {p-rastreavel} O caminho é rastreável
+
+**Produto:** Service Mesh
 
 **Para quem:** Operação/SRE e Desenvolvedor -- a mesma tela serve a incidente e a debug. · **6 min** · **não muda estado**
 
 [NOTE.antes]
 ====
-**Antes:** nada -- você gera o próprio tráfego de fan-out, e não precisa da
-parte {p-planos}. O que você gera aqui, a parte {p-trace} aproveita.
+**Antes:** o {m2}. Esta parte lê o tráfego **entre** os serviços, que só o
+Service Mesh enxerga; sem ter visto o sidecar e o mTLS lá, o grafo é um
+desenho sem legenda. O tráfego de fan-out você gera aqui mesmo, e a parte
+{p-trace} o aproveita.
 ====
 
 O tráfego de `/travels` **não** atravessa o Service Mesh: a resposta é local

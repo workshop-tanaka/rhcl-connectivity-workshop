@@ -2,6 +2,8 @@ include::partial$numeros.adoc[]
 = {p-tempo-borda} Onde a requisição gastou o tempo
 :navtitle: {p-tempo-borda} Onde a requisição gastou o tempo
 
+**Produto:** Connectivity Link
+
 **Para quem:** Operação/SRE e Arquitetura -- quem precisa responder "quanto essa plataforma acrescenta em cada chamada". · **10 min** · **não muda estado**
 
 [NOTE.antes]
@@ -128,8 +130,9 @@ recusada custa à plataforma quase o mesmo que uma servida.
 == Passo 4 -- a chamada que atravessa a aplicação inteira
 
 Os três traces acima são de `/travels`, que a aplicação responde sozinha. Faça
-uma chamada que provoca o fan-out -- `/travels/Rome` com o header `user`, como
-a parte {p-rastreavel} explica -- e leia o trace dela.
+uma chamada que provoca o fan-out -- `/travels/Rome` com o header `user`, que
+faz o `travels` consultar os quatro vendedores e o `discounts` antes de
+responder -- e leia o trace dela.
 
 **Antes de rodar, preveja:** o que cresce, o `kuadrant_filter` ou os dois
 `grpc`?
@@ -159,8 +162,8 @@ aplicação, e a aplicação agora chamou quatro vendedores e o `discounts`. Os
 dois `grpc` ficaram onde estavam, ~7 e ~2 ms. **O custo da plataforma não
 cresce com o que a aplicação faz atrás dela**: é o mesmo preço para uma
 resposta local e para um fan-out de seis serviços. O que acontece dentro
-desses 37 ms, salto por salto, é o trace do Service Mesh -- a parte
-{p-trace}.
+desses 37 ms, salto por salto, é o trace do Service Mesh: se você fez o {m2},
+a parte {p-trace} o abre.
 
 == Desfazer
 
@@ -232,7 +235,7 @@ ligados só pelo `x-request-id`.
   caminho é leste-oeste, e quem o rastreia é o Service Mesh, que está no seu
   cluster: `bash scripts/demo.sh trace` mostra o trace do fan-out, e as partes
   xref:m3-01-rastreavel.adoc[{p-rastreavel}] e xref:m3-02-trace.adoc[{p-trace}]
-  o seguem salto a salto.
+  o seguem salto a salto -- as duas pedem o {m2}.
 ====
 
 .Outro caso de uso: quanto custa observar

@@ -2,6 +2,8 @@ include::partial$numeros.adoc[]
 = {p-exposta} De aberta a governada, um passo por vez
 :navtitle: {p-exposta} De aberta a governada
 
+**Produto:** Connectivity Link
+
 **Prática · 10 min · muda estado; a página diz como desfazer**
 
 **Para quem:** Desenvolvedor -- e o Engenheiro de Plataforma, que escreveu o teto.

@@ -1,13 +1,15 @@
 include::partial$numeros.adoc[]
-= 3.2 O que um contador não responde
-:navtitle: 3.2 O que um contador não responde
+= {p-trace} O que um contador não responde
+:navtitle: {p-trace} O que um contador não responde
+
+**Produto:** Service Mesh
 
 **Para quem:** Operação/SRE (o custo da policy) e Desenvolvedor (as três linhas de propagação são dele). · **8 min** · **não muda estado** · **depois da parte {p-rastreavel}**
 
 [NOTE.antes]
 ====
-**Antes: a parte {p-rastreavel}**, ou pelo menos o passo 1 abaixo, que gera
-as próprias chamadas. Os traces levam cerca de 30 s para aparecer depois da
+**Antes: o {m2} e a parte {p-rastreavel}**, ou pelo menos o passo 1 abaixo,
+que gera as próprias chamadas. Os traces levam cerca de 30 s para aparecer depois da
 chamada: o span sai do proxy, passa pelo collector e só então é indexado.
 ====
 
@@ -20,7 +22,8 @@ custa em latência?", nenhum contador responde.
 Seis chamadas suas, e os spans delas lidos do Tempo pela API, no terminal: o
 mesmo salto visto da borda e da aplicação (a diferença é o custo da
 plataforma), e até onde a árvore alcança -- que é a parte que quase ninguém
-mostra.
+mostra. O que esse trace vê quando a **borda** recusa a chamada é a parte
+xref:m3-09-fronteiras.adoc[{p-fronteiras}].
 
 == Passo 1 -- meia dúzia de chamadas limpas
 
@@ -81,7 +84,7 @@ plataforma cobrou nesta chamada**: as duas chamadas gRPC fora do processo
 (autenticação e rate limit) mais o roteamento. Nenhum contador separa isso:
 "a API respondeu em 18 ms" é um número só, e a conta de quem opera a
 plataforma depende de saber qual pedaço é dela. Os seus números serão outros;
-a forma, não. A parte {p-tempo-borda} abre esses 10 ms salto por salto.
+a forma, não. São esses 10 ms que a parte {p-tempo-borda} abre salto por salto.
 
 Se a lista vier vazia, a coleta ainda não alcançou as suas chamadas: espere
 vinte segundos e repita só o segundo comando.
@@ -119,36 +122,6 @@ salto que passa pelo proxy, sem tocar no código -- e essa é a metade difícil.
 Mas só a **aplicação** pode levar o cabeçalho de correlação de uma chamada
 que ela **recebeu** para a próxima que ela **faz**. Onde o código não repassa
 o header, a árvore se parte em pedaços órfãos, cada um correto e sozinho.
-
-== Passo 4 -- a chamada que a aplicação nunca viu
-
-Uma chamada **sem chave** leva `401` na borda. Ela deixa trace?
-
-**Antes de rodar, preveja:** quantos spans, e de quem?
-
-[source,bash,role="execute",subs="attributes+"]
-----
-for i in 1 2 3; do curl -s -o /dev/null -w '%{http_code} ' "https://{api_host}/travels/Rome"; done; echo
-echo "esperando a coleta (~30 s)"; sleep 30
-curl -s -H "Authorization: Bearer $TOK" "https://$R/api/traces/v1/dev/api/traces?service=prod-web-istio.ingress-gateway&start=$(( $(date +%s) - 120 ))000000&end=$(date +%s)000000&limit=10" \
-  | python3 -c 'import sys, json
-for t in json.load(sys.stdin)["data"]:
-    for s in t["spans"]:
-        code = next((x["value"] for x in s["tags"] if x["key"] == "http.status_code"), "?")
-        kind = next((x["value"] for x in s["tags"] if x["key"] == "span.kind"), "?")
-        if code == "401": print("trace %s: %d span(s)  %s %s %s %.1fms" % (t["traceID"][:16], len(t["spans"]), t["processes"][s["processID"]]["serviceName"], kind, code, s["duration"] / 1000))'
-----
-
-[source,text]
-----
-401 401 401
-trace 3d0fe444b6670b72: 1 span(s)  prod-web-istio.ingress-gateway server 401 6.0ms
-----
-
-Um span só, do Gateway, e nenhum do `travels`: a recusa aconteceu antes de
-qualquer backend, e a aplicação nunca soube. É a estação do `401` da parte
-{p-negado}, agora com o tempo ao lado -- 6 ms, e nada atrás. O que esses 6 ms
-contêm, salto por salto, é a parte {p-tempo-borda}.
 
 == Navegador
 

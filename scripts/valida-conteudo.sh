@@ -184,9 +184,32 @@ if [[ -n "$ACHADOS" && -f "$PERMITIDOS" ]]; then
 fi
 if [[ -n "$ACHADOS" ]]; then
   printf '%s\n' "$ACHADOS" | sed 's/^/  /' | cut -c1-160
-  _falha "o guia diz ao participante o que foi ou nao foi medido; fica o fato, sem o selo (ou um trecho em $PERMITIDOS)"
+  _bad "o guia diz ao participante o que foi ou nao foi medido; fica o fato, sem o selo (ou um trecho em $PERMITIDOS)"
 else
   printf '  nenhuma pagina fala em medido/nao medido\n'
+fi
+
+# ----- 5. o produto de cada parte numerada ----------------------------------
+# Desde 2026-12-01 toda parte numerada de modulo diz, na primeira linha, qual
+# produto exercita: Connectivity Link, Service Mesh, Service Interconnect,
+# Developer Hub ou uma soma deles. E o que deixa quem fez so o modulo 1 saber,
+# sem ler a pagina, se ela se aplica ao que ele praticou. Parte numerada = o
+# atributo do titulo tem valor em numeros.adoc.
+_sec "produto de cada parte"
+NUMS="content/modules/ROOT/partials/numeros.adoc"
+SEM=""
+for f in "$PAGINAS"/*.adoc; do
+  attr="$(sed -n '2p' "$f" | grep -oE '^= \{p-[a-z0-9-]+\}' | sed 's/^= {//; s/}$//')"
+  [[ -n "$attr" ]] || continue
+  grep -qE "^:${attr}: [0-9]" "$NUMS" || continue
+  grep -qE '^\*\*Produto:\*\* (Connectivity Link|Service Mesh|Service Interconnect|Developer Hub)' "$f" \
+    || SEM="${SEM}  $(basename "$f")\n"
+done
+if [[ -n "$SEM" ]]; then
+  printf '%b' "$SEM"
+  _bad "parte numerada sem a linha '**Produto:** ...' logo abaixo do titulo"
+else
+  printf '  toda parte numerada diz o produto\n'
 fi
 
 printf '\n'

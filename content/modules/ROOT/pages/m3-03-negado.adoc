@@ -2,6 +2,8 @@ include::partial$numeros.adoc[]
 = {p-negado} Onde a requisição morreu
 :navtitle: {p-negado} Onde a requisição morreu
 
+**Produto:** Connectivity Link
+
 **Para quem:** Operação e Suporte -- e quem atende o cliente que diz "não consigo acessar". · **12 min** · **não muda estado**
 
 [NOTE.antes]
@@ -10,10 +12,10 @@ include::partial$numeros.adoc[]
 ====
 
 **Ao final desta parte** você consegue olhar uma recusa de API e dizer em
-qual de seis lugares a chamada morreu -- e, mais útil no dia a dia, quais
+qual de cinco lugares da borda a chamada morreu -- e, mais útil no dia a dia, quais
 lugares você já pode **descartar** sem investigar.
 
-Se algum termo -- Route, Gateway, Service Mesh -- for novo para você, o
+Se algum termo -- Route, Gateway -- for novo para você, o
 xref:mapa-policies.adoc#vocabulario[vocabulário mínimo] tem as cinco
 palavras desta parte, com os links oficiais. A parte funciona sem ele.
 
@@ -28,7 +30,7 @@ investigar?"**.
 A aposta errada ensina mais que a saída certa lida em silêncio. Erre à
 vontade: nada aqui muda a configuração do ambiente.
 
-== As seis estações, antes de rodar qualquer coisa
+== As cinco estações, antes de rodar qualquer coisa
 
 include::partial$diagrama.adoc[]
 
@@ -41,8 +43,7 @@ flowchart TD
   C -->|503| E2["2 · sem Route publicada<br/>nao chegou ao Gateway"]
   C -->|401| E3["3 · AuthPolicy recusou<br/>leia x-ext-auth-reason"]
   C -->|429| E4["4 · cota do plano<br/>a credencial e valida"]
-  C -->|403| E5["5 · sidecar recusou<br/>RBAC: access denied"]
-  C -->|"200, mas errado"| E6["6 · policy sobreposta<br/>confira Enforced"]
+  C -->|"200, mas errado"| E6["5 · policy sobreposta<br/>confira Enforced"]
 ....
 
 [cols="1,2,2",options="header"]
@@ -65,11 +66,7 @@ flowchart TD
 | `429`, sem cabeçalho nenhum
 | a credencial é válida
 
-| 5. sidecar recusou (leste-oeste)
-| `403 RBAC: access denied`
-| toda a entrada
-
-| 6. policy sobreposta
+| 5. policy sobreposta
 | o comportamento contradiz a configuração
 | confirme **antes** do resto
 |===
@@ -246,49 +243,7 @@ A estação consome um pouco da cota do plano gratuito. Para repetir a parte
 
 https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429[O que o 429 significa no padrão HTTP^]
 
-== Estação 5 -- a invisível de fora: um serviço recusando outro
-
-As estações 1 a 4 acontecem **antes** de a chamada entrar. A 5 acontece
-depois: a chamada externa responde `200`, e mesmo assim parte da tela fica
-vazia -- porque, lá dentro, um serviço tentou chamar outro e foi recusado.
-
-**Aposte:** a mesma chamada ao `discounts`, de dentro do `travels` e de dentro
-do `cars`. Mesma resposta?
-
-[source,bash,role="execute"]
-----
-P=$(oc get pod -n travel-agency -l app=travels -o name | head -1)
-echo '--- de dentro do travels:'
-oc exec -n travel-agency $P -c travels -- curl -s -m 6 -w '\nHTTP=%{http_code}\n' http://discounts:8000/
-P2=$(oc get pod -n travel-agency -l app=cars -o name | head -1)
-echo '--- a MESMA chamada, de dentro do cars:'
-oc exec -n travel-agency $P2 -c cars -- curl -s -m 6 -w '\nHTTP=%{http_code}\n' http://discounts:8000/
-----
-
-[source,text]
-----
---- de dentro do travels:
-RBAC: access denied
-HTTP=403
---- a MESMA chamada, de dentro do cars:
-404 page not found
-
-HTTP=404
-----
-
-Quem recusa não é a aplicação nem o Gateway: é o **sidecar** do serviço de
-destino, aplicando uma `AuthorizationPolicy` sobre a identidade mTLS de quem
-chamou.
-A frase `RBAC: access denied` no corpo é a assinatura dessa recusa.
-
-E aqui **o `404` é boa notícia** -- só quem foi atendido pode responder "não
-tenho essa página". Quem é recusado nunca chega a existir para o serviço do
-outro lado. Um `403` sem `x-ext-auth-reason` não veio do Gateway: veio de
-dentro. Descarte toda a entrada.
-
-https://istio.io/latest/docs/concepts/security/[Como a identidade entre serviços funciona^]
-
-== Estação 6 -- a que custa mais tempo: a regra que não valia
+== Estação 5 -- a que custa mais tempo: a regra que não valia
 
 **Aposte:** você abre a configuração, ela está correta -- e não é obedecida.
 O que o status do objeto vai dizer?
@@ -331,7 +286,7 @@ Aqui é onde você descobre se aprendeu, em vez de achar que aprendeu.
 bash scripts/negado.sh sorteia
 ----
 
-O comando provoca **uma das seis estações, sorteada**, e mostra só o sintoma.
+O comando provoca **uma das cinco estações, sorteada**, e mostra só o sintoma.
 Você diz o número, e ele confirma ou corrige. Pode repetir quantas vezes
 quiser -- cada rodada sorteia outra.
 
@@ -348,17 +303,26 @@ bash scripts/negado.sh tabela
 
 As duas perguntas que resolvem a maioria dos chamados:
 
-. **"me mande os cabeçalhos da resposta"** -- separa as estações 1 a 5 na hora;
-. **"a regra que você leu está valendo?"** -- separa a estação 6, que contradiz
+. **"me mande os cabeçalhos da resposta"** -- separa as estações 1 a 4 na hora;
+. **"a regra que você leu está valendo?"** -- separa a estação 5, que contradiz
   a configuração e por isso engana mais.
 
 [NOTE]
 ====
 **Se preferir ver o ato inteiro de uma vez:** `bash scripts/demo.sh negado`
-percorre as seis estações com os mesmos comandos acima, pedindo a aposta
+percorre as cinco estações com os mesmos comandos acima, pedindo a aposta
 antes de cada uma; `bash scripts/negado.sh 3` repete uma só. O que você fez
 acima é o mesmo, com os `curl` nas suas mãos -- que é como eles chegam num
 chamado.
+====
+
+[NOTE]
+====
+**E a sexta estação?** Há um lugar onde uma chamada morre que a borda não vê:
+**dentro** da aplicação, quando um serviço recusa o outro. Ela é do Service
+Mesh, e mora na parte xref:m3-09-fronteiras.adoc[{p-fronteiras}], que pede o
+{m2}. Se você fez só o {m1}, as cinco acima são todas as que se aplicam ao
+que você praticou.
 ====
 
 == O que esta plataforma ainda não responde

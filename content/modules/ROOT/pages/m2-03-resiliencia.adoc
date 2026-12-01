@@ -2,6 +2,8 @@ include::partial$numeros.adoc[]
 = 2.3 Circuit breaker: o `503` que não veio do serviço
 :navtitle: 2.3 Circuit breaker
 
+**Produto:** Service Mesh
+
 **Para quem:** Operação/SRE -- response flags do Envoy, as duas metades do circuit breaker, e o que fault injection não prova. · **8 min** · **muda estado** (e devolve) · depois da parte {p-leste}
 
 [NOTE.antes]

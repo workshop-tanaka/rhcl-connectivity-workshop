@@ -1,0 +1,184 @@
+include::partial$numeros.adoc[]
+= {p-fronteiras} Duas fronteiras, uma recusa
+:navtitle: {p-fronteiras} Duas fronteiras, uma recusa
+
+**Produto:** Connectivity Link + Service Mesh
+
+**Para quem:** Operação e Suporte -- quem atende o chamado sem saber, ainda, de qual lado ele nasceu. · **Prática · ~10 min · não muda estado**
+
+[WARNING.antes]
+====
+**Antes: o {m1} e o {m2}**, e as partes {p-negado} e {p-trace}. Esta parte
+**compara** o que a borda e o Service Mesh fazem com a mesma chamada: cada
+passo põe uma recusa do Connectivity Link ao lado de uma do Service Mesh. Sem
+os dois módulos, metade de cada comparação fica sem referência. Se você fez só
+o {m1}, as partes {p-negado} a {p-auditoria} são as que se aplicam ao que você
+praticou -- esta pode ficar para quando fizer o {m2}.
+====
+
+A parte {p-negado} parou em cinco estações, todas na borda. A parte {p-trace}
+seguiu uma chamada **dentro** da aplicação. Falta juntar as duas: num chamado
+de verdade, ninguém diz de que lado a recusa nasceu, e o mesmo código HTTP
+pode vir de qualquer um deles.
+
+== O que você vai ver
+
+Três comparações, uma por passo: a recusa que só existe do lado de dentro, o
+mesmo `403` com dois donos, e o trace do Service Mesh diante de uma recusa da
+borda. No fim, o sorteio volta -- agora com as seis estações.
+
+== Passo 1 -- a sexta estação: um serviço recusando outro
+
+As estações 1 a 5 acontecem **antes** de a chamada entrar. A sexta acontece
+depois: a chamada externa responde `200`, e mesmo assim parte da tela fica
+vazia -- porque, lá dentro, um serviço tentou chamar outro e foi recusado.
+
+**Antes de rodar, preveja:** a mesma chamada ao `discounts`, de dentro do
+`travels` e de dentro do `cars`. Mesma resposta?
+
+[source,bash,role="execute"]
+----
+P=$(oc get pod -n travel-agency -l app=travels -o name | head -1)
+echo '--- de dentro do travels:'
+oc exec -n travel-agency $P -c travels -- curl -s -m 6 -w '\nHTTP=%{http_code}\n' http://discounts:8000/
+P2=$(oc get pod -n travel-agency -l app=cars -o name | head -1)
+echo '--- a MESMA chamada, de dentro do cars:'
+oc exec -n travel-agency $P2 -c cars -- curl -s -m 6 -w '\nHTTP=%{http_code}\n' http://discounts:8000/
+----
+
+[source,text]
+----
+--- de dentro do travels:
+RBAC: access denied
+HTTP=403
+--- a MESMA chamada, de dentro do cars:
+404 page not found
+
+HTTP=404
+----
+
+**O que isso diz:** quem recusa não é a aplicação nem o Gateway: é o
+**sidecar** do `discounts`, aplicando a `AuthorizationPolicy` que a parte
+{p-leste} leu, sobre a identidade mTLS de quem chamou. A frase `RBAC: access
+denied` no corpo é a assinatura dessa recusa. E o `404` do `cars` é **boa
+notícia**: só quem foi atendido pode responder "não tenho essa página".
+
+https://istio.io/latest/docs/concepts/security/[Como a identidade entre serviços funciona^]
+
+== Passo 2 -- o mesmo `403`, dois donos
+
+A borda também responde `403`: é o que o Gateway devolve quando a
+`AuthPolicy` decide **quem** pode entrar e a resposta é não -- o teto
+`prod-web-deny-all` da parte {p-precedencia}, ou uma lista de bloqueio. O que
+o dono do Gateway escreveu para essa recusa está no próprio objeto:
+
+**Antes de rodar, preveja:** o corpo desse `403` se parece com o do passo 1?
+
+[source,bash,role="execute"]
+----
+oc get authpolicy prod-web-deny-all -n ingress-gateway -o jsonpath='{.spec.rules.response.unauthorized.body.value}'
+----
+
+[source,text]
+----
+{
+  "error": "Forbidden",
+  "message": "Access denied by default by the gateway operator. If you are the administrator of the service, create a specific auth policy for the route."
+}
+----
+
+**O que isso diz:** o mesmo código, dois donos, e nada em comum além dele:
+
+[cols="1,2,2",options="header"]
+|===
+| | `403` da borda | `403` de dentro
+
+| quem recusa
+| o Gateway, pela `AuthPolicy` (Connectivity Link)
+| o sidecar do serviço de destino, pela `AuthorizationPolicy` (Service Mesh)
+
+| quem recebe
+| o cliente de fora, direto
+| **outro serviço** -- o cliente de fora nunca vê este `403`; vê uma tela
+  incompleta ou um erro da aplicação
+
+| o corpo
+| o que o dono do Gateway escreveu (aqui, um JSON)
+| `RBAC: access denied`, texto puro
+
+| o que já dá para descartar
+| tudo atrás do Gateway: a aplicação nem foi acordada
+| toda a entrada: a borda deixou passar
+|===
+
+A segunda linha é a que resolve chamado: um cliente que **mostra** um `403`
+está olhando para a borda. Um `403` de dentro só aparece no log de quem chamou.
+
+== Passo 3 -- a recusa da borda, vista pelo trace de dentro
+
+Uma chamada **sem chave** leva `401` na borda. O trace do Service Mesh, que na
+parte {p-trace} amarrou o Gateway ao `travels`, enxerga essa recusa?
+
+**Antes de rodar, preveja:** quantos spans, e de quem?
+
+[source,bash,role="execute",subs="attributes+"]
+----
+TOK=$(oc whoami -t); R=$(oc get route tempo-tempo-jaegerui -n tracing-system -o jsonpath='{.spec.host}')
+for i in 1 2 3; do curl -s -o /dev/null -w '%{http_code} ' "https://{api_host}/travels/Rome"; done; echo
+echo "esperando a coleta (~30 s)"; sleep 30
+curl -s -H "Authorization: Bearer $TOK" "https://$R/api/traces/v1/dev/api/traces?service=prod-web-istio.ingress-gateway&start=$(( $(date +%s) - 120 ))000000&end=$(date +%s)000000&limit=10" \
+  | python3 -c 'import sys, json
+for t in json.load(sys.stdin)["data"]:
+    for s in t["spans"]:
+        code = next((x["value"] for x in s["tags"] if x["key"] == "http.status_code"), "?")
+        kind = next((x["value"] for x in s["tags"] if x["key"] == "span.kind"), "?")
+        if code == "401": print("trace %s: %d span(s)  %s %s %s %.1fms" % (t["traceID"][:16], len(t["spans"]), t["processes"][s["processID"]]["serviceName"], kind, code, s["duration"] / 1000))'
+----
+
+[source,text]
+----
+401 401 401
+trace 3d0fe444b6670b72: 1 span(s)  prod-web-istio.ingress-gateway server 401 6.0ms
+----
+
+**O que isso diz:** um span só, do Gateway, e nenhum do `travels`: a recusa
+aconteceu antes de qualquer backend, e a aplicação nunca soube. É a estação 3
+da parte {p-negado}, agora vista pela ferramenta de dentro -- e ela só vê a
+porta. O que esses 6 ms contêm, salto por salto, quem mostra é o trace do
+próprio Connectivity Link, na parte {p-tempo-borda}. Cada produto rastreia o
+que é dele; o diagnóstico precisa dos dois.
+
+== Passo 4 -- uma estação sorteada, entre as seis
+
+[source,bash,role="execute"]
+----
+bash scripts/negado.sh sorteia 6
+----
+
+O comando provoca **uma das seis estações, sorteada** -- as cinco da borda e a
+de dentro --, e mostra só o sintoma. Você diz o número, e ele confirma ou
+corrige. Pode repetir quantas vezes quiser.
+
+== Desfazer
+
+Nada a desfazer: a parte só lê e faz chamadas recusadas.
+
+== Se algo não bater
+
+* **O passo 1 dá `404` nas duas chamadas.** O `travels` não tem sidecar, ou a
+  `AuthorizationPolicy` do `discounts` sumiu: `oc get pod -n travel-agency -l
+  app=travels -o jsonpath='{.items[0].spec.containers[*].name}'` (tem de listar
+  `istio-proxy`) e `oc get authorizationpolicy -n travel-agency`.
+* **O passo 3 não imprime nenhum trace.** A coleta ainda não alcançou as
+  chamadas: espere vinte segundos e repita só o último comando.
+* **O passo 3 mostra mais de um span num trace de `401`.** A chamada levou a
+  chave: confira que o `curl` do passo não tem `-H 'Authorization: ...'`.
+
+== O que isso prova
+
+**O código HTTP não diz de que lado a recusa nasceu; o caminho diz.** A borda
+recusa quem chega e responde ao cliente; o Service Mesh recusa entre serviços
+e responde a outro serviço. Cada produto observa o que é dele -- o trace do
+Service Mesh vê a porta fechar, o do Connectivity Link vê por quê --, e é por
+isso que diagnosticar uma plataforma com as duas fronteiras pede saber ler as
+duas.

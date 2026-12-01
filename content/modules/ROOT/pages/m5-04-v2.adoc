@@ -2,6 +2,8 @@ include::partial$numeros.adoc[]
 = {p-v2} A v2 ao lado da v1
 :navtitle: {p-v2} A v2 ao lado da v1
 
+**Produto:** Connectivity Link
+
 **Prática · ~15 min · muda estado**
 
 [WARNING.antes]
@@ -16,14 +18,16 @@ que troca a primeira pela segunda. Aqui a v2 **sobe ao lado** da v1, e a fraçã
 do tráfego que chega a ela é um número declarado num arquivo -- e o arquivo
 chega por merge request.
 
-A parte {p-canario} fez isso à mão no `discounts`, com `oc patch` num
-`VirtualService`; a parte {p-versoes}, na borda, por caminho (`/v1`, `/v2`).
-Esta faz pela esteira -- e no objeto que a **borda** obedece: a `HTTPRoute`.
-O Gateway roteia pela `HTTPRoute` e não lê `VirtualService`; o `VirtualService`
-vale para quem chama o serviço de dentro do Service Mesh, de sidecar para
-sidecar, como `travels` chamando `discounts`. Para uma API publicada pelo
-Gateway, o peso do canário é o `weight` de cada `backendRef` da `HTTPRoute`,
-um `Service` por versão.
+Esta parte faz isso pela esteira, no objeto que a **borda** obedece: a
+`HTTPRoute`. Para uma API publicada pelo Gateway, o peso de cada versão é o
+`weight` de cada `backendRef` da rota, um `Service` por versão -- e é o
+Gateway que divide, antes de a chamada chegar a qualquer pod. (A parte
+{p-versoes}, na borda, separa versões por caminho, `/v1` e `/v2`; aqui as duas
+respondem no mesmo endereço.)
+
+O template também declara o peso para quem chama o serviço **de dentro** do
+Service Mesh, num `VirtualService`. Esse lado não decide nada nesta parte; a
+parte {p-dentro}, que pede o {m2}, compara os dois.
 
 == O que você vai ver
 
@@ -143,12 +147,13 @@ O merge request chama-se **canary: v2 com 25% do trafego**, vem do branch
   Gateway, policies anexadas) não muda
 
 | `52-destinationrule.yaml`
-| os dois subsets, `v1` e `v2`, cada um pelo rótulo `version`. Não move
-  tráfego: só diz que existem dois grupos
+| Service Mesh: os dois subsets, `v1` e `v2`, cada um pelo rótulo `version`.
+  Não move tráfego: só diz que existem dois grupos
 
 | `53-virtualservice.yaml`
-| os mesmos pesos, 75/25, para quem chama `reservas` **de dentro** do
-  Service Mesh -- e o `timeout` e as `retries` que já estavam lá
+| Service Mesh: os mesmos pesos, 75/25, para quem chama `reservas` **de
+  dentro** -- e o `timeout` e as `retries` que já estavam lá. Os dois arquivos
+  do Service Mesh são o assunto da parte {p-dentro}
 |===
 
 O corpo do merge request diz **qual peso vale onde** (a tabela
@@ -209,31 +214,38 @@ oc exec -n ingress-gateway $GP -c istio-proxy -- pilot-agent request GET 'config
 == Passo 5 -- o tráfego se divide
 
 Para atravessar a borda sem esbarrar no limite do plano `free` (3 a cada 10 s),
-emita uma chave de teste no plano `gold` com o script do próprio repositório;
-depois, quarenta chamadas, ritmadas para caber no limite do `gold`:
+emita uma chave de teste no plano `gold` com o script do próprio repositório.
+Quem conta é o **Gateway**: ele registra, para cada chamada que encaminha, o
+`Service` de destino -- e a v1 e a v2 são `Service`s diferentes. O comando lê
+o contador antes, faz quarenta chamadas ritmadas para caber no limite do
+`gold`, e mostra quanto cada versão recebeu:
+
+**Antes de rodar, preveja:** de quarenta chamadas, quantas chegam à v2?
 
 [source,bash,role="execute",subs="attributes+"]
 ----
 CHAVE=$(bash /tmp/reservas/verify.sh key gold | awk '/^chave/ {print $3}')
-for i in $(seq 40); do curl -s -o /dev/null -H "Authorization: APIKEY $CHAVE" "https://reservas.{cluster_domain}/"; sleep 0.4; done
-for d in reservas reservas-v2; do printf '%-12s ' "$d"; oc exec -n reservas deploy/$d -c istio-proxy -- pilot-agent request GET stats/prometheus | grep '^istio_requests_total' | grep 'reporter="destination"' | awk '{n+=$NF} END {print n+0}'; done
+GP=$(oc get pod -n ingress-gateway -l gateway.networking.k8s.io/gateway-name=prod-web -o name | head -1)
+conta() { oc exec -n ingress-gateway $GP -c istio-proxy -- pilot-agent request GET stats/prometheus 2>/dev/null \
+  | awk -v s="destination_service_name=\"$1\"" '/^istio_requests_total/ && index($0, s) {sub(/.*} /, ""); n+=$1} END {print n+0}'; }
+V1=$(conta reservas-v1); V2=$(conta reservas-v2)
+for i in $(seq 40); do curl -s -o /dev/null -H "Authorization: APIKEY $CHAVE" "https://reservas.{cluster_domain}/"; sleep 0.4; done; sleep 3
+printf 'reservas-v1  %s\nreservas-v2  %s\n' $(( $(conta reservas-v1) - V1 )) $(( $(conta reservas-v2) - V2 ))
 ----
 
 [source,text]
 ----
-reservas     30
+reservas-v1  30
 reservas-v2  10
 ----
 
-**O que isso diz:** o contador é lido do proxy ao lado de **cada pod** (o
-`istio-proxy` não tem `curl`; `pilot-agent request` fala com o Envoy por
-dentro): quantas requisições chegaram àquela versão. Perto de três para um
--- a proporção que o merge request declarou, com o desvio normal de uma
-amostra pequena (os poucos acessos da parte {p-assinatura} também estão no
-contador da v1). Olhe de onde veio a chamada: o cliente é o `prod-web-istio`,
-o Gateway, e ele dividiu pelo `weight` dos `backendRefs`. Se só o
-`VirtualService` tivesse o peso, você mediria perto de meio a meio: para o
-Gateway os dois pods seriam endpoints iguais de um `Service` só.
+**O que isso diz:** perto de três para um -- a proporção que o merge request
+declarou, com o desvio normal de uma amostra pequena. O contador é do próprio
+Gateway (o `istio-proxy` é o Envoy dele; não tem `curl`, e `pilot-agent
+request` fala com o Envoy por dentro): ele dividiu pelo `weight` dos
+`backendRefs` e anotou para onde mandou cada chamada. Nenhum pod precisou ser
+consultado, e a resposta das duas versões é idêntica -- a divisão só pode ter
+acontecido na borda.
 
 [NOTE]
 ====
@@ -249,17 +261,6 @@ A chave `gold` de teste é um atalho do script `verify.sh` (`key gold`), fora do
 contrato da parte {p-assinatura}: ela vai direto para `kuadrant-system`, sem
 merge request. Serve para medir; não é como um consumidor obteria acesso.
 ====
-
-ifeval::["{kiali_url}" != ""]
-**Ou pelo Kiali:**
-{kiali_url}/console/graph/namespaces?namespaces=reservas&duration=300[Traffic Graph: reservas^]
-(abre em aba nova), em **Versioned app graph**: do Gateway `prod-web-istio`
-saem duas arestas, uma para `reservas-v1` e outra para `reservas-v2`, com o
-percentual escrito em cada uma.
-endif::[]
-
-.Figura: o *Versioned app graph* de `reservas`, com ① o Gateway `prod-web-istio` como único cliente e ② as duas arestas para `v1` e `v2` com o percentual -- captura da edição 1.3, quando o peso ainda estava só no `VirtualService` e a borda media perto de meio a meio; com o peso na `HTTPRoute` as arestas marcam ~75/25; clique para ampliar
-image::capturas/m5-4-kiali-v1-v2.png[O grafo do Kiali para reservas com as arestas para v1 e v2 e o percentual de cada uma,360,link=self,window=_blank]
 
 == Passo 6 -- voltar atrás é reverter o merge
 
@@ -310,15 +311,15 @@ movimentos.
   (`oc get httproute reservas -n reservas -o yaml | grep -A2 'name: reservas-v2'`)?
   O `Service` `reservas-v2` tem endpoint (`oc get endpoints reservas-v2 -n reservas`)?
   Se não, confira o rótulo `version: v2` do pod: `oc get pod -n reservas -L version`.
-* **Os dois contadores quase iguais.** Alguém trocou o `backendRef` da
-  `HTTPRoute` pelo `Service` do app (`reservas`, sem `version` no seletor):
-  para o Gateway as duas versões viram endpoints iguais, e o peso do
-  `VirtualService` não é lido na borda. A rota tem de apontar para os
-  `Service` por versão.
-* **`oc exec` falha com `container istio-proxy not found`.** O pod nasceu fora
-  do Service Mesh: o namespace precisa do rótulo `istio-injection=enabled`
-  (`oc get ns reservas --show-labels`). O template o cria; se ele sumiu,
-  recoloque-o e faça `oc rollout restart deploy -n reservas`.
+* **Os dois contadores zerados, e um terceiro nome crescendo.** Alguém trocou
+  o `backendRef` da `HTTPRoute` pelo `Service` do app (`reservas`, sem
+  `version` no seletor): o Gateway passa a mandar tudo para ele, e as duas
+  versões viram endpoints iguais de um destino só. A rota tem de apontar para
+  os `Service` por versão.
+* **Os dois contadores ficam em zero.** As chamadas não passaram da borda:
+  rode uma à mão, `curl -si -H "Authorization: APIKEY $CHAVE"
+  \https://reservas.{cluster_domain}/ | head -1` -- um `401` ou `429` é a
+  chave, não a divisão.
 * O resto: xref:se-algo-nao-responder.adoc[Se algo não responder].
 
 Tudo o que você criou neste módulo está no catálogo -- e mais do que isso:

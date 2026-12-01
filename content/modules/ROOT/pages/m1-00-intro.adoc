@@ -27,9 +27,20 @@ usam.
 
 == As partes
 
-As nove partes formam três trechos, e cada trecho fecha sozinho: dá para
-parar ao fim de qualquer um. Se o tempo for curto, o primeiro -- as partes
-{p-fechada} a {p-catalogo}-- é completo e coerente.
+As nove partes formam três trechos. O primeiro -- as partes {p-fechada} a
+{p-catalogo}-- é completo e coerente: se o tempo for curto, ele fecha a borda
+sozinho. **A {p-exposta} é a base do {m5}**: se você vai seguir para ele, não
+pare antes dela. A {p-identidade} e a {p-certificado} podem ficar para depois;
+nenhum módulo seguinte depende delas.
+
+[TIP]
+====
+**Só Connectivity Link?** Este módulo até a {p-exposta}, o primeiro bloco do
+xref:m3-00-intro.adoc[{m3}] ({p-negado} a {p-auditoria}) e o
+xref:m5-00-intro.adoc[{m5}] até a {p-portal}. Nenhuma dessas partes pede o
+Service Mesh; as que pedem estão marcadas como **Service Mesh** ou
+**Connectivity Link + Service Mesh** na primeira linha de cada página.
+====
 
 [cols="1,3,1,2",options="header"]
 |===

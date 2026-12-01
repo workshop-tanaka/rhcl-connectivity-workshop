@@ -2,7 +2,7 @@ include::partial$numeros.adoc[]
 = Módulo 3 — Observar e diagnosticar as duas fronteiras
 :navtitle: Módulo 3 — Introdução
 
-**Introdução · ~3 min de leitura · o módulo leva ~48 min, em oito partes (uma opcional)**
+**Introdução · ~3 min de leitura · o módulo leva ~85 min, em nove partes (uma opcional): ~60 só de Connectivity Link, ~14 só de Service Mesh e ~10 com os dois**
 
 == O problema
 
@@ -17,10 +17,9 @@ porque uma recusa pode nascer em qualquer um deles.
 
 == O que você vai conseguir fazer
 
-* ler o caminho de uma requisição salto a salto, sem instrumentar a aplicação;
-* saber o que um contador **não** consegue responder, e quando trocar de
-  ferramenta;
-* olhar uma recusa de API e dizer em qual lugar ela parou;
+Com o Connectivity Link:
+
+* olhar uma recusa de API e dizer em qual lugar da borda ela parou;
 * ler o trace de uma chamada e dizer quanto cada salto da borda custou --
   inclusive quando ela foi recusada;
 * prever o que acontece com o tráfego quando um componente da plataforma cai;
@@ -30,31 +29,45 @@ porque uma recusa pode nascer em qualquer um deles.
   vem com o produto e o que o workshop construiu por cima;
 * responder quem mudou o quê, com a fonte que prova cada resposta.
 
+Com o Service Mesh:
+
+* ler o caminho de uma requisição salto a salto, sem instrumentar a aplicação;
+* saber o que um contador **não** consegue responder, e quando trocar de
+  ferramenta.
+
+Com os dois:
+
+* dizer de que lado uma recusa nasceu quando o código HTTP é o mesmo.
+
 == As partes
+
+As partes vêm em três blocos, pelo produto que cada uma exercita. O primeiro
+é **só Connectivity Link** e fecha sozinho; o segundo é **só Service Mesh**; o
+terceiro **junta os dois** e só funciona depois deles.
+
+[TIP]
+====
+**Fez só o {m1}?** Faça o primeiro bloco, de {p-negado} a {p-auditoria}. Nenhuma
+parte dele depende do Service Mesh, e nenhuma cita o que você não praticou.
+Os outros dois blocos pedem o {m2}: pule-os sem perder o fio e siga para o
+xref:m4-00-intro.adoc[{m4}] ou o xref:m5-00-intro.adoc[{m5}].
+====
 
 [cols="3,4,1,2",options="header"]
 |===
 | parte | o que acontece | tempo | muda estado
 
-| xref:m3-01-rastreavel.adoc[{p-rastreavel} O caminho é rastreável]
-| uma requisição seguida salto a salto, pelos proxies, sem tocar no código
-| 3 min
-| não
-
-| xref:m3-02-trace.adoc[{p-trace} O que um contador não responde]
-| o trace responde o que a métrica não consegue: o custo da policy em cada
-  salto
-| 4 min
-| não
+4+| **Connectivity Link** -- pede o {m1}
 
 | xref:m3-03-negado.adoc[{p-negado} Onde a requisição morreu]
-| as estações onde uma chamada pode morrer, e o método de apostar antes de
-  rodar
+| as cinco estações da borda onde uma chamada pode morrer, e o método de
+  apostar antes de rodar
 | 12 min
 | não
 
 | xref:m3-08-tempo.adoc[{p-tempo-borda} Onde a requisição gastou o tempo]
-| o trace de uma chamada aceita e de duas recusadas, salto a salto na borda
+| o trace do próprio Connectivity Link: uma chamada aceita e duas recusadas,
+  salto a salto na borda
 | 10 min
 | não
 
@@ -81,14 +94,36 @@ porque uma recusa pode nascer em qualquer um deles.
   a revoga
 | 10 min
 | sim, e desfaz no fim
+
+4+| **Service Mesh** -- pede o {m2}
+
+| xref:m3-01-rastreavel.adoc[{p-rastreavel} O caminho é rastreável]
+| uma requisição seguida salto a salto, pelos proxies, sem tocar no código
+| 6 min
+| não
+
+| xref:m3-02-trace.adoc[{p-trace} O que um contador não responde]
+| o trace responde o que a métrica não consegue: o custo da plataforma em
+  cada salto, e onde a árvore acaba
+| 8 min
+| não
+
+4+| **Connectivity Link + Service Mesh** -- pede o {m1} e o {m2}
+
+| xref:m3-09-fronteiras.adoc[{p-fronteiras} Duas fronteiras, uma recusa]
+| a recusa que só existe do lado de dentro, o mesmo `403` com dois donos, e o
+  trace de dentro diante de uma recusa da borda
+| 10 min
+| não
 |===
 
 == Antes de começar
 
-Os Módulos 1 e 2. A parte {p-negado} percorre seis lugares onde uma chamada
-pode morrer, e dois deles são do Service Mesh: sem o Módulo 2, `sidecar` e
-`AuthorizationPolicy` seriam palavras novas no meio de um exercício de
-diagnóstico.
+* **Para o primeiro bloco:** o {m1}, em especial a {p-planos}, cujas cotas e
+  chaves as partes leem, e a {p-negocio}, que ligou a métrica por plano.
+* **Para o segundo e o terceiro:** o {m2}. Eles leem o tráfego **entre** os
+  serviços, e falam de `sidecar`, mTLS e `AuthorizationPolicy` como coisas que
+  você já viu funcionando.
 
 == O que muda no ambiente
 

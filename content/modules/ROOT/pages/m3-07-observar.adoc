@@ -2,6 +2,8 @@ include::partial$numeros.adoc[]
 = {p-observar} Observar: simular e ver no painel
 :navtitle: {p-observar} Observar: simular e ver no painel
 
+**Produto:** Connectivity Link
+
 **Prática · 12 min · gera tráfego; não muda configuração**
 
 **Para quem:** Operação e Produto, e quem vai montar o painel da empresa.
@@ -33,7 +35,7 @@ diferentes, e a diferença é o que a parte {p-negocio} configurou.
 | **do workshop** (pastas *Negocio*, *Plataforma*, *Ambiente*)
 | quanto cada **plano** serviu e cortou; quanto cada **parceiro** consumiu; a
   evidência de cada parte
-| nada além do que a 4.2 e a 3.1 ligaram: são as mesmas métricas, com mais
+| nada além do que a {p-negocio} ligou: são as mesmas métricas, com mais
   rótulos
 |===
 

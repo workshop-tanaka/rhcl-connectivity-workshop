@@ -2,6 +2,8 @@ include::partial$numeros.adoc[]
 = 2.2 A promoção acontecendo, ao vivo
 :navtitle: 2.2 A promoção ao vivo
 
+**Produto:** Service Mesh
+
 **Para quem:** Desenvolvedor e Engenheiro de Plataforma -- quem promove, e quem decide o peso. · **8 min** · **muda estado** (e devolve) · depois da parte {p-leste}
 
 [NOTE.antes]

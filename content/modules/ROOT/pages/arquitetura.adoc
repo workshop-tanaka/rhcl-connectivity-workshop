@@ -168,7 +168,7 @@ sequenceDiagram
 
 Cada passo do desenho é uma parte deste workshop: o `401` é a parte
 {p-fechada}; o `429`, a parte {p-planos}; o header `x-partner`, a parte
-{p-negocio}; e o tempo gasto em cada seta, a parte {p-negado}, no trace.
+{p-negocio}; e o tempo gasto em cada seta, a parte {p-tempo-borda}, no trace.
 
 O que o operator pôs no Gateway para isso acontecer são `EnvoyFilter`: um
 carrega o módulo wasm, um liga a autenticação, um o rate limit e um o tracing.
@@ -298,7 +298,7 @@ flowchart LR
   Gateway, o Authorino e o Limitador; o Grafana lê dele. É a parte
   {p-negocio}.
 * **Traces**: o CR `Kuadrant` aponta para um coletor OpenTelemetry (a página
-  anterior), que envia ao Tempo. É a parte {p-negado}.
+  anterior), que envia ao Tempo. É a parte {p-tempo-borda}.
 * **Logs**: ficam no `oc logs` de cada componente; este ambiente não tem
   agregador de logs. O desenho upstream põe um Loki alimentado por coletores;
   é a peça que falta aqui.

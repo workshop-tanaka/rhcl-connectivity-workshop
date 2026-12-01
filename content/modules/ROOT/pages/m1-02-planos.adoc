@@ -2,6 +2,8 @@ include::partial$numeros.adoc[]
 = {p-planos} Nem todo cliente é igual
 :navtitle: {p-planos} Nem todo cliente é igual
 
+**Produto:** Connectivity Link
+
 **Prática · 7 min · muda estado e desfaz no fim; alimenta a parte {p-negocio}**
 
 **Para quem:** Produto/Negócio (o plano é vocabulário comercial) e Engenheiro de Plataforma (quem o declara).

@@ -2,6 +2,8 @@ include::partial$numeros.adoc[]
 = {p-negocio} Isso vira número de negócio
 :navtitle: {p-negocio} Isso vira número
 
+**Produto:** Connectivity Link
+
 **Prática · 8 min · não muda estado**
 
 **Para quem:** Negócio (a pergunta é dele) e Operação (quem mantém a cadeia que responde).
@@ -264,5 +266,5 @@ passou por uma linha de código da aplicação.
 * xref:m1-06-exposta.adoc[{p-exposta} De aberta a governada] -- é você quem
   publica, e sente o que a configuração custa.
 
-Se o tempo acabou, o xref:99-encerramento.adoc[Encerramento] diz como devolver
-o ambiente ao estado inicial.
+Se você vai seguir para o {m5}, a {p-exposta} é a base dele: não pare antes
+dela.
