@@ -250,6 +250,12 @@ respondendo. Nenhum deles mudou de código, de imagem ou de endereço -- os trê
 rodam exatamente a mesma aplicação. A única diferença é a chave que cada
 servidor carrega.
 
+"Parar" tem cara: logo abaixo do nome do portal aparece uma faixa amarela,
+*429 Too Many Requests: o plano deste portal atingiu o limite de chamadas*,
+com a hora. É o mesmo `429` do passo 1 -- o servidor do portal o recebeu da
+API e o repassou à tela. Espere dez segundos e clique de novo: a faixa some, e
+os destinos voltam.
+
 [TIP]
 ====
 Se todos continuarem respondendo, espere alguns segundos e insista no Azul: a
@@ -274,6 +280,10 @@ janela do limite é curta, e quem vai devagar não a estoura.
   curto para o Authorino reler a chave → repita só a rajada; se persistir,
   `oc get secret apikey-free-acme -n kuadrant-system -L kuadrant.io/plan-id`
   confirma o rótulo.
+* **O portal fica parado uns 30 s depois do clique, sem faixa nenhuma** → o
+  portal ainda roda a imagem anterior, que não repassava o `429` (a chamada
+  terminava num `504` do router) → `bash scripts/portais.sh` reaplica os três
+  com a imagem atual.
 * **O passo 4 dá menos de 30 `200`** → a janela do gold já estava em uso (o
   passo rodou duas vezes em menos de 10 s, ou o Postman chamou com a mesma
   chave) → espere 11 s e repita.
